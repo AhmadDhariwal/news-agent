@@ -82,8 +82,9 @@ function parseStories(text) {
  * Checks the sorting answer. Every article must be used exactly once, with known IDs only.
  * @param {string} text
  * @param {{ articleIds: number[], storyIds: number[], categories: string[] }} known
+ * @param {{ allowMissing?: boolean }} [options] allowMissing: articles without an answer wait for the next edition.
  */
-export function validateTriage(text, { articleIds, storyIds, categories }) {
+export function validateTriage(text, { articleIds, storyIds, categories }, { allowMissing = false } = {}) {
   const stories = parseStories(text);
   const open = new Set(articleIds);
   for (const story of stories) {
@@ -99,7 +100,7 @@ export function validateTriage(text, { articleIds, storyIds, categories }) {
     if (!['new', 'development', 'repeat'].includes(story.status)) throw new Error('Unknown status');
     if ((story.status === 'new') !== (story.existing_story_id === null)) throw new Error('Status and existing story do not match');
   }
-  if (open.size > 0) throw new Error(`Articles missing from the answer: ${[...open].join(', ')}`);
+  if (open.size > 0 && !(allowMissing && stories.length > 0)) throw new Error(`Articles missing from the answer: ${[...open].join(', ')}`);
   return stories;
 }
 

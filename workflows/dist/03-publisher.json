@@ -259,7 +259,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "-- The email may or may not have arrived, so it is never sent again. Maintenance sends an alert.\nWITH failed AS (\n  UPDATE editions SET status = 'failed', error = left($2, 500) WHERE id = $1 AND status = 'sending'\n)\nSELECT 'failed' AS status, 'The email could not be sent, or the result is unknown' AS error",
+        "query": "-- The email may or may not have arrived, so it is never sent again. Maintenance sends an alert.\nWITH failed AS (\n  UPDATE editions SET status = 'failed', error = left($2, 500) WHERE id = $1 AND status = 'sending'\n)\nSELECT 'failed' AS status, 'The email was not sent, or the result is unknown: ' || left($2, 300) AS error",
         "options": {
           "queryReplacement": "={{ [$('Claim the edition').first().json.edition_id, String($json.error?.message ?? $json.error ?? 'No answer from the mail server')] }}"
         }

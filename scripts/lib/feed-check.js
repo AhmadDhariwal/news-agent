@@ -1,6 +1,9 @@
+import http from 'node:http';
+import https from 'node:https';
 import { parseFeedDate } from '../../src/normalize.js';
 
 export const USER_AGENT = 'news-agent/1.0 (personal RSS reader)';
+const ACCEPT = 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*';
 const AI_TRAINING_AGENT = 'google-extended';
 
 /**
@@ -45,13 +48,32 @@ export function isAllowed(groups, agent, path) {
   return matches[0]?.allow ?? true;
 }
 
-/** @param {string} url */
-async function download(url) {
-  const response = await fetch(url, {
-    headers: { 'user-agent': USER_AGENT, accept: 'application/rss+xml, application/xml, text/xml, */*' },
-    signal: AbortSignal.timeout(20000),
+/**
+ * Downloads the way n8n does: HTTP/1.1 and a new connection each time. Some publishers refuse this
+ * kind of client but answer Node's own fetch, so a check with fetch would be wrong.
+ * @param {string} url
+ * @param {number} [redirects]
+ * @returns {Promise<{ status: number, text: string }>}
+ */
+function download(url, redirects = 5) {
+  return new Promise((resolve, reject) => {
+    const client = url.startsWith('https:') ? https : http;
+    const request = client.get(url, { agent: false, headers: { 'User-Agent': USER_AGENT, Accept: ACCEPT } }, (response) => {
+      const { statusCode = 0, headers } = response;
+      if (statusCode >= 300 && statusCode < 400 && headers.location && redirects > 0) {
+        response.resume();
+        resolve(download(new URL(headers.location, url).href, redirects - 1));
+        return;
+      }
+      let text = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk) => { text += chunk; });
+      response.on('end', () => resolve({ status: statusCode, text }));
+      response.on('error', reject);
+    });
+    request.setTimeout(20000, () => request.destroy(new Error('timeout')));
+    request.on('error', reject);
   });
-  return { status: response.status, text: await response.text() };
 }
 
 /**
@@ -84,7 +106,7 @@ export async function checkSource(source, nowMs) {
     const newest = Math.min(...ages);
     return { ok: newest <= 48, detail: `${items.length} items, newest ${newest.toFixed(1)} hours old` };
   } catch (error) {
-    const { cause, message } = /** @type {Error & { cause?: { code?: string } }} */ (error);
-    return { ok: false, detail: `no connection (${cause?.code ?? message})` };
+    const { code, message } = /** @type {Error & { code?: string }} */ (error);
+    return { ok: false, detail: `no connection (${code ?? message})` };
   }
 }

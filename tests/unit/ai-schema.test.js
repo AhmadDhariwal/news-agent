@@ -58,3 +58,11 @@ test('letters of other scripts are refused, and the last try keeps the correct s
   assert.deepEqual(validateWriting(text, [1, 2], { keepValid: true }).map((s) => s.story_ref), [1]);
   assert.throws(() => validateWriting(JSON.stringify({ stories: [bad] }), [2], { keepValid: true }), /No story/);
 });
+
+test('sorting: a forgotten article is an error first, and waits for the next edition in the last try', () => {
+  const text = JSON.stringify({ stories: [{ article_ids: [1], existing_story_id: null, category: 'world', importance: 5, status: 'new' }] });
+  const known = { articleIds: [1, 2], storyIds: [], categories: ['world'] };
+  assert.throws(() => validateTriage(text, known), /missing from the answer: 2/);
+  assert.equal(validateTriage(text, known, { allowMissing: true }).length, 1);
+  assert.throws(() => validateTriage('{"stories": []}', known, { allowMissing: true }), /missing/);
+});

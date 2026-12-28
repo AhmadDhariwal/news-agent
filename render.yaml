@@ -1,0 +1,26 @@
+# One Render Cron Job. Nothing is created until you connect this file in the Render dashboard.
+services:
+  - type: cron
+    name: news-agent
+    runtime: docker
+    # 1 CPU, 2 GB
+    plan: 1c-2g
+    # Close to the Neon database
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # UTC. In Karachi: 02:00 and 07:00 (collect only), 10:00, 11:00, 15:00, 18:00, 21:00
+    schedule: "0 2,5,6,10,13,16,21 * * *"
+    # A push changes nothing in the cloud until you press Manual Deploy
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      - key: MAIL_TO
+        sync: false

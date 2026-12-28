@@ -6,7 +6,9 @@ for (const [name, node] of Object.entries(steps)) {
   if (!$(node).isExecuted) continue;
   const result = $(node).first()?.json ?? {};
   if (result.error || result.status === 'failed') failed = true;
-  details[name] = result.error ? { error: String(result.error.message ?? result.error).slice(0, 500) } : result;
+  if (result.error) details[name] = { error: String(result.error.message ?? result.error).slice(0, 500) };
+  // The other fields of maintenance are the alert email itself, with the address.
+  else details[name] = name === 'maintenance' ? { alerts_sent: result.alerts_sent ?? 0 } : result;
 }
 const { date, slot, is_due } = $('Decide which edition is due').first().json;
 details.edition = is_due ? `${date} ${slot}` : 'none due';

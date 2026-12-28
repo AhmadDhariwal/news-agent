@@ -37,34 +37,48 @@ async function logPeakMemory() {
   if (bytes) log(`Peak memory: ${Math.round(Number(bytes) / 1048576)} MiB`);
 }
 
+/**
+ * Opens the database only for a short task. A connection that waits while n8n works can be closed by the cloud database.
+ * @template T
+ * @param {(db: Awaited<ReturnType<typeof connect>>) => Promise<T>} task
+ */
+async function withDatabase(task) {
+  const db = await connect(env.DATABASE_URL);
+  try {
+    return await task(db);
+  } finally {
+    await db.close();
+  }
+}
+
 async function main() {
   requireVariables(env, SECRET_NAMES);
   if (!['scheduled', 'test'].includes(options.mode)) throw new Error('--mode must be scheduled or test');
   const runKey = randomUUID();
-  const db = await connect(env.DATABASE_URL);
   const n8n = await createTemporaryN8n(env.N8N_TEMPLATE);
   try {
-    const applied = await applyMigrations(db, path.join(ROOT, 'database', 'migrations'));
-    await syncConfig(db, options.config);
-    log(`Database ready. New migrations: ${applied.length}`);
-    await saveSetting(db, 'mail', { from: env.GMAIL_USER, to: env.MAIL_TO });
-    await saveSetting(db, 'run_request', { runKey, mode: options.mode });
+    await withDatabase(async (db) => {
+      const applied = await applyMigrations(db, path.join(ROOT, 'database', 'migrations'));
+      await syncConfig(db, options.config);
+      await saveSetting(db, 'mail', { from: env.GMAIL_USER, to: env.MAIL_TO });
+      await saveSetting(db, 'run_request', { runKey, mode: options.mode });
+      log(`Database ready. New migrations: ${applied.length}`);
+    });
 
     assertSuccess('Importing credentials', await n8n.importCredentials(buildCredentials(env)));
     log('n8n ready. Running the workflow.');
     const result = await n8n.run(['execute', `--id=${MAIN_WORKFLOW}`], EXECUTION_LIMIT_MS);
     log(`n8n finished with exit code ${result.code}`);
 
-    const { rows } = await db.query('SELECT status, details FROM run_log WHERE run_key = $1', [runKey]);
-    if (rows[0]?.status !== 'success') {
-      log(result.output.slice(-6000));
-      throw new Error(`run_log says: ${rows[0]?.status ?? 'nothing was recorded'}`);
+    const run = await withDatabase(async (db) => (await db.query('SELECT status, details FROM run_log WHERE run_key = $1', [runKey])).rows[0]);
+    if (run?.status !== 'success') {
+      log(run ? JSON.stringify(run.details) : result.output.slice(-6000));
+      throw new Error(`run_log says: ${run?.status ?? 'nothing was recorded'}`);
     }
     assertSuccess('The workflow', result);
-    log(`Success: ${JSON.stringify(rows[0].details)}`);
+    log(`Success: ${JSON.stringify(run.details)}`);
   } finally {
     await n8n.dispose();
-    await db.close();
     await logPeakMemory();
   }
 }

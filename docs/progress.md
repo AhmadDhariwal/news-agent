@@ -1,23 +1,28 @@
 # Progress
 
-Read this first when you continue the work.
+Read this first when you continue the work. State on 29 December 2026.
 
 | Milestone | State |
 | --- | --- |
-| 1 Foundation | **Done.** Compose PostgreSQL, image build and the `n8n execute` proof verified on 29 December 2026: clean container, 2 GB limit, 1 CPU, exit code 0, 55.4 s, peak memory 409 MiB, result read back from `run_log` |
-| 2 Collector | Text, URL and date cleaning tested. 21 feeds pass `npm run check-feeds` from the laptop. No workflow yet |
-| 3 AI Editor | Grouping, ranking and answer validation tested. No prompt or workflow yet |
-| 4 Publisher | Edition timing, email rendering and 47 poems tested. No workflow yet |
-| 5 Reliability | Not started |
-| 6 Cloud container | `scripts/cloud-run.js` is written, not run |
+| 1 Foundation | **Done.** `n8n execute` proof in a clean 2 GB container: exit code 0, 55.4 s, 409 MiB |
+| 2 Collector | **Done.** 26 of 26 enabled feeds work in the container. A second run added no duplicates |
+| 3 AI Editor | **Done.** Real Gemini answers in English and Urdu. The fallback works with Gemini switched off |
+| 4 Publisher | **One step open: no real email yet.** Gmail refuses the App Password in `.env` (535). Everything else is tested with a recording mail server, also that a slot is not sent twice |
+| 5 Reliability | **Done.** Maintenance, alerts, catch-up, tests, docs |
+| Express backend | **Done.** All six routes tested, and started once with the local database |
+| 6 Cloud container | **Done.** `npm run cloud-test` with Neon: exit code 0, 92 to 196 s, at most 630 MiB |
+| 7 Live | Not started. Needs approval |
 
 ## Next steps
 
-1. Test Al Jazeera, The Hindu and Indian Express from the container. This laptop's network resets those connections.
-2. Write `prompts/editor.md`, the workflow templates and `scripts/build-workflows.js`. The build must remove `import` and `export`, and add `const { URL, URLSearchParams } = require('url')` to Code nodes.
+1. New Gmail App Password in `.env`, then `npm run doctor` and `npm run send-test`.
+2. Make the GitHub repository private, or decide that it stays public.
+3. After approval: `docs/operations.md`.
+4. From Render: test Al Jazeera, The Hindu, Indian Express and more Indian sources.
 
-## Facts already checked in the n8n 3.7.6 source
+## Not verified
 
-- Node versions: Postgres 2.9, Code 2, IF 2.4, Merge 3.3, HTTP Request 4.5, Send Email 2.2 (`emailSend`), RSS 1.2, Loop (`splitInBatches`) 3, Execute Sub-workflow 1.4 and its trigger 1.3, Wait 1.3.
-- Postgres query parameters: use one expression that returns an array, `={{ [a, b] }}`. Missing values become NULL.
-- The import commands catch their own errors. Check their exit codes in the smoke test.
+- A workflow started by hand in the n8n editor (it needs an owner account). Import and comparison with the repository work.
+- The email in the Gmail web page and app.
+- `render.yaml` in Render. render.com cannot be reached from this network, so the fields come from Render's public GitHub repository.
+- Feeds from Render's network.
