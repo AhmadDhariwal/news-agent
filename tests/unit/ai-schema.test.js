@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { onlyAiAllowed, validateTriage, validateWriting } from '../../src/ai-schema.js';
+
+const known = { articleIds: [1, 2, 3], storyIds: [50], categories: ['world', 'sport'] };
+const story = (extra = {}) => ({ article_ids: [1, 2], existing_story_id: null, category: 'world', importance: 5, status: 'new', ...extra });
+const triage = (...stories) => validateTriage(JSON.stringify({ stories }), known);
+const rest = story({ article_ids: [3], existing_story_id: 50, status: 'development' });
+
+test('only sources marked "full" can reach Gemini', () => {
+  const input = ['full', 'headline_only', 'disabled', undefined, 'FULL'].map((ai_mode, id) => ({ id, ai_mode }));
+  assert.deepEqual(onlyAiAllowed(input).map((a) => a.id), [0]);
+});
+
+test('a correct sorting answer is accepted', () => {
+  assert.equal(triage(story(), rest).length, 2);
+});
+
+test('sorting answers with invented, repeated or missing IDs are refused', () => {
+  assert.throws(() => triage(story({ article_ids: [1, 2, 99] }), rest), /unknown or used twice/);
+  assert.throws(() => triage(story(), story({ article_ids: [2, 3] })), /unknown or used twice/);
+  assert.throws(() => triage(story()), /missing from the answer: 3/);
+  assert.throws(() => triage(story(), { ...rest, existing_story_id: 51 }), /Story 51 is unknown/);
+});
+
+test('sorting answers with wrong values are refused', () => {
+  for (const bad of [{ category: 'politics' }, { importance: 11 }, { importance: 2.5 }, { status: 'old' }, { status: 'repeat' }, { article_ids: [] }]) {
+    assert.throws(() => triage(story(bad), rest), JSON.stringify(bad));
+  }
+  for (const text of ['', 'no json', '{}', 'null', '{"stories":[null]}']) assert.throws(() => validateTriage(text, known), text);
+});
+
+const english = { headline: 'Rain in Karachi', what_happened: 'It rained. Roads closed.', why_it_matters: 'Travel is slow.', background: null, conflicting_reports: '' };
+const urdu = { headline: 'کراچی میں بارش', what_happened: 'بارش ہوئی۔ سڑکیں بند ہیں۔', why_it_matters: 'سفر سست ہے۔', background: null, conflicting_reports: null };
+const writing = (extra = {}) => validateWriting(JSON.stringify({ stories: [{ story_ref: 7, what_changed: null, english, urdu, ...extra }] }), [7]);
+
+test('a correct written story is accepted and empty text becomes null', () => {
+  assert.equal(writing()[0].english.conflicting_reports, null);
+});
+
+test('written stories with links, gaps, wrong language or wrong IDs are refused', () => {
+  assert.throws(() => writing({ english: { ...english, what_happened: 'See https://evil.example' } }), /contains a link/);
+  assert.throws(() => writing({ english: { ...english, headline: ' ' } }), /headline is missing/);
+  assert.throws(() => writing({ urdu: english }), /wrong language/);
+  assert.throws(() => writing({ english: urdu }), /wrong language/);
+  assert.throws(() => writing({ english: { ...english, headline: 'x'.repeat(161) } }), /too long/);
+  assert.throws(() => writing({ story_ref: 8 }), /unknown or used twice/);
+  assert.throws(() => validateWriting('{"stories":[]}', [7]), /missing from the answer: 7/);
+});

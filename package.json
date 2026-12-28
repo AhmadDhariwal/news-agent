@@ -9,6 +9,7 @@
   },
   "scripts": {
     "setup": "node scripts/setup.js",
+    "check-feeds": "node scripts/check-feeds.js",
     "test": "node --test \"tests/**/*.test.js\"",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "test:integration": "node --test \"tests/integration/*.test.js\""
