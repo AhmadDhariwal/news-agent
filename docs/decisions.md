@@ -13,3 +13,5 @@ Newest last. Each entry says what was chosen and why.
 9. **Missing or future feed dates count as the fetch time**, so a wrong date cannot keep a story at the top.
 10. **Publisher AI rules are read strictly.** robots.txt rules against `Google-Extended` count as a ban on Gemini, because the free tier may train on input. Most large publishers are therefore `headline_only`. See `sources.md`.
 11. **Poems are copied by `scripts/fetch-poems.js`** from the Diwan-e-Ghalib on Urdu Wikisource, with a link to the exact page revision. Couplets with footnotes or markup are left out.
+12. **A small Express backend is in scope** (29 Dec 2026, decided by the owner; it was out of scope in the first brief). n8n still runs the whole pipeline. Express only reads the saved news, runs on 127.0.0.1, is not deployed, and is not part of the cloud image. The pipeline never calls it. `PROMPT.md` section 2a has the details.
+13. **`PROMPT.md` was restored from the first request of the earlier session**, because it had never been saved as a file. Only the Express changes were added.
