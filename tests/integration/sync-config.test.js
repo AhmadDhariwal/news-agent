@@ -19,6 +19,7 @@ test('config sync is repeatable, keeps history and switches removed sources off'
     assert.equal((await one(`SELECT enabled FROM sources WHERE id = 'test'`)).enabled, false);
     assert.ok((await one('SELECT count(*)::int AS n FROM poems')).n >= 30);
 
+    await db.exec(`INSERT INTO run_log (run_key, mode) VALUES ('first-real-run', 'scheduled')`);
     const installed = (await one(`SELECT value FROM settings WHERE key = 'installed_at'`)).value;
     await db.exec(`UPDATE sources SET consecutive_failures = 3 WHERE id = 'geo'; UPDATE poems SET last_used_on = '2026-12-01'`);
     const sources = JSON.parse(await readFile(path.join(dir, 'sources.json'), 'utf8'));

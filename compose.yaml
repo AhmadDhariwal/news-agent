@@ -39,6 +39,11 @@ services:
       - "127.0.0.1:5678:5678"
     volumes:
       - n8n_data:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz/readiness || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
 
 volumes:
   postgres_data:

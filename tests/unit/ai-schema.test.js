@@ -47,3 +47,14 @@ test('written stories with links, gaps, wrong language or wrong IDs are refused'
   assert.throws(() => writing({ story_ref: 8 }), /unknown or used twice/);
   assert.throws(() => validateWriting('{"stories":[]}', [7]), /missing from the answer: 7/);
 });
+
+test('letters of other scripts are refused, and the last try keeps the correct stories', () => {
+  const english = { headline: 'Visit by Miguel Díaz', what_happened: 'He came.', why_it_matters: 'It matters.', background: null, conflicting_reports: null };
+  const urdu = { headline: 'میگوئل کا دورہ', what_happened: 'وہ آئے۔ 5 بجے (AFP)', why_it_matters: 'یہ اہم ہے۔', background: null, conflicting_reports: null };
+  const good = { story_ref: 1, what_changed: null, english, urdu };
+  const bad = { story_ref: 2, what_changed: null, english, urdu: { ...urdu, what_happened: 'میگوয়েল آئے۔' } };
+  const text = JSON.stringify({ stories: [good, bad] });
+  assert.throws(() => validateWriting(text, [1, 2]), /another script/);
+  assert.deepEqual(validateWriting(text, [1, 2], { keepValid: true }).map((s) => s.story_ref), [1]);
+  assert.throws(() => validateWriting(JSON.stringify({ stories: [bad] }), [2], { keepValid: true }), /No story/);
+});

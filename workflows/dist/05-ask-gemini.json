@@ -1,0 +1,352 @@
+{
+  "id": "newsAskGemini001",
+  "name": "05 Ask Gemini",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "nodes": [
+    {
+      "id": "gemini-01",
+      "name": "Note: 1. Count first",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -150
+      ],
+      "parameters": {
+        "content": "## 1. Count first\nEvery request is counted in the table ai_usage before it is made, also a second try. When the daily limit is reached, Gemini is not called.",
+        "width": 640,
+        "height": 530,
+        "color": 7
+      }
+    },
+    {
+      "id": "gemini-02",
+      "name": "Note: 2. Ask and check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -150
+      ],
+      "parameters": {
+        "content": "## 2. Ask and check\nThe answer must be valid JSON with only known ids. A wrong answer gets one second try. The wait keeps us under the limit per minute.",
+        "width": 1300,
+        "height": 530,
+        "color": 5
+      }
+    },
+    {
+      "id": "gemini-03",
+      "name": "When asked by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "gemini-04",
+      "name": "Reserve a request",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- NULL means: do not call Gemini. Either the daily cap is reached, or the last two requests got no answer.\n-- $4 is true for the first try of a question.\nSELECT CASE WHEN $4::boolean AND (\n    SELECT count(*) = 2 FROM (\n      SELECT error FROM ai_usage WHERE requested_at > now() - interval '15 minutes' ORDER BY id DESC LIMIT 2\n    ) last_two WHERE error LIKE 'No answer%'\n  ) THEN NULL\n  ELSE reserve_ai_request($1, $2, $3::int)\nEND::int AS usage_id",
+        "options": {
+          "queryReplacement": "={{ [$('When asked by another workflow').first().json.purpose, $('When asked by another workflow').first().json.ai.ai_model, $('When asked by another workflow').first().json.ai.ai_daily_cap, $runIndex === 0] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "gemini-05",
+      "name": "May we ask?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "gemini-c5",
+              "leftValue": "={{ $json.usage_id !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "gemini-06",
+      "name": "Wait a moment",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $runIndex === 0 ? $('When asked by another workflow').first().json.ai.ai_seconds_between_requests : $('When asked by another workflow').first().json.ai.ai_seconds_before_retry }}",
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "gemini-07",
+      "name": "Call Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('When asked by another workflow').first().json.ai.ai_base_url }}/{{ $('When asked by another workflow').first().json.ai.ai_model }}:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('When asked by another workflow').first().json.request) }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "newsGemini000001",
+          "name": "Gemini API key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "gemini-08",
+      "name": "Check the answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// What may be sent to Gemini, and what may be accepted from it.\n\n/**\n * The last gate before every AI request. Only sources marked \"full\" pass.\n * @template {{ ai_mode: string }} T\n * @param {T[]} articles\n * @returns {T[]}\n */\nfunction onlyAiAllowed(articles) {\n  return articles.filter((article) => article.ai_mode === 'full');\n}\n\n/** @param {string[]} categories */\nfunction triageSchema(categories) {\n  return {\n    type: 'object',\n    properties: {\n      stories: {\n        type: 'array',\n        items: {\n          type: 'object',\n          properties: {\n            article_ids: { type: 'array', items: { type: 'integer' } },\n            existing_story_id: { type: ['integer', 'null'] },\n            category: { type: 'string', enum: categories },\n            importance: { type: 'integer', minimum: 1, maximum: 10 },\n            status: { type: 'string', enum: ['new', 'development', 'repeat'] },\n          },\n          required: ['article_ids', 'existing_story_id', 'category', 'importance', 'status'],\n        },\n      },\n    },\n    required: ['stories'],\n  };\n}\n\nconst TEXT_FIELDS = ['headline', 'what_happened', 'why_it_matters', 'background', 'conflicting_reports'];\nconst REQUIRED_TEXT = ['headline', 'what_happened', 'why_it_matters'];\nconst MAX_LENGTH = { headline: 160, what_happened: 900, why_it_matters: 350, background: 500, conflicting_reports: 500 };\n\nconst languageSchema = {\n  type: 'object',\n  properties: Object.fromEntries(\n    TEXT_FIELDS.map((field) => [field, { type: REQUIRED_TEXT.includes(field) ? 'string' : ['string', 'null'] }]),\n  ),\n  required: TEXT_FIELDS,\n};\n\nconst WRITING_SCHEMA = {\n  type: 'object',\n  properties: {\n    stories: {\n      type: 'array',\n      items: {\n        type: 'object',\n        properties: {\n          story_ref: { type: 'integer' },\n          what_changed: { type: ['string', 'null'] },\n          english: languageSchema,\n          urdu: languageSchema,\n        },\n        required: ['story_ref', 'what_changed', 'english', 'urdu'],\n      },\n    },\n  },\n  required: ['stories'],\n};\n\n/** @param {string} text @returns {any} */\nfunction parseStories(text) {\n  let data;\n  try {\n    data = JSON.parse(text);\n  } catch {\n    throw new Error('The answer is not valid JSON');\n  }\n  if (!Array.isArray(data?.stories)) throw new Error('The answer has no stories list');\n  return data.stories;\n}\n\n/**\n * Checks the sorting answer. Every article must be used exactly once, with known IDs only.\n * @param {string} text\n * @param {{ articleIds: number[], storyIds: number[], categories: string[] }} known\n */\nfunction validateTriage(text, { articleIds, storyIds, categories }) {\n  const stories = parseStories(text);\n  const open = new Set(articleIds);\n  for (const story of stories) {\n    if (!Array.isArray(story?.article_ids) || story.article_ids.length === 0) throw new Error('A story has no articles');\n    for (const id of story.article_ids) {\n      if (!open.delete(id)) throw new Error(`Article ${id} is unknown or used twice`);\n    }\n    if (story.existing_story_id !== null && !storyIds.includes(story.existing_story_id)) {\n      throw new Error(`Story ${story.existing_story_id} is unknown`);\n    }\n    if (!categories.includes(story.category)) throw new Error('Unknown category');\n    if (!Number.isInteger(story.importance) || story.importance < 1 || story.importance > 10) throw new Error('Importance must be 1 to 10');\n    if (!['new', 'development', 'repeat'].includes(story.status)) throw new Error('Unknown status');\n    if ((story.status === 'new') !== (story.existing_story_id === null)) throw new Error('Status and existing story do not match');\n  }\n  if (open.size > 0) throw new Error(`Articles missing from the answer: ${[...open].join(', ')}`);\n  return stories;\n}\n\n/**\n * @param {any} content\n * @param {'english' | 'urdu'} language\n */\nfunction checkContent(content, language) {\n  /** @type {Record<string, string | null>} */\n  const clean = {};\n  for (const field of TEXT_FIELDS) {\n    const value = content?.[field];\n    const text = typeof value === 'string' ? value.trim() : '';\n    if (!text && REQUIRED_TEXT.includes(field)) throw new Error(`${language} ${field} is missing`);\n    if (text.length > MAX_LENGTH[/** @type {keyof typeof MAX_LENGTH} */ (field)]) throw new Error(`${language} ${field} is too long`);\n    if (/https?:|www\\./i.test(text)) throw new Error(`${language} ${field} contains a link`);\n    clean[field] = text || null;\n  }\n  const isUrdu = /[\\u0600-\\u06ff]/.test(clean.headline ?? '') && /[\\u0600-\\u06ff]/.test(clean.what_happened ?? '');\n  if (isUrdu !== (language === 'urdu')) throw new Error(`${language} text is in the wrong language`);\n  const foreign = language === 'urdu' ? /[^\\p{Script=Arabic}\\p{Script=Latin}\\p{Script=Common}\\p{Script=Inherited}]/u : /[^\\p{Script=Latin}\\p{Script=Common}\\p{Script=Inherited}]/u;\n  if (foreign.test(Object.values(clean).join(' '))) throw new Error(`${language} text contains letters of another script`);\n  return clean;\n}\n\n/**\n * Checks the written stories. Each requested story must come back exactly once.\n * @param {string} text\n * @param {number[]} storyRefs\n * @param {{ keepValid?: boolean }} [options] keepValid: leave out wrong stories instead of refusing the whole answer.\n */\nfunction validateWriting(text, storyRefs, { keepValid = false } = {}) {\n  const open = new Set(storyRefs);\n  const check = (/** @type {any} */ story) => {\n    if (!open.delete(story?.story_ref)) throw new Error(`Story ${story?.story_ref} is unknown or used twice`);\n    return {\n      story_ref: story.story_ref,\n      what_changed: typeof story.what_changed === 'string' ? story.what_changed.trim() || null : null,\n      english: checkContent(story.english, 'english'),\n      urdu: checkContent(story.urdu, 'urdu'),\n    };\n  };\n  const stories = parseStories(text).flatMap((/** @type {any} */ story) => {\n    try {\n      return [check(story)];\n    } catch (error) {\n      if (keepValid) return [];\n      throw error;\n    }\n  });\n  if (keepValid && stories.length === 0) throw new Error('No story in the answer is correct');\n  if (!keepValid && open.size > 0) throw new Error(`Stories missing from the answer: ${[...open].join(', ')}`);\n  return stories;\n}\n\n// Builds the two Gemini requests: sorting and writing.\n\n/**\n * @typedef {{ id: number, ai_mode: string, source_name: string, language: string, title: string, snippet: string }} AiArticle\n */\n\n/** @param {string} prompt The text of prompts/editor.md. @param {string} heading */\nfunction section(prompt, heading) {\n  const part = prompt.split(/^## /m).find((text) => text.startsWith(heading));\n  if (!part) throw new Error(`The prompt has no section \"${heading}\"`);\n  return part.slice(heading.length).trim();\n}\n\n/** @param {string} prompt @param {string} task @param {unknown} data @param {object} schema */\nfunction geminiRequest(prompt, task, data, schema) {\n  return {\n    systemInstruction: { parts: [{ text: `${section(prompt, 'Rules')}\\n\\n${section(prompt, task)}` }] },\n    contents: [{ role: 'user', parts: [{ text: JSON.stringify(data) }] }],\n    generationConfig: { temperature: 0.3, maxOutputTokens: 16384, responseMimeType: 'application/json', responseJsonSchema: schema },\n  };\n}\n\n/** @param {AiArticle} article */\nconst forAi = ({ id, source_name, language, title, snippet }) => ({ id, source: source_name, language, title, text: snippet });\n\n/**\n * @param {string} prompt\n * @param {{ articles: Array<AiArticle & { linked_story_id: number | null }>, recentStories: Array<{ id: number, headline: string }>, categories: string[] }} input\n */\nfunction sortingRequest(prompt, { articles, recentStories, categories }) {\n  const data = {\n    recent_stories: recentStories.map(({ id, headline }) => ({ id, headline })),\n    articles: onlyAiAllowed(articles).map((article) => ({ ...forAi(article), probably_same_as_story: article.linked_story_id })),\n  };\n  return geminiRequest(prompt, 'Sorting', data, triageSchema(categories));\n}\n\n/**\n * @param {string} prompt\n * @param {Array<{ story_id: number, previous: { headline: string, what_happened: string } | null, articles: AiArticle[] }>} stories\n */\nfunction writingRequest(prompt, stories) {\n  const data = {\n    stories: stories.map((story) => ({\n      story_ref: story.story_id,\n      already_published: story.previous,\n      articles: onlyAiAllowed(story.articles).map(forAi),\n    })),\n  };\n  return geminiRequest(prompt, 'Writing', data, WRITING_SCHEMA);\n}\n\n/**\n * Reads the text of a Gemini answer. Errors that start with \"No answer\" mean that Gemini was not available.\n * @param {{ statusCode?: number, body?: any, error?: any }} response\n * @returns {string}\n */\nfunction answerText({ statusCode, body, error }) {\n  if (error) throw new Error('No answer: no connection or timeout');\n  if (statusCode !== 200) throw new Error(`No answer: HTTP ${statusCode} ${body?.error?.status ?? ''}`.trim());\n  const candidate = body?.candidates?.[0];\n  if (candidate?.finishReason !== 'STOP') throw new Error(`Incomplete answer: ${candidate?.finishReason ?? body?.promptFeedback?.blockReason ?? 'empty'}`);\n  return (candidate.content?.parts ?? []).filter((/** @type {any} */ part) => !part.thought).map((/** @type {any} */ part) => part.text ?? '').join('');\n}\n\nconst { purpose, known } = $('When asked by another workflow').first().json;\n// The second answer is the last one, so its correct stories are kept.\nconst result = { usage_id: $('Reserve a request').first().json.usage_id, ok: false, error: null, stories: null };\ntry {\n  const text = answerText($input.first().json);\n  result.stories = purpose === 'sorting' ? validateTriage(text, known) : validateWriting(text, known.storyRefs, { keepValid: $runIndex > 0 });\n  result.ok = true;\n} catch (error) {\n  result.error = error.message.slice(0, 300);\n}\nreturn [{ json: result }];"
+      }
+    },
+    {
+      "id": "gemini-09",
+      "name": "Save the result",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE ai_usage SET status = CASE WHEN $2::boolean THEN 'ok' ELSE 'failed' END, error = $3\nWHERE id = $1\nRETURNING $2::boolean AS ok, $3::text AS error, $4::jsonb AS stories",
+        "options": {
+          "queryReplacement": "={{ [$json.usage_id, $json.ok, $json.error, JSON.stringify($json.stories)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "gemini-10",
+      "name": "Finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "gemini-c10",
+              "leftValue": "={{ $json.ok || $runIndex >= 1 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "gemini-11",
+      "name": "Return the answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const { ok = false, error = null, stories = null } = $input.first().json;\nreturn [{ json: { ok, error: ok ? null : error ?? 'Gemini was not called: daily limit reached or not available', stories } }];"
+      }
+    }
+  ],
+  "connections": {
+    "When asked by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Reserve a request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve a request": {
+      "main": [
+        [
+          {
+            "node": "May we ask?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "May we ask?": {
+      "main": [
+        [
+          {
+            "node": "Wait a moment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait a moment": {
+      "main": [
+        [
+          {
+            "node": "Call Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Gemini": {
+      "main": [
+        [
+          {
+            "node": "Check the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the answer": {
+      "main": [
+        [
+          {
+            "node": "Save the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the result": {
+      "main": [
+        [
+          {
+            "node": "Finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished?": {
+      "main": [
+        [
+          {
+            "node": "Return the answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reserve a request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,352 @@
+{
+  "id": "newsAskGemini001",
+  "name": "05 Ask Gemini",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "nodes": [
+    {
+      "id": "gemini-01",
+      "name": "Note: 1. Count first",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -150
+      ],
+      "parameters": {
+        "content": "## 1. Count first\nEvery request is counted in the table ai_usage before it is made, also a second try. When the daily limit is reached, Gemini is not called.",
+        "width": 640,
+        "height": 530,
+        "color": 7
+      }
+    },
+    {
+      "id": "gemini-02",
+      "name": "Note: 2. Ask and check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -150
+      ],
+      "parameters": {
+        "content": "## 2. Ask and check\nThe answer must be valid JSON with only known ids. A wrong answer gets one second try. The wait keeps us under the limit per minute.",
+        "width": 1300,
+        "height": 530,
+        "color": 5
+      }
+    },
+    {
+      "id": "gemini-03",
+      "name": "When asked by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "gemini-04",
+      "name": "Reserve a request",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/reserve-request.sql",
+        "options": {
+          "queryReplacement": "={{ [$('When asked by another workflow').first().json.purpose, $('When asked by another workflow').first().json.ai.ai_model, $('When asked by another workflow').first().json.ai.ai_daily_cap, $runIndex === 0] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "gemini-05",
+      "name": "May we ask?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "gemini-c5",
+              "leftValue": "={{ $json.usage_id !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "gemini-06",
+      "name": "Wait a moment",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $runIndex === 0 ? $('When asked by another workflow').first().json.ai.ai_seconds_between_requests : $('When asked by another workflow').first().json.ai.ai_seconds_before_retry }}",
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "gemini-07",
+      "name": "Call Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('When asked by another workflow').first().json.ai.ai_base_url }}/{{ $('When asked by another workflow').first().json.ai.ai_model }}:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('When asked by another workflow').first().json.request) }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "newsGemini000001",
+          "name": "Gemini API key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "gemini-08",
+      "name": "Check the answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "@code/check-answer.js"
+      }
+    },
+    {
+      "id": "gemini-09",
+      "name": "Save the result",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/record-answer.sql",
+        "options": {
+          "queryReplacement": "={{ [$json.usage_id, $json.ok, $json.error, JSON.stringify($json.stories)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "gemini-10",
+      "name": "Finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "gemini-c10",
+              "leftValue": "={{ $json.ok || $runIndex >= 1 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "gemini-11",
+      "name": "Return the answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "jsCode": "@code/return-answer.js"
+      }
+    }
+  ],
+  "connections": {
+    "When asked by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Reserve a request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reserve a request": {
+      "main": [
+        [
+          {
+            "node": "May we ask?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "May we ask?": {
+      "main": [
+        [
+          {
+            "node": "Wait a moment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait a moment": {
+      "main": [
+        [
+          {
+            "node": "Call Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Gemini": {
+      "main": [
+        [
+          {
+            "node": "Check the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the answer": {
+      "main": [
+        [
+          {
+            "node": "Save the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the result": {
+      "main": [
+        [
+          {
+            "node": "Finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished?": {
+      "main": [
+        [
+          {
+            "node": "Return the answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reserve a request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

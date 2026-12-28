@@ -1,0 +1,740 @@
+{
+  "id": "newsEditor000001",
+  "name": "02 AI Editor",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "nodes": [
+    {
+      "id": "editor-01",
+      "name": "Note: 1. Group without AI",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -150
+      ],
+      "parameters": {
+        "content": "## 1. Group without AI\nTitles are compared inside the database (pg_trgm). The best groups are chosen by number of sources, trust, age and category. Articles from sources that do not allow AI never go further than this.",
+        "width": 860,
+        "height": 330,
+        "color": 7
+      }
+    },
+    {
+      "id": "editor-02",
+      "name": "Note: 2. Sort with AI",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        840,
+        -150
+      ],
+      "parameters": {
+        "content": "## 2. Sort with AI\nGemini gets the articles in batches. It joins the same event across English and Urdu, and gives a category and an importance. Every batch sees the stories of the batch before it, so one event cannot become two stories.",
+        "width": 1520,
+        "height": 530,
+        "color": 5
+      }
+    },
+    {
+      "id": "editor-03",
+      "name": "Note: 3. Write with AI",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        650
+      ],
+      "parameters": {
+        "content": "## 3. Write with AI\nOnly the chosen stories are written, in English and Urdu. If Gemini does not answer correctly, the original headline and summary are used.",
+        "width": 1740,
+        "height": 530,
+        "color": 4
+      }
+    },
+    {
+      "id": "editor-04",
+      "name": "When called by Main",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "editor-05",
+      "name": "Load new articles",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/load-news.sql",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "editor-06",
+      "name": "Group and rank",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "@code/group-and-rank.js"
+      }
+    },
+    {
+      "id": "editor-07",
+      "name": "Link repeated headlines",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/save-sorted.sql",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.repeats)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "editor-08",
+      "name": "Anything to sort?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "editor-c8",
+              "leftValue": "={{ $('Group and rank').first().json.batches.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "editor-09",
+      "name": "Split into batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "@code/split-batches.js"
+      }
+    },
+    {
+      "id": "editor-10",
+      "name": "For each batch of articles",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "editor-11",
+      "name": "Load recent stories",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/load-recent-stories.sql",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "editor-12",
+      "name": "Prepare the sorting question",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        200
+      ],
+      "parameters": {
+        "jsCode": "@code/prepare-sorting.js"
+      }
+    },
+    {
+      "id": "editor-13",
+      "name": "Ask Gemini to sort",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1980,
+        200
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "newsAskGemini001",
+          "cachedResultName": "05 Ask Gemini"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "editor-14",
+      "name": "Use the answer or a simple rule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        200
+      ],
+      "parameters": {
+        "jsCode": "@code/accept-sorting.js"
+      }
+    },
+    {
+      "id": "editor-15",
+      "name": "Save the stories",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        2420,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/save-sorted.sql",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.stories)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "editor-16",
+      "name": "Load the stories that need text",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        0,
+        800
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/load-stories-to-write.sql",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "editor-17",
+      "name": "Choose the stories",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        800
+      ],
+      "parameters": {
+        "jsCode": "@code/choose-stories.js"
+      }
+    },
+    {
+      "id": "editor-18",
+      "name": "Anything to write?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        800
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "editor-c18",
+              "leftValue": "={{ $json.batches.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "editor-19",
+      "name": "Split into writing batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        800
+      ],
+      "parameters": {
+        "jsCode": "@code/split-writing.js"
+      }
+    },
+    {
+      "id": "editor-20",
+      "name": "For each batch of stories",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        880,
+        800
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "editor-21",
+      "name": "Prepare the writing question",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "@code/prepare-writing.js"
+      }
+    },
+    {
+      "id": "editor-22",
+      "name": "Ask Gemini to write",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1320,
+        1000
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "newsAskGemini001",
+          "cachedResultName": "05 Ask Gemini"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "editor-23",
+      "name": "Use the text or the original",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        1000
+      ],
+      "parameters": {
+        "jsCode": "@code/accept-writing.js"
+      }
+    },
+    {
+      "id": "editor-24",
+      "name": "Save the texts",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1760,
+        1000
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/save-versions.sql",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.versions)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "editor-25",
+      "name": "Summarize",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1100,
+        800
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/summarize-editor.sql",
+        "options": {
+          "queryReplacement": "={{ [$('Group and rank').first().json.started_at] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      },
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "When called by Main": {
+      "main": [
+        [
+          {
+            "node": "Load new articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load new articles": {
+      "main": [
+        [
+          {
+            "node": "Group and rank",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group and rank": {
+      "main": [
+        [
+          {
+            "node": "Link repeated headlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link repeated headlines": {
+      "main": [
+        [
+          {
+            "node": "Anything to sort?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to sort?": {
+      "main": [
+        [
+          {
+            "node": "Split into batches",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load the stories that need text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into batches": {
+      "main": [
+        [
+          {
+            "node": "For each batch of articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "For each batch of articles": {
+      "main": [
+        [
+          {
+            "node": "Load the stories that need text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load recent stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load recent stories": {
+      "main": [
+        [
+          {
+            "node": "Prepare the sorting question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the sorting question": {
+      "main": [
+        [
+          {
+            "node": "Ask Gemini to sort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Gemini to sort": {
+      "main": [
+        [
+          {
+            "node": "Use the answer or a simple rule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use the answer or a simple rule": {
+      "main": [
+        [
+          {
+            "node": "Save the stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the stories": {
+      "main": [
+        [
+          {
+            "node": "For each batch of articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load the stories that need text": {
+      "main": [
+        [
+          {
+            "node": "Choose the stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose the stories": {
+      "main": [
+        [
+          {
+            "node": "Anything to write?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to write?": {
+      "main": [
+        [
+          {
+            "node": "Split into writing batches",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into writing batches": {
+      "main": [
+        [
+          {
+            "node": "For each batch of stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "For each batch of stories": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare the writing question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the writing question": {
+      "main": [
+        [
+          {
+            "node": "Ask Gemini to write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Gemini to write": {
+      "main": [
+        [
+          {
+            "node": "Use the text or the original",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use the text or the original": {
+      "main": [
+        [
+          {
+            "node": "Save the texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the texts": {
+      "main": [
+        [
+          {
+            "node": "For each batch of stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

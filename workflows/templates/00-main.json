@@ -1,0 +1,558 @@
+{
+  "id": "newsMain00000001",
+  "name": "00 Main",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "nodes": [
+    {
+      "id": "main-01",
+      "name": "Note: 1. Start",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -150
+      ],
+      "parameters": {
+        "content": "## 1. Start\nThe cloud scheduler starts this workflow. If you press **Execute workflow** here, it makes a test run: the email is labelled TEST and nothing is marked as sent.",
+        "width": 420,
+        "height": 330,
+        "color": 7
+      }
+    },
+    {
+      "id": "main-02",
+      "name": "Note: 2. Collect",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -150
+      ],
+      "parameters": {
+        "content": "## 2. Collect\nReads all feeds and saves new articles. This happens in every run.",
+        "width": 200,
+        "height": 330,
+        "color": 7
+      }
+    },
+    {
+      "id": "main-03",
+      "name": "Note: 3. Is an edition due?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -150
+      ],
+      "parameters": {
+        "content": "## 3. Is an edition due?\nCompares the clock with the edition times. Editions that nobody sent in time are marked as skipped.",
+        "width": 860,
+        "height": 330,
+        "color": 7
+      }
+    },
+    {
+      "id": "main-04",
+      "name": "Note: 4. Edit and publish",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        -150
+      ],
+      "parameters": {
+        "content": "## 4. Edit and publish\nOnly when an edition is due. If AI fails, the email still goes out.",
+        "width": 596,
+        "height": 330,
+        "color": 7
+      }
+    },
+    {
+      "id": "main-05",
+      "name": "Note: 5. Maintenance and result",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        250
+      ],
+      "parameters": {
+        "content": "## 5. Maintenance and result\nCleaning and alerts, not in test runs. The result is written to the table run_log. The cloud script reads it to decide if the run was a success.",
+        "width": 1080,
+        "height": 330,
+        "color": 7
+      }
+    },
+    {
+      "id": "main-06",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "main-07",
+      "name": "Start the run record",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/start-run.sql",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "main-08",
+      "name": "Collect the news",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "newsCollect00001",
+          "cachedResultName": "01 Collector"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "main-09",
+      "name": "Load the schedule",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/load-schedule.sql",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "main-10",
+      "name": "Decide which edition is due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "@code/decide-edition.js"
+      }
+    },
+    {
+      "id": "main-11",
+      "name": "Mark missed editions",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/mark-missed.sql",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.skipped)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "main-12",
+      "name": "Is an edition due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "main-c12",
+              "leftValue": "={{ $('Decide which edition is due').first().json.is_due }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "main-13",
+      "name": "Edit with AI",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "newsEditor000001",
+          "cachedResultName": "02 AI Editor"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "main-14",
+      "name": "Publish the edition",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1936.0000000000002,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "newsPublish00001",
+          "cachedResultName": "03 Publisher"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "main-15",
+      "name": "Pass the edition on",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1738,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $('Decide which edition is due').first().json }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "main-16",
+      "name": "Is this a real run?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1540,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "main-c16",
+              "leftValue": "={{ !$('Start the run record').first().json.is_test }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "main-17",
+      "name": "Do maintenance",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1760,
+        400
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "newsMaintain0001",
+          "cachedResultName": "04 Maintenance"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "main-18",
+      "name": "Summarize the run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        400
+      ],
+      "parameters": {
+        "jsCode": "@code/summarize-run.js"
+      }
+    },
+    {
+      "id": "main-19",
+      "name": "Save the result",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        2200,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/finish-run.sql",
+        "options": {
+          "queryReplacement": "={{ [$json.run_id, $json.status, JSON.stringify($json.details)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Start the run record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start the run record": {
+      "main": [
+        [
+          {
+            "node": "Collect the news",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect the news": {
+      "main": [
+        [
+          {
+            "node": "Load the schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load the schedule": {
+      "main": [
+        [
+          {
+            "node": "Decide which edition is due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide which edition is due": {
+      "main": [
+        [
+          {
+            "node": "Mark missed editions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark missed editions": {
+      "main": [
+        [
+          {
+            "node": "Is an edition due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is an edition due?": {
+      "main": [
+        [
+          {
+            "node": "Edit with AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is this a real run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit with AI": {
+      "main": [
+        [
+          {
+            "node": "Pass the edition on",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass the edition on": {
+      "main": [
+        [
+          {
+            "node": "Publish the edition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish the edition": {
+      "main": [
+        [
+          {
+            "node": "Is this a real run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is this a real run?": {
+      "main": [
+        [
+          {
+            "node": "Do maintenance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize the run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Do maintenance": {
+      "main": [
+        [
+          {
+            "node": "Summarize the run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize the run": {
+      "main": [
+        [
+          {
+            "node": "Save the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

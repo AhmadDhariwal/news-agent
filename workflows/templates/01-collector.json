@@ -1,0 +1,312 @@
+{
+  "id": "newsCollect00001",
+  "name": "01 Collector",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "nodes": [
+    {
+      "id": "collector-01",
+      "name": "Note: 1. Download",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -150
+      ],
+      "parameters": {
+        "content": "## 1. Download\nEach feed gets 20 seconds. A feed that fails gets one second try. One broken feed never stops the others.",
+        "width": 1080,
+        "height": 530,
+        "color": 7
+      }
+    },
+    {
+      "id": "collector-02",
+      "name": "Note: 2. Clean and save",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -150
+      ],
+      "parameters": {
+        "content": "## 2. Clean and save\nRemoves HTML, reads dates, and keeps 500 characters of text at most. The database ignores articles it already knows.",
+        "width": 640,
+        "height": 530,
+        "color": 7
+      }
+    },
+    {
+      "id": "collector-03",
+      "name": "When called by Main",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "collector-04",
+      "name": "Load the enabled sources",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/load-sources.sql",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "collector-05",
+      "name": "Download the feeds",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.feed_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "news-agent/1.0 (personal RSS reader)"
+            },
+            {
+              "name": "Accept",
+              "value": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 300
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "xml"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "collector-06",
+      "name": "Try once more",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Load the enabled sources').item.json.feed_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "news-agent/1.0 (personal RSS reader)"
+            },
+            {
+              "name": "Accept",
+              "value": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 300
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "xml"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "collector-07",
+      "name": "Both tries together",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "collector-08",
+      "name": "Clean the articles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "jsCode": "@code/clean-articles.js"
+      }
+    },
+    {
+      "id": "collector-09",
+      "name": "Save new articles",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/save-articles.sql",
+        "options": {
+          "queryReplacement": "={{ [$json.source_id, JSON.stringify($json.articles), $json.error] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "collector-10",
+      "name": "Summarize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "jsCode": "@code/summarize-collector.js"
+      }
+    }
+  ],
+  "connections": {
+    "When called by Main": {
+      "main": [
+        [
+          {
+            "node": "Load the enabled sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load the enabled sources": {
+      "main": [
+        [
+          {
+            "node": "Download the feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download the feeds": {
+      "main": [
+        [
+          {
+            "node": "Both tries together",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Try once more",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Both tries together": {
+      "main": [
+        [
+          {
+            "node": "Clean the articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean the articles": {
+      "main": [
+        [
+          {
+            "node": "Save new articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save new articles": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Try once more": {
+      "main": [
+        [
+          {
+            "node": "Both tries together",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  }
+}

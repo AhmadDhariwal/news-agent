@@ -2,6 +2,19 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
+ * @param {import('./migrations.js').Db} db
+ * @param {string} key
+ * @param {unknown} value
+ */
+export async function saveSetting(db, key, value) {
+  await db.query(
+    `INSERT INTO settings (key, value) VALUES ($1, $2::jsonb)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+    [key, JSON.stringify(value)],
+  );
+}
+
+/**
  * Copies config/ into the database. Failure counters and poem history are kept.
  * A source that was removed from the file is switched off, because old articles refer to it.
  * @param {import('./migrations.js').Db} db
@@ -32,7 +45,12 @@ export async function syncConfig(db, dir) {
        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now() WHERE settings.value <> EXCLUDED.value`,
       [settings],
     );
-    await db.query(`INSERT INTO settings (key, value) VALUES ('installed_at', to_jsonb(now())) ON CONFLICT (key) DO NOTHING`);
+    // Editions before this time are not reported as missed. It moves on until the first real run,
+    // which may still send the edition of the current hour.
+    await db.query(
+      `INSERT INTO settings (key, value) VALUES ('installed_at', to_jsonb(now() - interval '59 minutes'))
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value WHERE NOT EXISTS (SELECT 1 FROM run_log WHERE mode = 'scheduled')`,
+    );
     await db.query(
       `INSERT INTO poems (poet, title, body, language, source_url)
        SELECT poet, title, body, language, source_url FROM jsonb_populate_recordset(NULL::poems, $1::jsonb)

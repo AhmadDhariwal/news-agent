@@ -14,7 +14,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  * @property {boolean} is_update
  * @property {string | null} what_changed
  * @property {boolean} is_ai
- * @property {Content} en
+ * @property {Content | null} en At least one of the two languages is present.
  * @property {Content | null} ur
  * @property {string | null} image_url
  * @property {number} published_ms
@@ -55,6 +55,9 @@ function longDate(date) {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+/** @param {Story} story */
+const headlineOf = (story) => (story.en ?? story.ur)?.headline ?? '';
+
 const row = (/** @type {string} */ html, padding = '16px 24px') => `<tr><td style="padding:${padding};">${html}</td></tr>`;
 const paragraph = (/** @type {string} */ html) => `<p style="margin:0 0 10px;${SANS}font-size:16px;line-height:25px;color:#222222;">${html}</p>`;
 const urduParagraph = (/** @type {string} */ html) => `<p style="margin:0 0 12px;${URDU}font-size:18px;line-height:38px;color:#222222;">${html}</p>`;
@@ -64,21 +67,19 @@ function storyHtml(story, isLead) {
   const size = isLead ? 'font-size:27px;line-height:34px;' : 'font-size:20px;line-height:27px;';
   const label = story.is_update
     ? `<span style="${SANS}font-size:12px;font-weight:bold;color:#a93226;">UPDATE</span> ` : '';
-  const parts = [`<h2 style="margin:0 0 8px;${SERIF}${size}color:#1a1a1a;">${label}${escapeHtml(story.en.headline)}</h2>`];
+  const parts = story.en ? [`<h2 style="margin:0 0 8px;${SERIF}${size}color:#1a1a1a;">${label}${escapeHtml(story.en.headline)}</h2>`] : [];
   if (isLead && story.image_url && /^https?:\/\/[^\s"'<>]+$/i.test(story.image_url)) {
-    parts.push(`<img src="${escapeHtml(story.image_url)}" alt="${escapeHtml(story.en.headline)}" width="552" style="display:block;width:100%;max-width:552px;height:auto;margin:0 0 12px;border:0;">`);
+    parts.push(`<img src="${escapeHtml(story.image_url)}" alt="${escapeHtml(headlineOf(story))}" width="552" style="display:block;width:100%;max-width:552px;height:auto;margin:0 0 12px;border:0;">`);
   }
   if (story.is_update && story.what_changed) parts.push(paragraph(`<strong>What changed:</strong> ${escapeHtml(story.what_changed)}`));
-  parts.push(paragraph(escapeHtml(story.en.what_happened)));
-  if (story.en.why_it_matters) parts.push(paragraph(`<strong>Why it matters:</strong> ${escapeHtml(story.en.why_it_matters)}`));
-  if (story.en.background) parts.push(paragraph(`<strong>Background:</strong> ${escapeHtml(story.en.background)}`));
-  if (story.en.conflicting_reports) parts.push(paragraph(`<strong>Reports differ:</strong> ${escapeHtml(story.en.conflicting_reports)}`));
+  if (story.en?.what_happened) parts.push(paragraph(escapeHtml(story.en.what_happened)));
+  if (story.en?.why_it_matters) parts.push(paragraph(`<strong>Why it matters:</strong> ${escapeHtml(story.en.why_it_matters)}`));
+  if (story.en?.background) parts.push(paragraph(`<strong>Background:</strong> ${escapeHtml(story.en.background)}`));
+  if (story.en?.conflicting_reports) parts.push(paragraph(`<strong>Reports differ:</strong> ${escapeHtml(story.en.conflicting_reports)}`));
 
   if (story.ur) {
-    const urdu = [
-      `<h3 style="margin:0 0 8px;${URDU}font-size:21px;line-height:44px;color:#1a1a1a;">${escapeHtml(story.ur.headline)}</h3>`,
-      urduParagraph(escapeHtml(story.ur.what_happened)),
-    ];
+    const urdu = [`<h3 style="margin:0 0 8px;${URDU}font-size:21px;line-height:44px;color:#1a1a1a;">${story.en ? '' : label}${escapeHtml(story.ur.headline)}</h3>`];
+    if (story.ur.what_happened) urdu.push(urduParagraph(escapeHtml(story.ur.what_happened)));
     if (story.ur.why_it_matters) urdu.push(urduParagraph(`<strong>اہمیت:</strong> ${escapeHtml(story.ur.why_it_matters)}`));
     if (story.ur.background) urdu.push(urduParagraph(`<strong>پس منظر:</strong> ${escapeHtml(story.ur.background)}`));
     if (story.ur.conflicting_reports) urdu.push(urduParagraph(`<strong>مختلف اطلاعات:</strong> ${escapeHtml(story.ur.conflicting_reports)}`));
@@ -128,13 +129,13 @@ function textBody(input) {
   const lines = [`THE DAILY BRIEF: ${longDate(input.date)}, ${input.slot} edition`, ''];
   if (input.stories.length === 0 && input.headlines.length === 0) lines.push('No major updates since the last edition.', '');
   for (const story of input.stories) {
-    lines.push(`${story.is_update ? 'UPDATE: ' : ''}${story.en.headline}`);
+    lines.push(`${story.is_update ? 'UPDATE: ' : ''}${headlineOf(story)}`);
     if (story.is_update && story.what_changed) lines.push(`What changed: ${story.what_changed}`);
-    lines.push(story.en.what_happened);
-    if (story.en.why_it_matters) lines.push(`Why it matters: ${story.en.why_it_matters}`);
-    if (story.en.background) lines.push(`Background: ${story.en.background}`);
-    if (story.en.conflicting_reports) lines.push(`Reports differ: ${story.en.conflicting_reports}`);
-    if (story.ur) lines.push('', story.ur.headline, story.ur.what_happened);
+    if (story.en?.what_happened) lines.push(story.en.what_happened);
+    if (story.en?.why_it_matters) lines.push(`Why it matters: ${story.en.why_it_matters}`);
+    if (story.en?.background) lines.push(`Background: ${story.en.background}`);
+    if (story.en?.conflicting_reports) lines.push(`Reports differ: ${story.en.conflicting_reports}`);
+    if (story.ur) lines.push('', ...(story.en ? [story.ur.headline] : []), story.ur.what_happened);
     if (!story.is_ai) lines.push('(Original text, not explained by AI)');
     lines.push(...story.sources.map((source) => `- ${source.name}: ${source.url}`), '');
   }
@@ -153,11 +154,11 @@ export function renderEmail(input, template) {
   let { stories, headlines } = input;
   for (;;) {
     const current = { ...input, stories, headlines };
-    const title = stories[0]?.en.headline ?? (headlines.length > 0 ? 'More headlines' : 'No major updates');
+    const title = (stories[0] && headlineOf(stories[0])) ?? (headlines.length > 0 ? 'More headlines' : 'No major updates');
     const subject = `${input.is_test ? '[TEST] ' : ''}${input.slot} Brief: ${title}`.replace(/[\r\n]+/g, ' ').slice(0, 150);
     const values = {
       subject: escapeHtml(subject),
-      preheader: escapeHtml(stories.slice(1, 4).map((story) => story.en.headline).join(' · ')),
+      preheader: escapeHtml(stories.slice(1, 4).map(headlineOf).join(' · ')),
       edition: `${escapeHtml(input.slot)} edition · ${longDate(input.date)}${input.is_test ? ' · <strong>TEST EMAIL</strong>' : ''}`,
       body: [...htmlRows(current), ...(input.poem ? [poemRow(input.poem)] : [])].join('\n'),
       footer: 'Explanations are written by AI from the headlines and summaries of the linked sources, and can contain mistakes. Open the sources for the full story.',

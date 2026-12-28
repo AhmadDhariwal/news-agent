@@ -120,6 +120,8 @@ function checkContent(content, language) {
   }
   const isUrdu = /[\u0600-\u06ff]/.test(clean.headline ?? '') && /[\u0600-\u06ff]/.test(clean.what_happened ?? '');
   if (isUrdu !== (language === 'urdu')) throw new Error(`${language} text is in the wrong language`);
+  const foreign = language === 'urdu' ? /[^\p{Script=Arabic}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u : /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
+  if (foreign.test(Object.values(clean).join(' '))) throw new Error(`${language} text contains letters of another script`);
   return clean;
 }
 
@@ -127,10 +129,11 @@ function checkContent(content, language) {
  * Checks the written stories. Each requested story must come back exactly once.
  * @param {string} text
  * @param {number[]} storyRefs
+ * @param {{ keepValid?: boolean }} [options] keepValid: leave out wrong stories instead of refusing the whole answer.
  */
-export function validateWriting(text, storyRefs) {
+export function validateWriting(text, storyRefs, { keepValid = false } = {}) {
   const open = new Set(storyRefs);
-  const stories = parseStories(text).map((/** @type {any} */ story) => {
+  const check = (/** @type {any} */ story) => {
     if (!open.delete(story?.story_ref)) throw new Error(`Story ${story?.story_ref} is unknown or used twice`);
     return {
       story_ref: story.story_ref,
@@ -138,7 +141,16 @@ export function validateWriting(text, storyRefs) {
       english: checkContent(story.english, 'english'),
       urdu: checkContent(story.urdu, 'urdu'),
     };
+  };
+  const stories = parseStories(text).flatMap((/** @type {any} */ story) => {
+    try {
+      return [check(story)];
+    } catch (error) {
+      if (keepValid) return [];
+      throw error;
+    }
   });
-  if (open.size > 0) throw new Error(`Stories missing from the answer: ${[...open].join(', ')}`);
+  if (keepValid && stories.length === 0) throw new Error('No story in the answer is correct');
+  if (!keepValid && open.size > 0) throw new Error(`Stories missing from the answer: ${[...open].join(', ')}`);
   return stories;
 }

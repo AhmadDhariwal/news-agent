@@ -10,6 +10,8 @@ export const CREDENTIAL_IDS = { postgres: 'newsPostgres0001', gemini: 'newsGemin
 /** @param {Record<string, string>} env */
 export function buildCredentials(env) {
   const url = new URL(env.DATABASE_URL);
+  // The tests replace Gmail with a local mail server that only records the email.
+  const mail = new URL(env.TEST_SMTP_URL || 'smtps://smtp.gmail.com:465');
   const usesSsl = ['require', 'verify-ca', 'verify-full'].includes(url.searchParams.get('sslmode') ?? '');
   return [
     {
@@ -40,31 +42,31 @@ export function buildCredentials(env) {
       data: {
         user: env.GMAIL_USER,
         password: env.GMAIL_APP_PASSWORD.replace(/\s/g, ''),
-        host: 'smtp.gmail.com',
-        port: 465,
-        secure: true,
+        host: mail.hostname,
+        port: Number(mail.port),
+        secure: mail.protocol === 'smtps:',
+        disableStartTls: mail.protocol !== 'smtps:',
       },
     },
   ];
 }
 
 /**
- * Starts a private n8n home folder that is deleted by dispose().
- * @param {string} [template] A folder with an empty, already migrated n8n database (made by the Dockerfile).
+ * The settings for n8n commands in the container. The project secrets are not passed on.
+ * @param {string} home @param {string} key The encryption key.
  */
-export async function createTemporaryN8n(template) {
-  const home = await mkdtemp(path.join(tmpdir(), 'n8n-'));
-  if (template) await cp(template, home, { recursive: true });
-  // Only what n8n needs. The project secrets are not passed on.
-  const env = {
+export function n8nEnvironment(home, key) {
+  return {
     PATH: process.env.PATH,
     HOME: home,
     NODE_ENV: 'production',
     NODE_OPTIONS: '--max-old-space-size=1024',
     N8N_USER_FOLDER: home,
-    N8N_ENCRYPTION_KEY: randomBytes(24).toString('hex'),
+    N8N_ENCRYPTION_KEY: key,
     // Only "n8n start" creates a rotating key. This database lives for one run, so the key above is used directly.
     N8N_ENV_FEAT_ENCRYPTION_KEY_ROTATION: 'false',
+    // Otherwise a workflow counts as published only after a running n8n server has processed it.
+    N8N_USE_WORKFLOW_PUBLICATION_SERVICE: 'false',
     DB_TYPE: 'sqlite',
     N8N_RUNNERS_MODE: 'internal',
     N8N_RUNNERS_TASK_TIMEOUT: '120',
@@ -74,6 +76,16 @@ export async function createTemporaryN8n(template) {
     N8N_VERSION_NOTIFICATIONS_ENABLED: 'false',
     GENERIC_TIMEZONE: 'Asia/Karachi',
   };
+}
+
+/**
+ * Starts a private n8n home folder that is deleted by dispose().
+ * @param {string} [template] A folder with an n8n database with the workflows, made by scripts/build-n8n-template.js.
+ */
+export async function createTemporaryN8n(template) {
+  const home = await mkdtemp(path.join(tmpdir(), 'n8n-'));
+  if (template) await cp(template, home, { recursive: true });
+  const env = n8nEnvironment(home, randomBytes(24).toString('hex'));
 
   /**
    * Runs one n8n command and returns its exit code and the end of its output.

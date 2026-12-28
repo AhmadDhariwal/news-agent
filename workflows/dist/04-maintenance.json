@@ -1,0 +1,357 @@
+{
+  "id": "newsMaintain0001",
+  "name": "04 Maintenance",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "nodes": [
+    {
+      "id": "maintenance-01",
+      "name": "Note: 1. Tidy up",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -150
+      ],
+      "parameters": {
+        "content": "## 1. Tidy up\nCloses runs that stopped halfway. In the first run of the day, old articles and logs are deleted. Stories and editions are kept.",
+        "width": 860,
+        "height": 530,
+        "color": 7
+      }
+    },
+    {
+      "id": "maintenance-02",
+      "name": "Note: 2. Alerts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        840,
+        -150
+      ],
+      "parameters": {
+        "content": "## 2. Alerts\nLooks for problems: failing sources, failed or missed editions, the AI limit and a full database. Each problem is reported once a day, in one email.",
+        "width": 1300,
+        "height": 530,
+        "color": 3
+      }
+    },
+    {
+      "id": "maintenance-03",
+      "name": "When called by Main",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "maintenance-04",
+      "name": "Close stuck runs",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH stuck_editions AS (\n  UPDATE editions SET status = 'failed', error = 'The run stopped while sending'\n  WHERE status = 'sending' AND claimed_at < now() - interval '30 minutes' RETURNING 1\n), stuck_runs AS (\n  UPDATE run_log SET status = 'failed', finished_at = now(), details = '{\"error\": \"The run stopped before the end\"}'\n  WHERE status = 'running' AND started_at < now() - interval '30 minutes' RETURNING 1\n)\nSELECT (SELECT count(*) FROM stuck_editions)::int AS editions, (SELECT count(*) FROM stuck_runs)::int AS runs,\n  (SELECT count(*) = 1 FROM run_log WHERE mode = 'scheduled'\n    AND (started_at AT TIME ZONE 'Asia/Karachi')::date = (now() AT TIME ZONE 'Asia/Karachi')::date) AS first_run_today",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "maintenance-05",
+      "name": "First run today?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "maintenance-c5",
+              "leftValue": "={{ $json.first_run_today }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "maintenance-06",
+      "name": "Delete old data",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Stories, versions, their source links and editions are kept.\nWITH cfg AS (\n  SELECT make_interval(days => (SELECT value::int FROM settings WHERE key = 'article_retention_days')) AS articles,\n         make_interval(days => (SELECT value::int FROM settings WHERE key = 'log_retention_days')) AS logs\n), old_articles AS (\n  DELETE FROM articles USING cfg WHERE fetched_at < now() - cfg.articles RETURNING 1\n), old_runs AS (\n  DELETE FROM run_log USING cfg WHERE started_at < now() - cfg.logs RETURNING 1\n), old_usage AS (\n  DELETE FROM ai_usage USING cfg WHERE requested_at < now() - cfg.logs RETURNING 1\n), old_alerts AS (\n  DELETE FROM alerts USING cfg WHERE created_at < now() - cfg.logs RETURNING 1\n)\nSELECT (SELECT count(*) FROM old_articles)::int AS articles,\n  ((SELECT count(*) FROM old_runs) + (SELECT count(*) FROM old_usage) + (SELECT count(*) FROM old_alerts))::int AS log_rows",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "maintenance-07",
+      "name": "Find problems",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- The unique key (problem, alert_date) allows one alert per problem per day.\nWITH today AS (\n  SELECT (now() AT TIME ZONE 'Asia/Karachi')::date AS day\n), problems AS (\n  SELECT 'source-' || id AS problem, format('The source %s failed %s times in a row: %s', name, consecutive_failures, left(last_error, 200)) AS message\n  FROM sources WHERE enabled AND consecutive_failures >= (SELECT value::int FROM settings WHERE key = 'source_failure_alert')\n  UNION ALL\n  SELECT format('edition-%s-%s', edition_date, slot),\n    CASE status WHEN 'skipped' THEN format('The %s edition of %s was missed.', slot, edition_date)\n      ELSE format('The %s edition of %s failed. It may or may not have arrived, and is not sent again.', slot, edition_date) END\n  FROM editions e, today WHERE status IN ('failed', 'skipped') AND edition_date >= day - 1\n    AND NOT EXISTS (SELECT 1 FROM alerts a WHERE a.problem = format('edition-%s-%s', e.edition_date, e.slot))\n  UNION ALL\n  SELECT 'run-failed', format('A run failed at %s (Karachi time).', to_char(max(started_at) AT TIME ZONE 'Asia/Karachi', 'HH24:MI'))\n  FROM run_log, today WHERE status = 'failed' AND mode = 'scheduled' AND (started_at AT TIME ZONE 'Asia/Karachi')::date = day HAVING count(*) > 0\n  UNION ALL\n  SELECT 'ai-cap', format('The daily limit of %s Gemini requests is reached. News is sent without AI explanations until it resets.', count(*))\n  FROM ai_usage WHERE usage_date = (now() AT TIME ZONE 'America/Los_Angeles')::date\n  HAVING count(*) >= (SELECT value::int FROM settings WHERE key = 'ai_daily_cap')\n  UNION ALL\n  SELECT 'storage', format('The database uses %s MB of %s MB.', used, max_mb) FROM (\n    SELECT pg_database_size(current_database()) / 1048576 AS used,\n      (SELECT value::int FROM settings WHERE key = 'storage_limit_mb') AS max_mb,\n      (SELECT value::int FROM settings WHERE key = 'storage_alert_percent') AS percent\n  ) size WHERE used * 100 >= max_mb * percent\n), added AS (\n  INSERT INTO alerts (problem, alert_date, message) SELECT problem, day, message FROM problems, today\n  ON CONFLICT (problem, alert_date) DO NOTHING\n  RETURNING 1\n)\nSELECT count(*)::int AS new_alerts FROM added",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "maintenance-08",
+      "name": "Load unsent alerts",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT count(*)::int AS waiting, COALESCE(jsonb_agg(id ORDER BY id), '[]'::jsonb) AS ids,\n       string_agg('- ' || message, E'\\n' ORDER BY id) AS text,\n       (SELECT value->>'to' FROM settings WHERE key = 'mail') AS mail_to,\n       (SELECT value->>'from' FROM settings WHERE key = 'mail') AS mail_from\nFROM alerts WHERE sent_at IS NULL AND created_at > now() - interval '24 hours'",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "maintenance-09",
+      "name": "Any alerts?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "maintenance-c9",
+              "leftValue": "={{ $json.waiting > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "maintenance-10",
+      "name": "Send the alerts",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "resource": "email",
+        "operation": "send",
+        "fromEmail": "={{ $json.mail_from }}",
+        "toEmail": "={{ $json.mail_to }}",
+        "subject": "=[ALERT] News agent: {{ $json.waiting }} problem(s)",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "newsGmailSmtp001",
+          "name": "Gmail SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "maintenance-11",
+      "name": "Mark alerts as sent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH marked AS (\n  UPDATE alerts SET sent_at = now()\n  WHERE $2::boolean AND id IN (SELECT value::bigint FROM jsonb_array_elements_text($1::jsonb))\n  RETURNING 1\n)\nSELECT count(*)::int AS alerts_sent FROM marked",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($('Load unsent alerts').first().json.ids), !$json.error && !!$json.messageId] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When called by Main": {
+      "main": [
+        [
+          {
+            "node": "Close stuck runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close stuck runs": {
+      "main": [
+        [
+          {
+            "node": "First run today?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First run today?": {
+      "main": [
+        [
+          {
+            "node": "Delete old data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find problems",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete old data": {
+      "main": [
+        [
+          {
+            "node": "Find problems",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find problems": {
+      "main": [
+        [
+          {
+            "node": "Load unsent alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load unsent alerts": {
+      "main": [
+        [
+          {
+            "node": "Any alerts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any alerts?": {
+      "main": [
+        [
+          {
+            "node": "Send the alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the alerts": {
+      "main": [
+        [
+          {
+            "node": "Mark alerts as sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,361 @@
+{
+  "id": "newsPublish00001",
+  "name": "03 Publisher",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  },
+  "nodes": [
+    {
+      "id": "publisher-01",
+      "name": "Note: 1. Claim",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -150
+      ],
+      "parameters": {
+        "content": "## 1. Claim\nThe database gives an edition to one run only. A second run gets nothing and stops here. A test run claims nothing.",
+        "width": 640,
+        "height": 330,
+        "color": 7
+      }
+    },
+    {
+      "id": "publisher-02",
+      "name": "Note: 2. Build",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        -150
+      ],
+      "parameters": {
+        "content": "## 2. Build\nChooses at most 12 stories that were not sent before, adds headlines and at 21:00 a poem, and builds the email.",
+        "width": 420,
+        "height": 330,
+        "color": 7
+      }
+    },
+    {
+      "id": "publisher-03",
+      "name": "Note: 3. Send once",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -150
+      ],
+      "parameters": {
+        "content": "## 3. Send once\nIf the result of sending is not clear, the edition is marked as failed and is **not** sent again. You get an alert instead.",
+        "width": 860,
+        "height": 530,
+        "color": 3
+      }
+    },
+    {
+      "id": "publisher-04",
+      "name": "When called by Main",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "publisher-05",
+      "name": "Claim the edition",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/claim-edition.sql",
+        "options": {
+          "queryReplacement": "={{ [$json.date, $json.slot, $json.is_test] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "publisher-06",
+      "name": "Is it ours?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "publisher-c6",
+              "leftValue": "={{ $json.edition_id !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "publisher-07",
+      "name": "Load the content",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/load-edition.sql",
+        "options": {
+          "queryReplacement": "={{ [$('When called by Main').first().json.slot] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "publisher-08",
+      "name": "Build the email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "@code/build-email.js"
+      }
+    },
+    {
+      "id": "publisher-09",
+      "name": "Send the email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "resource": "email",
+        "operation": "send",
+        "fromEmail": "={{ $json.from }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "both",
+        "html": "={{ $json.html }}",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "newsGmailSmtp001",
+          "name": "Gmail SMTP"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "publisher-10",
+      "name": "Was it accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "publisher-c10",
+              "leftValue": "={{ !$json.error && !!$json.messageId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "publisher-11",
+      "name": "Mark as sent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/mark-sent.sql",
+        "options": {
+          "queryReplacement": "={{ [$('Claim the edition').first().json.edition_id, JSON.stringify($('Build the email').first().json.version_ids), JSON.stringify($('Build the email').first().json.headlines), $('Build the email').first().json.poem_id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "id": "publisher-12",
+      "name": "Mark as failed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/mark-failed.sql",
+        "options": {
+          "queryReplacement": "={{ [$('Claim the edition').first().json.edition_id, String($json.error?.message ?? $json.error ?? 'No answer from the mail server')] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When called by Main": {
+      "main": [
+        [
+          {
+            "node": "Claim the edition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim the edition": {
+      "main": [
+        [
+          {
+            "node": "Is it ours?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it ours?": {
+      "main": [
+        [
+          {
+            "node": "Load the content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load the content": {
+      "main": [
+        [
+          {
+            "node": "Build the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the email": {
+      "main": [
+        [
+          {
+            "node": "Send the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send the email": {
+      "main": [
+        [
+          {
+            "node": "Was it accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was it accepted?": {
+      "main": [
+        [
+          {
+            "node": "Mark as sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark as failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

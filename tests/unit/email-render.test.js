@@ -59,3 +59,12 @@ test('the email stays under 100 KB and reports what was left out', () => {
   assert.ok(storyCount >= 12 && storyCount < 40, String(storyCount));
   assert.equal(headlineCount, 0);
 });
+
+test('a story with Urdu text only has a headline, a subject and no empty English part', () => {
+  const story = { category: 'world', is_update: false, what_changed: null, is_ai: false, en: null, image_url: null, published_ms: 0,
+    ur: { headline: 'اردو سرخی', what_happened: '', why_it_matters: null, background: null, conflicting_reports: null }, sources: [] };
+  const email = renderEmail({ date: '2026-12-29', slot: '10:00', is_test: false, categories: [], stories: [story], headlines: [], poem: null }, '{{subject}}{{body}}');
+  assert.equal(email.subject, '10:00 Brief: اردو سرخی');
+  assert.ok(!email.html.includes('<h2'));
+  assert.ok(!/undefined|null/.test(email.html + email.text));
+});
