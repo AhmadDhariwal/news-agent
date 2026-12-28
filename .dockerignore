@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!config/
+!database/
+!scripts/
+!src/
+!prompts/
+!templates/
+!workflows/dist/

@@ -1,0 +1,22 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Generated
+node_modules/
+coverage/
+tmp/
+*.log
+
+# n8n local data and temporary credential files
+.n8n/
+credentials*.json
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
