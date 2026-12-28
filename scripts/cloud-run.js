@@ -32,7 +32,7 @@ async function main() {
   requireVariables(env, SECRET_NAMES);
   const runKey = randomUUID();
   const db = await connect(env.DATABASE_URL);
-  const n8n = await createTemporaryN8n();
+  const n8n = await createTemporaryN8n(env.N8N_TEMPLATE);
   try {
     const applied = await applyMigrations(db, path.join(ROOT, 'database', 'migrations'));
     await syncConfig(db, path.join(ROOT, 'config'));

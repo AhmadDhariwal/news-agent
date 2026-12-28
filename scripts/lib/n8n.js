@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -48,9 +48,13 @@ export function buildCredentials(env) {
   ];
 }
 
-/** Starts a private n8n home folder that is deleted by dispose(). */
-export async function createTemporaryN8n() {
+/**
+ * Starts a private n8n home folder that is deleted by dispose().
+ * @param {string} [template] A folder with an empty, already migrated n8n database (made by the Dockerfile).
+ */
+export async function createTemporaryN8n(template) {
   const home = await mkdtemp(path.join(tmpdir(), 'n8n-'));
+  if (template) await cp(template, home, { recursive: true });
   // Only what n8n needs. The project secrets are not passed on.
   const env = {
     PATH: process.env.PATH,
@@ -59,6 +63,8 @@ export async function createTemporaryN8n() {
     NODE_OPTIONS: '--max-old-space-size=1024',
     N8N_USER_FOLDER: home,
     N8N_ENCRYPTION_KEY: randomBytes(24).toString('hex'),
+    // Only "n8n start" creates a rotating key. This database lives for one run, so the key above is used directly.
+    N8N_ENV_FEAT_ENCRYPTION_KEY_ROTATION: 'false',
     DB_TYPE: 'sqlite',
     N8N_RUNNERS_MODE: 'internal',
     N8N_RUNNERS_TASK_TIMEOUT: '120',

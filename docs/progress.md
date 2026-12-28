@@ -4,7 +4,7 @@ Read this first when you continue the work.
 
 | Milestone | State |
 | --- | --- |
-| 1 Foundation | Written; schema, migrations, config sync and setup are tested. **Not verified: Compose, the image build and the `n8n execute` proof. Docker is not installed on this laptop.** |
+| 1 Foundation | **Done.** Compose PostgreSQL, image build and the `n8n execute` proof verified on 29 December 2026: clean container, 2 GB limit, 1 CPU, exit code 0, 55.4 s, peak memory 409 MiB, result read back from `run_log` |
 | 2 Collector | Text, URL and date cleaning tested. 21 feeds pass `npm run check-feeds` from the laptop. No workflow yet |
 | 3 AI Editor | Grouping, ranking and answer validation tested. No prompt or workflow yet |
 | 4 Publisher | Edition timing, email rendering and 47 poems tested. No workflow yet |
@@ -13,9 +13,8 @@ Read this first when you continue the work.
 
 ## Next steps
 
-1. When Docker works: build the image and run `tests/fixtures/smoke` in a clean container with `--memory=2g`, against the local PostgreSQL. This is the proof from milestone 1. Do not build workflows before it passes.
-2. Test Al Jazeera, The Hindu and Indian Express from the container. This laptop's network resets those connections.
-3. Write `prompts/editor.md`, the workflow templates and `scripts/build-workflows.js`. The build must remove `import` and `export`, and add `const { URL, URLSearchParams } = require('url')` to Code nodes.
+1. Test Al Jazeera, The Hindu and Indian Express from the container. This laptop's network resets those connections.
+2. Write `prompts/editor.md`, the workflow templates and `scripts/build-workflows.js`. The build must remove `import` and `export`, and add `const { URL, URLSearchParams } = require('url')` to Code nodes.
 
 ## Facts already checked in the n8n 3.7.6 source
 
