@@ -7,6 +7,7 @@ import { connect } from './lib/database.js';
 import { redact, requireVariables, ROOT, SECRET_NAMES } from './lib/env.js';
 import { applyMigrations } from './lib/migrations.js';
 import { buildCredentials, createTemporaryN8n } from './lib/n8n.js';
+import { syncConfig } from './lib/sync-config.js';
 
 const EXECUTION_LIMIT_MS = 10 * 60 * 1000;
 const { values: options } = parseArgs({
@@ -34,6 +35,7 @@ async function main() {
   const n8n = await createTemporaryN8n();
   try {
     const applied = await applyMigrations(db, path.join(ROOT, 'database', 'migrations'));
+    await syncConfig(db, path.join(ROOT, 'config'));
     log(`Database ready. New migrations: ${applied.length}`);
     await db.query(
       `INSERT INTO settings (key, value) VALUES ('run_request', $1)

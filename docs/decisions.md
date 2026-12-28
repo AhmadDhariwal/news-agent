@@ -11,3 +11,5 @@ Newest last. Each entry says what was chosen and why.
 7. **AI usage is counted by Pacific date**, because Gemini resets its daily quota at midnight Pacific time.
 8. **An edition that failed or has an unknown result is never resent automatically.** A missing email is better than two copies. An alert is raised instead.
 9. **Missing or future feed dates count as the fetch time**, so a wrong date cannot keep a story at the top.
+10. **Publisher AI rules are read strictly.** robots.txt rules against `Google-Extended` count as a ban on Gemini, because the free tier may train on input. Most large publishers are therefore `headline_only`. See `sources.md`.
+11. **Poems are copied by `scripts/fetch-poems.js`** from the Diwan-e-Ghalib on Urdu Wikisource, with a link to the exact page revision. Couplets with footnotes or markup are left out.
