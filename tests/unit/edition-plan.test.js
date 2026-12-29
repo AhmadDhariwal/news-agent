@@ -29,6 +29,11 @@ test('no region, country or event fills the World section', () => {
   assert.equal(plan(make('world', 6, { event_id: 5 })).chosen.length, 2);
 });
 
+test('stories from before the region field still fill the World section', () => {
+  const { chosen } = plan([...make('pakistan', 1, { importance: 9 }), ...make('world', 20, { world_region: null, country: null })]);
+  assert.equal(sections({ chosen }).world, settings.sections.world.max);
+});
+
 test('World is grouped by region, and Pakistan is balanced by subject', () => {
   const { chosen } = plan([...make('pakistan', 1, { importance: 9 }), ...make('world', 8)]);
   const regions = chosen.slice(1).map((story) => story.world_region);

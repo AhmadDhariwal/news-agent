@@ -41,7 +41,8 @@ export function planEdition(stories, { settings, nowMs, slot = null }) {
     if (inSection(story.category).length >= section[bound]) return 'section is full';
     if (story.event_id && count((other) => other.event_id === story.event_id) >= MAX_PER_EVENT) return 'enough stories about this event';
     if (story.category === 'world') {
-      if (count((other) => other.category === 'world' && other.world_region === story.world_region) >= (settings.max_world_per_region ?? 4)) return 'enough stories from this region';
+      // A story sorted by the version before December 2026 has no region. An unknown region has no limit.
+      if (story.world_region && count((other) => other.category === 'world' && other.world_region === story.world_region) >= (settings.max_world_per_region ?? 4)) return 'enough stories from this region';
       if (story.country && story.country !== 'International' && count((other) => other.category === 'world' && other.country === story.country) >= (settings.max_world_per_country ?? 3)) return 'enough stories from this country';
     }
     if (isStrict && story.category === 'pakistan' && inSection('pakistan').filter((other) => other.topic === story.topic).length >= (settings.max_pakistan_per_topic ?? 3)) return 'enough stories on this subject';

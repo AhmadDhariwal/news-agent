@@ -4,7 +4,7 @@ Read this first when you continue the work. State on 29 December 2026.
 
 ## Next phase, Part A: built and tested on this computer, not deployed
 
-The brief is `NEXT-PHASE.md`. Part B has not started. The code was not deployed, and no new source is on. The commits up to `42e683a` are on GitHub: they were pushed on 29 December between 16:59 and 17:12, not by the coding agent. Render then started to run every hour (first at 17:01), still with the old code and its old limits.
+The brief is `NEXT-PHASE.md`. Part B has not started. The code was not deployed, and no new source is on. The commits up to `e84e27d` are on GitHub: they were pushed on 29 December, not by the coding agent. Render then started to run every hour (first at 17:01), still with the old code and its old limits.
 
 | Step | State | Proof |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ The brief is `NEXT-PHASE.md`. Part B has not started. The code was not deployed,
 | A4 collect every hour, two main sections | Done | 145 of 145 articles sorted, 56 stories written, 27 sent |
 | A5 sources | Table in `docs/sources.md` | Checked from here. The check on Render is still open. All new sources are off |
 | A6 limits | Measured | 263 to 323 s, at most 557 MiB. The free Gemini limits are not known, see below |
-| A7 | Partly | 129 unit and integration tests, 4 container tests, three real TEST emails. **`npm run cloud-test` was not run with this version** |
+| A7 | Done | 131 unit and integration tests, 4 container tests, three real TEST emails, and `npm run cloud-test` on a separate Neon branch: exit code 0, 216 s, 535 MiB, 10 Gemini requests (3 without an answer), 50 articles sorted, 16 stories written and sent, all with AI text |
 
 Estimates: Render $1 a month (about 1,370 minutes, below the minimum price). Gemini 75 to 80 requests a day, limit 100. Database growth about 180 MB for articles, which then stays level because they are deleted after 90 days, and about 190 MB a year for stories.
 
@@ -25,7 +25,12 @@ Known weak points:
 - One longer version (saved, not in the email) divided five deaths wrongly between two places. The code checks that numbers exist in the source, not that they are used correctly.
 - Geo and Global Voices cannot be read from this computer (certificate error), so the tests had fewer World stories than Render will have.
 
-Before the deployment: `cloud-test` changes the live database (migration 004, only additions). It uses about 25 Gemini requests, and the live version stops at 40 a day. Run it soon after 13:00 in Karachi, not close to an edition.
+Before the deployment (tested on 29 December with copies of the live database):
+
+- Migration 004 changes no existing value. The configuration copy moved 7 stories and 13 sources from "region" to "world", removed the category "region", changed 9 settings and added 11 settings and 38 sources that are off. Articles, editions, story texts, poems and logs stayed the same.
+- The live version (`d5996d0`) works on that database, also after the new version has run. It creates "region" again; stories that were moved stay in "world".
+- Stories sorted by the live version have no country and no region. In the first day they appear under "other" regions, and one can stay in the wrong section. The limit per region no longer counts them (fixed after the cloud test, tested on a copy).
+- How to deploy and go back: `docs/operations.md`.
 
 | Milestone | State |
 | --- | --- |
@@ -35,13 +40,13 @@ Before the deployment: `cloud-test` changes the live database (migration 004, on
 | 4 Publisher | **Done.** Real `[TEST]` email delivered via Gmail (`npm run send-test`, exit code 0, 146.5 s, 614 MiB). Duplicate sends prevented and tested |
 | 5 Reliability | **Done.** Maintenance, alerts, catch-up, 90 unit/integration tests, 3 pipeline tests, GitHub Actions CI, docs |
 | Express backend | **Done.** All six routes tested, and started once with the local database |
-| 6 Cloud container | **Done.** `npm run cloud-test` with Neon: exit code 0, 135.3–222.8 s, 526–635 MiB (`003_improvements.sql` applied, 23 enabled sources) |
+| 6 Cloud container | **Done.** `npm run cloud-test` with Neon: exit code 0, 135.3–222.8 s (before the next phase, with the live database), 526–635 MiB (`003_improvements.sql` applied, 23 enabled sources) |
 | Post-live improvements (1–10 + review fixes) | **Done, awaiting approval to push.** Safe dedupe + English/Urdu number words + hints, edition freshness + importance/age ordering, tightened breaking-news vs list/round-up/trivia patterns with bounded story tie-breaker, optional `why_it_matters`, publisher grouping, terms-gated RSS summaries, 31px Urdu line height (verified at 375px phone width), one-time Render feed check (`--check-feeds`), Dawn/Dawn Images/Independent Urdu disabled (403 on Render) + 5 official Urdu suggestions documented, 25 verified Iqbal poems, GitHub Actions CI |
 | 7 Live | Running; ready to push and redeploy after approval |
 
 ## Next steps
 
-1. The owner checks the free Gemini limits, allows `cloud-test`, and approves the deployment. Then **Manual Deploy** in Render.
+1. The owner checks the free Gemini limits and approves the deployment. Then **Manual Deploy** in Render.
 2. On Render, run the one-time feed check (`--check-feeds` or `CHECK_FEEDS_ONLY=1`), and choose sources from the table.
 3. Part B only after several good live emails and a new approval.
 
