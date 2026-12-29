@@ -106,7 +106,10 @@ function report(i, day, lang) {
 
 export async function seed(db) {
   for (const c of categories)
-    await db.query('INSERT INTO categories VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', Object.values(c));
+    await db.query(
+      'INSERT INTO categories VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING',
+      Object.values(c),
+    );
   await db.exec(`INSERT INTO poems(poet,title,body,language,source_url)
     VALUES ('Mira Nahr','Dawn','A sparrow stitches morning to the sky.','en','https://example.org/poem')`);
   const date = new Date(Date.now() + 5 * 3600000);
@@ -174,11 +177,10 @@ export async function seed(db) {
           },
         ]),
       ]);
-      await db.query('INSERT INTO edition_items(edition_id,story_version_id,position) VALUES ($1,$2,$3)', [
-        day + 1,
-        id,
-        i + 1,
-      ]);
+      await db.query(
+        'INSERT INTO edition_items(edition_id,story_version_id,position) VALUES ($1,$2,$3)',
+        [day + 1, id, i + 1],
+      );
     }
   }
 

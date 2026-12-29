@@ -9,5 +9,18 @@ export const routes: Routes = [
     path: 'story/:id',
     loadComponent: () => import('./pages/story/story.component').then((m) => m.StoryComponent),
   },
+  ...[
+    'pakistan',
+    'world',
+    'category/:id',
+    'search',
+    'saved',
+    'headlines',
+    'archive',
+    'edition/:id',
+  ].map((path) => ({
+    path,
+    loadComponent: () => import('./pages/browse/browse.component').then((m) => m.BrowseComponent),
+  })),
   { path: '**', redirectTo: '' },
 ];

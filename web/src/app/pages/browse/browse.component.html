@@ -1,0 +1,152 @@
+@let q = query();
+<h1>{{ title() }}</h1>
+<div class="filters controls">
+  @if (path === 'search') {
+    <label
+      >{{ reader.text('Search in English or Urdu', 'تلاش')
+      }}<input
+        #search
+        type="search"
+        dir="auto"
+        maxlength="100"
+        [value]="q.get('q') ?? ''"
+        (input)="type(search.value)"
+    /></label>
+  }
+  @if (path === 'world' || path === 'headlines') {
+    <label
+      >{{ reader.text('Region', 'خطہ')
+      }}<select #area [value]="q.get('region') ?? ''" (change)="change('region', area.value)">
+        <option value="">{{ reader.text('All regions', 'تمام خطے') }}</option>
+        @for (r of regions; track r) {
+          <option [value]="r">{{ region(r) }}</option>
+        }
+      </select></label
+    >
+  }
+  @if (path === 'world') {
+    <label
+      >{{ reader.text('Country', 'ملک')
+      }}<input
+        #country
+        maxlength="80"
+        [value]="q.get('country') ?? ''"
+        (change)="change('country', country.value.trim())"
+        (keydown.enter)="country.blur()"
+    /></label>
+  }
+  @if (path === 'pakistan') {
+    <label
+      >{{ reader.text('Subject', 'موضوع')
+      }}<select #topic [value]="q.get('topic') ?? ''" (change)="change('topic', topic.value)">
+        <option value="">{{ reader.text('All subjects', 'تمام موضوعات') }}</option>
+        @for (t of topics; track t) {
+          <option [value]="t">{{ reader.label(t) }}</option>
+        }
+      </select></label
+    >
+  }
+  @if (path !== 'saved' && path !== 'edition') {
+    <label
+      >{{ reader.text('Date', 'تاریخ')
+      }}<input
+        #date
+        type="date"
+        [value]="q.get('date') ?? ''"
+        (change)="change('date', date.value)"
+    /></label>
+    @if (path !== 'archive' && path !== 'headlines') {
+      <label
+        >{{ reader.text('Order', 'ترتیب')
+        }}<select #sort [value]="q.get('sort') ?? 'newest'" (change)="change('sort', sort.value)">
+          <option value="newest">{{ reader.text('Newest', 'تازہ ترین') }}</option>
+          <option value="important">{{ reader.text('Important', 'اہم') }}</option>
+        </select></label
+      >
+    }
+    <button (click)="clear()">{{ reader.text('Clear filters', 'فلٹر ہٹائیں') }}</button>
+  }
+</div>
+@if (result.error()) {
+  <p role="alert">{{ reader.text('The news could not be loaded.', 'خبر لوڈ نہیں ہو سکی۔') }}</p>
+  <button (click)="result.reload()">{{ reader.text('Try again', 'دوبارہ کوشش کریں') }}</button>
+} @else if (result.hasValue()) {
+  @let data = result.value();
+  @if (data.editions) {
+    <div class="archive">
+      @for (e of data.editions; track e.id) {
+        <a [routerLink]="['/edition', e.id]" [queryParams]="{ lang: reader.mode() }"
+          >{{ stamp(e.date, e.slot) }} →</a
+        >
+      } @empty {
+        <p>{{ reader.text('No editions for this date.', 'اس تاریخ کا شمارہ نہیں ملا۔') }}</p>
+      }
+    </div>
+  } @else if (path === 'headlines') {
+    @if (!data.headlines?.length) {
+      <p>{{ reader.text('No headlines found.', 'کوئی سرخی نہیں ملی۔') }}</p>
+    }
+    @for (r of regions; track r) {
+      @if (links(data, r).length) {
+        <h2>{{ region(r) }}</h2>
+        @for (h of links(data, r); track h.id) {
+          @if (safe(h.url); as url) {
+            <section class="external">
+              <a [href]="url" target="_blank" rel="noopener noreferrer"
+                ><bdi [attr.lang]="h.language" [attr.dir]="h.language === 'ur' ? 'rtl' : 'ltr'">{{
+                  h.title
+                }}</bdi>
+                ↗</a
+              >
+              <small>{{ h.source }} {{ h.label }}</small>
+              @if (h.summary) {
+                <p [attr.lang]="h.language" dir="auto">{{ h.summary }}</p>
+              }
+            </section>
+          }
+        }
+      }
+    }
+  } @else {
+    @if (data.date && data.slot) {
+      <div class="controls">
+        <b>{{ stamp(data.date, data.slot) }}</b><button (click)="print()">
+          {{ reader.text('Print or PDF', 'پرنٹ') }}
+        </button>
+      </div>
+    }
+    <brief-tools [items]="stories()" />
+    @if (!order().length) {
+      <p>{{ reader.text('No stories found.', 'کوئی خبر نہیں ملی۔') }}</p>
+    }
+    @for (g of groups(); track g.name) {
+      @if (g.name) {
+        <h2>{{ region(g.name) }}</h2>
+      }
+      <div class="results">
+        @for (s of g.items; track s.story_id) {
+          <div class="card">
+            <brief-spread [item]="s" [compact]="true" [order]="order()" [level]="g.name ? 3 : 2" />
+            <div class="print-sources">
+              @for (source of s.sources; track source.url) {
+                <p>{{ source.name }} {{ source.label }} · {{ source.url }}</p>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+  <nav aria-label="Pagination">
+    @if (page() > 1) {
+      <button (click)="change('page', page() - 1)">{{ reader.text('Previous', 'پچھلا') }}</button>
+    }
+    @if (more(data)) {
+      <button (click)="change('page', page() + 1)">{{ reader.text('Next', 'اگلا') }}</button>
+    }
+  </nav>
+} @else if (result.isLoading()) {
+  <div class="loading" role="status"></div>
+} @else {
+  <p>{{ reader.text('Save a story to read it here.', 'یہاں پڑھنے کے لیے خبر محفوظ کریں۔') }}</p>
+}
