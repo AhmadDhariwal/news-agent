@@ -66,7 +66,7 @@
       ],
       "parameters": {
         "content": "## 4. Edit and publish\nOnly when an edition is due. If AI fails, the email still goes out.",
-        "width": 596,
+        "width": 860,
         "height": 330,
         "color": 7
       }
@@ -236,12 +236,27 @@
       }
     },
     {
+      "id": "main-20",
+      "name": "Pass the edition to editor",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $('Decide which edition is due').first().json }}",
+        "options": {}
+      }
+    },
+    {
       "id": "main-13",
       "name": "Edit with AI",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1540,
+        1760,
         0
       ],
       "parameters": {
@@ -266,7 +281,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1936.0000000000002,
+        2200,
         0
       ],
       "parameters": {
@@ -291,7 +306,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1738,
+        1980,
         0
       ],
       "parameters": {
@@ -467,7 +482,7 @@
       "main": [
         [
           {
-            "node": "Edit with AI",
+            "node": "Pass the edition to editor",
             "type": "main",
             "index": 0
           }
@@ -475,6 +490,17 @@
         [
           {
             "node": "Is this a real run?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass the edition to editor": {
+      "main": [
+        [
+          {
+            "node": "Edit with AI",
             "type": "main",
             "index": 0
           }

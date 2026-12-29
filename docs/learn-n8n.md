@@ -19,12 +19,13 @@ Start with `npm start` and open http://127.0.0.1:5678. A workflow is a chain of 
 4. **Load the schedule**: reads the edition times and the editions of the last days.
 5. **Decide which edition is due**: compares them with the clock. An edition that is less than 3 hours late is still sent, unless a newer one is due.
 6. **Mark missed editions**: older ones become `skipped`.
-7. **Is an edition due?**: if not, go to step 11.
-8. **Edit with AI**: runs `02 AI Editor`.
-9. **Pass the edition on**: replaces the item with the date and time of the edition, because the publisher needs them.
-10. **Publish the edition**: runs `03 Publisher`.
-11. **Is this a real run?** and **Do maintenance**: runs `04 Maintenance`, not in tests.
-12. **Summarize the run** and **Save the result**: collects the result of each step and saves `success` or `failed`.
+7. **Is an edition due?**: if not, go to step 12.
+8. **Pass the edition to editor**: passes the edition date and slot so the editor applies the same freshness window as the publisher.
+9. **Edit with AI**: runs `02 AI Editor`.
+10. **Pass the edition on**: replaces the item with the date and time of the edition, because the publisher needs them.
+11. **Publish the edition**: runs `03 Publisher`.
+12. **Is this a real run?** and **Do maintenance**: runs `04 Maintenance`, not in tests.
+13. **Summarize the run** and **Save the result**: collects the result of each step and saves `success` or `failed`.
 
 ## 01 Collector
 
@@ -40,22 +41,21 @@ Start with `npm start` and open http://127.0.0.1:5678. A workflow is a chain of 
 
 Three stages, one per coloured note.
 
-1. **Load new articles**: also compares titles inside PostgreSQL with `pg_trgm`, which counts equal groups of three letters.
-2. **Group and rank**: joins similar titles and keeps the best 40 groups. Groups that contain only restricted sources stop here.
-3. **Link repeated headlines**: restricted headlines about a known story are linked to it.
-4. **Anything to sort?**, **Split into batches**, **For each batch of articles**: a Loop node. *loop* gives the next batch, *done* continues when all are finished.
-5. **Load recent stories**, **Prepare the sorting question**, **Ask Gemini to sort**: the question contains articles and recent stories, each with a number.
-6. **Use the answer or a simple rule**: without an answer, each group becomes its own story.
-7. **Save the stories**, then back to the loop.
-8. **Load the stories that need text**, **Choose the stories**: the most important ones, at most 12, and at most 3 per category before free places are filled.
-9. **For each batch of stories**, **Prepare the writing question**, **Ask Gemini to write**: English and Urdu together.
-10. **Use the text or the original**, **Save the texts**: without an answer, the original headline and summary are saved and marked as not explained by AI.
-11. **Summarize**.
+1. **Load new articles**: compares titles inside PostgreSQL with `pg_trgm`, which counts equal groups of three letters.
+2. **Group and rank**: auto-merges only when titles are almost identical (including word order) and their numbers and direction words agree in English and Urdu. Other similar AI-allowed articles stay separate and receive hints (`similar_articles`, `probably_same_as_story`) for Gemini. Restricted (`headline_only`) articles are never hidden as repeats. Multiple feeds from one publisher count as one source, and breaking news ranks above lists, yearly round-ups and trivia.
+3. **Anything to sort?**, **Split into batches**, **For each batch of articles**: a Loop node. *loop* gives the next batch, *done* continues when all are finished.
+4. **Load recent stories**, **Prepare the sorting question**, **Ask Gemini to sort**: the question contains articles (with any similarity hints) and recent stories, each with a number.
+5. **Use the answer or a simple rule**: without an answer, each group becomes its own story (only auto-merged links count as repeats, and list/trivia titles are scored weak).
+6. **Save the stories**, then back to the loop.
+7. **Load the stories that need text**, **Choose the stories**: fresh stories within the edition's age limit (18 h for 10:00, 8 h for other editions, 24 h only for importance 8+) with importance at least `min_importance`, ordered by importance combined with age and editorial priority, at most 12, never padded with old or weak news.
+8. **For each batch of stories**, **Prepare the writing question**, **Ask Gemini to write**: English and Urdu together (`why_it_matters` is optional and omitted when it only repeats the story).
+9. **Use the text or the original**, **Save the texts**: without an answer, the original headline and summary are saved and marked as not explained by AI.
+10. **Summarize**.
 
 ## 03 Publisher
 
 1. **Claim the edition** and **Is it ours?**: the database changes the edition to `sending` for one run only.
-2. **Load the content** and **Build the email**: chooses stories and headlines, and makes HTML and plain text.
+2. **Load the content** and **Build the email**: chooses fresh, important stories (combining importance with age, never filling places with old or weak news), adds fresh headlines (with unchanged publisher RSS summaries up to 300 chars only where terms allow) and at 21:00 a poem (Ghalib or Iqbal), and makes HTML and plain text.
 3. **Send the email**: Gmail. *On Error: Continue*, so we can look at the result.
 4. **Was it accepted?**: Gmail gives a message number when it accepts an email.
 5. **Mark as sent** saves what was in the email. **Mark as failed** never leads to a second try, because the email may have arrived.

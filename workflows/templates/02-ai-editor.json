@@ -17,8 +17,8 @@
         -150
       ],
       "parameters": {
-        "content": "## 1. Group without AI\nTitles are compared inside the database (pg_trgm). The best groups are chosen by number of sources, trust, age and category. Articles from sources that do not allow AI never go further than this.",
-        "width": 860,
+        "content": "## 1. Group without AI\nTitles are compared inside the database (pg_trgm). Only almost identical titles whose numbers and direction words agree merge automatically. Other similar pairs go to Gemini separately with a hint, and restricted headlines are never hidden as repeats.",
+        "width": 640,
         "height": 330,
         "color": 7
       }
@@ -100,29 +100,6 @@
       ],
       "parameters": {
         "jsCode": "@code/group-and-rank.js"
-      }
-    },
-    {
-      "id": "editor-07",
-      "name": "Link repeated headlines",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.9,
-      "position": [
-        660,
-        0
-      ],
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "@sql/save-sorted.sql",
-        "options": {
-          "queryReplacement": "={{ [JSON.stringify($json.repeats)] }}"
-        }
-      },
-      "credentials": {
-        "postgres": {
-          "id": "newsPostgres0001",
-          "name": "News database"
-        }
       }
     },
     {
@@ -500,17 +477,6 @@
       ]
     },
     "Group and rank": {
-      "main": [
-        [
-          {
-            "node": "Link repeated headlines",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Link repeated headlines": {
       "main": [
         [
           {

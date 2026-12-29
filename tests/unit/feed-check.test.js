@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { isAllowed, parseRobots } from '../../scripts/lib/feed-check.js';
+import { checkSourcesReport, isAllowed, parseRobots, selectRenderCandidates } from '../../scripts/lib/feed-check.js';
 
 const robots = parseRobots(`User-agent: *
 Disallow: /private
@@ -26,9 +26,10 @@ test('an empty robots file or an empty rule allows everything', () => {
   assert.equal(isAllowed(parseRobots('User-agent: *\nDisallow:'), 'news-agent', '/a'), true);
 });
 
-test('the source list is consistent', async () => {
+test('the source list is consistent, groups publishers, restricts summaries by terms and keeps Render candidates off', async () => {
   const read = async (name) => JSON.parse(await readFile(new URL(`../../config/${name}.json`, import.meta.url), 'utf8'));
   const sources = await read('sources');
+  const byId = new Map(sources.map((s) => [s.id, s]));
   const categories = new Set((await read('categories')).map((c) => c.id));
   assert.equal(new Set(sources.map((s) => s.id)).size, sources.length);
   assert.equal(new Set(sources.map((s) => s.feed_url)).size, sources.length);
@@ -38,6 +39,72 @@ test('the source list is consistent', async () => {
     assert.ok(!(source.enabled && source.ai_mode === 'disabled'), source.id);
   }
   for (const id of ['bbc-world', 'bbc-urdu', 'the-hindu', 'dawn', 'npr']) {
-    assert.equal(sources.find((s) => s.id === id).ai_mode, 'headline_only', id);
+    assert.equal(byId.get(id).ai_mode, 'headline_only', id);
+  }
+
+  // Publisher grouping (Item 5)
+  for (const group of [
+    ['geo', 'geo-business', 'geo-sport', 'geo-entertainment', 'jang'],
+    ['aaj-urdu', 'aaj-english'],
+    ['dawn', 'dawn-images'],
+    ['bbc-world', 'bbc-urdu'],
+  ]) {
+    const publishers = new Set(group.map((id) => byId.get(id).publisher));
+    assert.equal(publishers.size, 1, group.join(', '));
+    assert.ok(![...publishers][0] === false, group.join(', '));
+  }
+
+  // RSS summary permission (Item 6)
+  for (const id of ['bbc-world', 'bbc-urdu', 'dw']) assert.equal(byId.get(id).show_summary, true, id);
+  for (const id of ['dawn', 'dawn-images', 'brecorder', 'tribune', 'the-national', 'saudi-gazette', 'npr', 'ndtv', 'ars-technica']) {
+    assert.equal(byId.get(id).show_summary, false, id);
+  }
+
+  // Render one-time feed check candidates stay off until verified (Item 8)
+  const candidates = selectRenderCandidates(sources);
+  for (const id of ['al-jazeera', 'the-hindu', 'indian-express', 'hindustan-times', 'times-of-india', 'mint']) {
+    assert.ok(candidates.some((c) => c.id === id), id);
+  }
+  assert.ok(candidates.filter((c) => c.region === 'india').length >= 5);
+  for (const candidate of candidates) {
+    assert.equal(candidate.enabled, false, candidate.id);
+    assert.equal(candidate.ai_mode, 'headline_only', candidate.id);
+    assert.equal(candidate.show_summary, false, candidate.id);
+  }
+});
+
+test('the Render candidate feed check reports robots, Google-Extended, feed freshness and summary size without enabling sources', async () => {
+  const nowMs = Date.parse('2026-12-29T10:00:00Z');
+  const rss = `<?xml version="1.0"?><rss version="2.0"><channel><item><title>Delhi budget talks</title><link>https://news.example/1</link><description>Finance officials met today.</description><pubDate>${new Date(nowMs - 3600000).toUTCString()}</pubDate></item></channel></rss>`;
+  const mockFetch = async (url) => {
+    if (url === 'https://ok.example/robots.txt') return { status: 200, text: 'User-agent: Google-Extended\nDisallow: /' };
+    if (url === 'https://ok.example/rss.xml') return { status: 200, text: rss };
+    throw Object.assign(new Error('reset'), { code: 'ECONNRESET' });
+  };
+  const candidates = [
+    { id: 'the-hindu', feed_url: 'https://ok.example/rss.xml', ai_mode: 'headline_only', enabled: false, render_check: true },
+    { id: 'al-jazeera', feed_url: 'https://blocked.example/rss.xml', ai_mode: 'headline_only', enabled: false, render_check: true },
+  ];
+  const { results, lines } = await checkSourcesReport(candidates, nowMs, { fetchUrl: mockFetch });
+  assert.equal(results[0].ok, true);
+  assert.equal(results[0].aiAllowed, false);
+  assert.match(lines[0], /OK\s+off headline_only\s+the-hindu.*Google-Extended blocked.*summary 28 chars/);
+  assert.equal(results[1].ok, false);
+  assert.match(lines[1], /FAIL off headline_only\s+al-jazeera.*ECONNRESET/);
+  assert.equal(candidates[0].enabled, false);
+});
+
+test('config/poems.json contains verified public-domain Ghalib and Iqbal poems with Wikisource links', async () => {
+  const poems = JSON.parse(await readFile(new URL('../../config/poems.json', import.meta.url), 'utf8'));
+  const iqbal = poems.filter((p) => p.poet.includes('اقبال'));
+  const ghalib = poems.filter((p) => p.poet.includes('غالب'));
+  assert.ok(ghalib.length >= 30, `Ghalib count: ${ghalib.length}`);
+  assert.ok(iqbal.length >= 20, `Iqbal count: ${iqbal.length}`);
+  assert.equal(new Set(poems.map((p) => p.body)).size, poems.length);
+  for (const poem of iqbal) {
+    assert.equal(poem.language, 'ur');
+    assert.match(poem.source_url, /^https:\/\/ur\.wikisource\.org\/w\/index\.php\?oldid=\d+$/);
+    assert.ok(poem.title && poem.body.split('\n').length >= 2);
+    assert.doesNotMatch(poem.body, /[<>{}\[\]|]/);
   }
 });

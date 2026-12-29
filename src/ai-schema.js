@@ -1,4 +1,5 @@
 // What may be sent to Gemini, and what may be accepted from it.
+import { normalizeTitle } from './normalize.js';
 
 /**
  * The last gate before every AI request. Only sources marked "full" pass.
@@ -35,15 +36,23 @@ export function triageSchema(categories) {
 }
 
 const TEXT_FIELDS = ['headline', 'what_happened', 'why_it_matters', 'background', 'conflicting_reports'];
-const REQUIRED_TEXT = ['headline', 'what_happened', 'why_it_matters'];
+const REQUIRED_TEXT = ['headline', 'what_happened'];
 const MAX_LENGTH = { headline: 160, what_happened: 900, why_it_matters: 350, background: 500, conflicting_reports: 500 };
+
+const STOP_WORDS = new Set([
+  'the', 'a', 'an', 'in', 'on', 'of', 'to', 'for', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+  'it', 'its', 'this', 'that', 'these', 'those', 'by', 'at', 'as', 'and', 'or', 'with', 'from', 'has',
+  'have', 'had', 'will', 'would', 'could', 'should', 'can', 'may', 'about', 'into', 'over', 'after',
+  'کی', 'کے', 'کا', 'کو', 'میں', 'نے', 'سے', 'پر', 'ہے', 'ہیں', 'تھا', 'تھی', 'تھے', 'اور', 'یہ',
+  'وہ', 'اس', 'ان', 'کہ', 'بھی', 'ہو', 'ہوا', 'ہوئی', 'ہوئے', 'کر', 'کیا', 'گیا', 'گئی', 'گئے', 'گا', 'گی', 'گے',
+]);
 
 const languageSchema = {
   type: 'object',
   properties: Object.fromEntries(
     TEXT_FIELDS.map((field) => [field, { type: REQUIRED_TEXT.includes(field) ? 'string' : ['string', 'null'] }]),
   ),
-  required: TEXT_FIELDS,
+  required: REQUIRED_TEXT,
 };
 
 export const WRITING_SCHEMA = {
@@ -105,6 +114,25 @@ export function validateTriage(text, { articleIds, storyIds, categories }, { all
 }
 
 /**
+ * True when why_it_matters only repeats words already stated in the headline or what_happened.
+ * @param {string | null | undefined} why
+ * @param {string | null | undefined} headline
+ * @param {string | null | undefined} whatHappened
+ */
+export function isRedundantWhyItMatters(why, headline, whatHappened) {
+  const whyNorm = normalizeTitle(String(why ?? ''));
+  if (!whyNorm) return true;
+  const storyNorm = normalizeTitle(`${headline ?? ''} ${whatHappened ?? ''}`);
+  if (!storyNorm) return false;
+  if (storyNorm.includes(whyNorm)) return true;
+  const storyWords = new Set(storyNorm.split(' ').filter((word) => word && !STOP_WORDS.has(word)));
+  const whyWords = whyNorm.split(' ').filter((word) => word && !STOP_WORDS.has(word));
+  if (whyWords.length === 0) return true;
+  const repeated = whyWords.filter((word) => storyWords.has(word)).length;
+  return repeated / whyWords.length >= 0.75;
+}
+
+/**
  * @param {any} content
  * @param {'english' | 'urdu'} language
  */
@@ -123,6 +151,9 @@ function checkContent(content, language) {
   if (isUrdu !== (language === 'urdu')) throw new Error(`${language} text is in the wrong language`);
   const foreign = language === 'urdu' ? /[^\p{Script=Arabic}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u : /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
   if (foreign.test(Object.values(clean).join(' '))) throw new Error(`${language} text contains letters of another script`);
+  if (clean.why_it_matters && isRedundantWhyItMatters(clean.why_it_matters, clean.headline, clean.what_happened)) {
+    clean.why_it_matters = null;
+  }
   return clean;
 }
 

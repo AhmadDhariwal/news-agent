@@ -32,12 +32,12 @@ export async function syncConfig(db, dir) {
     );
     await db.query('UPDATE sources SET enabled = false WHERE id NOT IN (SELECT value->>\'id\' FROM jsonb_array_elements($1::jsonb))', [sources]);
     await db.query(
-      `INSERT INTO sources (id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled)
-       SELECT id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled
+      `INSERT INTO sources (id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled, publisher, show_summary)
+       SELECT id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled, publisher, COALESCE(show_summary, false)
        FROM jsonb_populate_recordset(NULL::sources, $1::jsonb)
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, feed_url = EXCLUDED.feed_url, language = EXCLUDED.language,
          region = EXCLUDED.region, category_hint = EXCLUDED.category_hint, trust_weight = EXCLUDED.trust_weight,
-         ai_mode = EXCLUDED.ai_mode, enabled = EXCLUDED.enabled`,
+         ai_mode = EXCLUDED.ai_mode, enabled = EXCLUDED.enabled, publisher = EXCLUDED.publisher, show_summary = EXCLUDED.show_summary`,
       [sources],
     );
     await db.query(

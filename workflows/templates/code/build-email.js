@@ -6,8 +6,16 @@ import { balanceStories } from '../../../src/rank.js';
 const template = includeText('templates/newsletter.html');
 const { date, slot, is_test } = $('When called by Main').first().json;
 const { settings, mail, categories, stories, headlines, pairs, poem, shown_before_ms } = $input.first().json.edition;
-const chosen = balanceStories(stories, { limit: settings.max_stories, maxPerCategory: settings.max_stories_per_category });
-const moreHeadlines = chooseHeadlines({ articles: headlines, pairs, shownBeforeMs: shown_before_ms, nowMs: Date.now(), settings });
+const nowMs = Date.now();
+const chosen = balanceStories(stories, {
+  limit: settings.max_stories,
+  maxPerCategory: settings.max_stories_per_category,
+  minImportance: settings.min_importance ?? 4,
+  nowMs,
+  slot,
+  settings,
+});
+const moreHeadlines = chooseHeadlines({ articles: headlines, pairs, shownBeforeMs: shown_before_ms, nowMs, slot, settings });
 const email = renderEmail({ date, slot, is_test, categories, stories: chosen.map(toEmailStory), headlines: moreHeadlines, poem }, template);
 
 return [{ json: {

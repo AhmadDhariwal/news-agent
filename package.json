@@ -14,6 +14,7 @@
     "build": "node scripts/build-workflows.js",
     "export-check": "node scripts/export-check.js",
     "check-feeds": "node scripts/check-feeds.js",
+    "check-feeds:render": "node scripts/check-feeds.js --render-candidates",
     "run-now": "node scripts/run-container.js",
     "send-test": "node scripts/run-container.js --mode=test",
     "cloud-test": "node scripts/run-container.js --database=neon --mode=test --no-email",

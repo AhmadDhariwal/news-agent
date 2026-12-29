@@ -30,6 +30,7 @@ The first time, the n8n editor asks you to create an owner account. It stays on 
 | `npm run build` | Builds `workflows/dist/` after a change in `workflows/templates/`, `src/`, `prompts/` or `templates/` |
 | `npm run export-check` | Shows differences between the editor and the repository |
 | `npm run check-feeds` | Tests every news feed |
+| `npm run check-feeds:render` | One-time check for disabled Middle East and Indian candidate feeds (for Render) |
 | `npm test` | Unit and integration tests. No Docker, no network |
 | `npm run test:pipeline` | The real container with local feeds, AI and mail server. Build the image first with `npm run cloud-test` or `docker build -t news-agent:local .` |
 

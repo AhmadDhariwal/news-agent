@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { onlyAiAllowed, validateTriage, validateWriting } from '../../src/ai-schema.js';
+import { isRedundantWhyItMatters, onlyAiAllowed, validateTriage, validateWriting, WRITING_SCHEMA } from '../../src/ai-schema.js';
 
 const known = { articleIds: [1, 2, 3], storyIds: [50], categories: ['world', 'sport'] };
 const story = (extra = {}) => ({ article_ids: [1, 2], existing_story_id: null, category: 'world', importance: 5, status: 'new', ...extra });
@@ -36,6 +37,33 @@ const writing = (extra = {}) => validateWriting(JSON.stringify({ stories: [{ sto
 
 test('a correct written story is accepted and empty text becomes null', () => {
   assert.equal(writing()[0].english.conflicting_reports, null);
+});
+
+test('why_it_matters is optional in schema, validation and prompt, and dropped when it repeats the story', () => {
+  const enSchema = WRITING_SCHEMA.properties.stories.items.properties.english;
+  assert.deepEqual(enSchema.properties.why_it_matters.type, ['string', 'null']);
+  assert.ok(!enSchema.required.includes('why_it_matters'));
+
+  const prompt = readFileSync(new URL('../../prompts/editor.md', import.meta.url), 'utf8');
+  assert.match(prompt, /why_it_matters:.*optional/i);
+  assert.match(prompt, /repeat/i);
+
+  // Null, empty or omitted why_it_matters are all accepted
+  const noWhyEn = { headline: english.headline, what_happened: english.what_happened };
+  const noWhyUr = { headline: urdu.headline, what_happened: urdu.what_happened, why_it_matters: null };
+  const parsed = writing({ english: noWhyEn, urdu: noWhyUr })[0];
+  assert.equal(parsed.english.why_it_matters, null);
+  assert.equal(parsed.urdu.why_it_matters, null);
+
+  // Repetitive why_it_matters is removed in English and Urdu; real consequence is kept
+  assert.equal(isRedundantWhyItMatters('Roads closed after rain in Karachi.', english.headline, english.what_happened), true);
+  assert.equal(isRedundantWhyItMatters('Travel is slow.', english.headline, english.what_happened), false);
+  const repeated = writing({
+    english: { ...english, why_it_matters: 'Roads closed because it rained in Karachi.' },
+    urdu: { ...urdu, why_it_matters: 'کراچی میں بارش ہوئی اور سڑکیں بند ہیں۔' },
+  })[0];
+  assert.equal(repeated.english.why_it_matters, null);
+  assert.equal(repeated.urdu.why_it_matters, null);
 });
 
 test('written stories with links, gaps, wrong language or wrong IDs are refused', () => {

@@ -26,12 +26,21 @@ const forAi = ({ id, source_name, language, title, snippet }) => ({ id, source: 
 
 /**
  * @param {string} prompt
- * @param {{ articles: Array<AiArticle & { linked_story_id: number | null }>, recentStories: Array<{ id: number, headline: string }>, categories: string[] }} input
+ * @param {{ articles: Array<AiArticle & { linked_story_id: number | null, hint_story_id?: number | null, similar_article_ids?: number[] }>, recentStories: Array<{ id: number, headline: string }>, categories: string[] }} input
  */
 export function sortingRequest(prompt, { articles, recentStories, categories }) {
+  const allowed = onlyAiAllowed(articles);
+  const batchIds = new Set(allowed.map((article) => article.id));
   const data = {
     recent_stories: recentStories.map(({ id, headline }) => ({ id, headline })),
-    articles: onlyAiAllowed(articles).map((article) => ({ ...forAi(article), probably_same_as_story: article.linked_story_id })),
+    articles: allowed.map((article) => {
+      const similar = (article.similar_article_ids ?? []).filter((id) => batchIds.has(id) && id !== article.id);
+      return {
+        ...forAi(article),
+        probably_same_as_story: article.linked_story_id ?? article.hint_story_id ?? null,
+        ...(similar.length > 0 ? { similar_articles: similar } : {}),
+      };
+    }),
   };
   return geminiRequest(prompt, 'Sorting', data, triageSchema(categories));
 }

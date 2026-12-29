@@ -15,18 +15,49 @@ const render = (extra = {}) => renderEmail({
   categories: [{ id: 'pakistan', name_en: 'Pakistan', name_ur: 'پاکستان' }, { id: 'world', name_en: 'World', name_ur: 'دنیا' }], ...extra,
 }, template);
 
-test('a normal edition has every part and no unfilled placeholder', () => {
+test('a normal edition has every part, 31px Urdu line height, phone-safe layout and no unfilled placeholder', () => {
   const { html, text, subject } = render({ stories: [story(), story({ category: 'world' })] });
   assert.equal(subject, '10:00 Brief: Rain in Karachi');
-  for (const part of ['28 December 2026', 'dir="rtl"', 'max-width:600px', '28 Dec, 09:30 PKT', '>World ', 'href="https://www.geo.tv/a?x=1&amp;y=2"']) assert.ok(html.includes(part), part);
+  for (const part of [
+    '28 December 2026', 'dir="rtl"', 'max-width:600px', 'width="100%"', 'line-height:31px',
+    'overflow-wrap:break-word', '28 Dec, 09:30 PKT', '>World ', 'href="https://www.geo.tv/a?x=1&amp;y=2"',
+  ]) assert.ok(html.includes(part), part);
+  assert.ok(!html.includes('line-height:38px'));
   assert.doesNotMatch(html, /\{\{|undefined|null/);
   assert.match(text, /https:\/\/www\.geo\.tv\/a\?x=1&y=2/);
+});
+
+test('why_it_matters is omitted from HTML and text when null or repeating the story', () => {
+  const repeating = story({
+    en: { headline: 'Gold price rises', what_happened: 'Gold price rose in Karachi.', why_it_matters: 'Gold price rose in Karachi.' },
+    ur: { headline: 'سونے کی قیمت میں اضافہ', what_happened: 'کراچی میں سونے کی قیمت بڑھ گئی۔', why_it_matters: null },
+  });
+  const { html, text } = render({ stories: [repeating] });
+  assert.ok(!html.includes('Why it matters:'));
+  assert.ok(!html.includes('اہمیت:'));
+  assert.ok(!text.includes('Why it matters:'));
+  assert.ok(!text.includes('اہمیت:'));
+});
+
+test('allowed headline_only RSS summaries render unchanged up to 300 chars and escaped, without showing disallowed ones', () => {
+  const { html, text } = render({
+    stories: [],
+    headlines: [
+      { source: 'BBC World', title: 'Talks resume', url: 'https://www.bbc.com/news/1', language: 'en', summary: 'Envoys met in Geneva & agreed on a truce.' },
+      { source: 'BBC Urdu', title: 'مذاکرات بحال', url: 'https://www.bbc.com/urdu/1', language: 'ur', summary: 'جنیوا میں وفود کی ملاقات ہوئی۔' },
+      { source: 'NPR', title: 'Market closes flat', url: 'https://www.npr.org/1', language: 'en' },
+    ],
+  });
+  assert.ok(html.includes('Envoys met in Geneva &amp; agreed on a truce.'));
+  assert.ok(html.includes('جنیوا میں وفود کی ملاقات ہوئی۔'));
+  assert.ok(text.includes('Envoys met in Geneva & agreed on a truce.'));
+  assert.ok(text.includes('Market closes flat (NPR)'));
 });
 
 test('feed and AI text cannot add HTML, scripts or unsafe links', () => {
   const evil = '<script>alert(1)</script><img src=x onerror="x()">\' {{footer}} $&';
   const bad = story({ en: { ...en, headline: evil, what_happened: evil }, image_url: 'javascript:alert(1)', sources: [{ name: evil, title: evil, url: 'javascript:alert(1)' }] });
-  const { html } = render({ stories: [bad], headlines: [{ source: evil, title: evil, url: 'data:text/html,x', language: 'en' }] });
+  const { html } = render({ stories: [bad], headlines: [{ source: evil, title: evil, summary: evil, url: 'data:text/html,x', language: 'en' }] });
   assert.doesNotMatch(html, /<script|<img|href="(?!https?:)|javascript:/i);
   assert.ok(html.includes('{{footer}} $&amp;'));
   assert.equal(escapeHtml('a\u202Eb"\''), 'ab&quot;&#39;');

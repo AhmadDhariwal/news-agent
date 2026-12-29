@@ -30,6 +30,23 @@ The names of buttons in Render can change. They were not checked in the dashboar
 
 Do not press **Trigger Run** while a run is active: Render stops the active one.
 
+### 5. One-time Render feed check (Al Jazeera and Indian sources)
+
+The nine candidate feeds marked `"render_check": true` in `config/sources.json` (Al Jazeera, The Hindu, The Indian Express, Hindustan Times, The Times of India, Mint, Scroll.in, India Today, The Wire) are kept `enabled: false` until verified from Render's network.
+
+To run the one-time check on Render without adding a second cron job or touching Neon, Gemini or Gmail:
+
+1. Open the `news-agent` cron job in Render, go to **Settings > Docker Command** and set `--check-feeds` (or add an environment variable `CHECK_FEEDS_ONLY=1`).
+2. Press **Trigger Run** and read the log. Each line reports `OK`/`FAIL`, `robots.txt` (`news-agent` and `Google-Extended`), item count, newest item age, and RSS summary length.
+3. Clear the Docker Command (or remove `CHECK_FEEDS_ONLY`) so scheduled editions resume normally.
+4. For any passing feed you want to turn on, check its publisher terms (for AI and summary display), update `docs/sources.md` and `config/sources.json`, run `npm test`, commit, push, and press **Manual Deploy**.
+
+You can also run the same script locally with `npm run check-feeds:render` (expect blocked feeds to fail on networks that block Indian domains).
+
+### 6. Continuous integration
+
+`.github/workflows/test.yml` runs `npm test` on every push to `main` and pull request, with read-only permissions (`contents: read`), `persist-credentials: false`, and no secrets.
+
 ## When something is wrong
 
 | Sign | What to do |

@@ -33,7 +33,7 @@
         -150
       ],
       "parameters": {
-        "content": "## 2. Build\nChooses at most 12 stories that were not sent before, adds headlines and at 21:00 a poem, and builds the email.",
+        "content": "## 2. Build\nChooses fresh, important stories not sent before (at most 12), adds fresh headlines (with unchanged RSS summaries only where terms allow) and at 21:00 a poem, and builds the email.",
         "width": 420,
         "height": 330,
         "color": 7

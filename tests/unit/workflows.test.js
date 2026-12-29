@@ -28,3 +28,12 @@ test('nodes are connected by existing names, code is valid, and SQL has no expre
     }
   }
 });
+
+test('GitHub Actions workflow runs npm test with read-only permissions and no secrets', async () => {
+  const ci = await readFile(new URL('../../.github/workflows/test.yml', import.meta.url), 'utf8');
+  assert.match(ci, /^permissions:\s*\n\s+contents:\s*read\s*$/m);
+  assert.doesNotMatch(ci, /:\s*write\b/i);
+  assert.doesNotMatch(ci, /secrets\./i);
+  assert.match(ci, /persist-credentials:\s*false/);
+  assert.match(ci, /run:\s*npm test/);
+});
