@@ -1,19 +1,20 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-if (!(await (await fetch('http://localhost:4200/api/home')).json()).demo)
+const origin = process.env.ORIGIN || 'http://localhost:4200';
+if (!(await (await fetch(origin + '/api/home')).json()).demo)
   throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
 try {
   for (const width of [360, 768, 1440, 1920]) {
     const page = await browser.newPage({ viewport: { width, height: width < 600 ? 880 : 1100 } });
-    await page.goto('http://localhost:4200/?lang=both');
+    await page.goto(origin + '/?lang=both');
     await page.waitForSelector('.columns');
     await page.evaluate(async () => {
       document.querySelector('.columns').scrollIntoView();
       await document.fonts.ready;
       await Promise.all(
         [...document.images]
-          .filter((i) => i.getBoundingClientRect().top < innerHeight)
+          .filter((i) => i.offsetParent !== null && i.getBoundingClientRect().top < innerHeight)
           .map((i) => i.decode().catch(() => {})),
       );
       document.querySelector('.columns').scrollIntoView();

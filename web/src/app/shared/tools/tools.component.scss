@@ -1,7 +1,7 @@
 :host {
-  display: block;
-  margin-block-end: var(--space);
+  display: inline-block;
 }
 .controls {
   gap: 0.5rem;
+  margin-block: 0;
 }

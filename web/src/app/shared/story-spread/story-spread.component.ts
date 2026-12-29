@@ -28,7 +28,7 @@ export class StorySpreadComponent {
   expanded = signal(false);
   order = input<number[]>([]);
   remember() {
-    this.state.returnPosition = { url: location.pathname + location.search, y: window.scrollY };
+    this.state.captureReturn();
     if (this.order().length) this.state.order.set(this.order());
   }
   level = input(3);

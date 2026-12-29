@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-if (!(await (await fetch('http://localhost:4200/api/home')).json()).demo)
+const origin = process.env.ORIGIN || 'http://localhost:4200';
+if (!(await (await fetch(origin + '/api/home')).json()).demo)
   throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
 try {
@@ -9,7 +10,7 @@ try {
       viewport: { width, height: { 1280: 800, 1440: 900, 1920: 1080 }[width] || 1000 },
     });
     for (const mode of ['both', 'en', 'ur']) {
-      await page.goto('http://localhost:4200/?lang=' + mode);
+      await page.goto(origin + '/?lang=' + mode);
       await page.waitForSelector('#Pakistan');
       const issues = await page.evaluate(async (mode) => {
         await document.fonts.ready;

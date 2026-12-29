@@ -2,21 +2,27 @@
   {{ reader.text('The news could not be loaded.', 'خبریں لوڈ نہیں ہو سکیں۔') }}
   <button (click)="home.reload()">{{ reader.text('Try again', 'دوبارہ کوشش کریں') }}</button>
 } @else if (home.value(); as data) {
+  <p class="print-masthead">The Daily Brief</p>
   <div class="edition">
-    <h1>{{ reader.label('Today') }}</h1>
-    <select
-      [attr.aria-label]="reader.text('Edition in Karachi time', 'کراچی کے وقت کے مطابق شمارہ')"
-      #picker
-      (change)="select(picker.value)"
-    >
-      @for (e of data.editions; track e.id) {
-        <option [value]="$first ? '' : e.id" [selected]="e.id === data.edition?.id">
-          {{ editionLabel(e.date, e.slot) }}
-        </option>
-      }
-    </select>
+    <h1 class="screen-title">{{ reader.label('Today') }}</h1>
+    @if (data.edition; as ed) {
+      <h1 class="print-title">{{ editionLabel(ed.date, ed.slot, true) }}</h1>
+    }
+    <div class="edition-actions">
+      <brief-tools [items]="data.stories" />
+      <select
+        [attr.aria-label]="reader.text('Edition in Karachi time', 'کراچی کے وقت کے مطابق شمارہ')"
+        #picker
+        (change)="select(picker.value)"
+      >
+        @for (e of data.editions; track e.id) {
+          <option [value]="$first ? '' : e.id" [selected]="e.id === data.edition?.id">
+            {{ editionLabel(e.date, e.slot) }}
+          </option>
+        }
+      </select>
+    </div>
   </div>
-  <brief-tools [items]="data.stories" />
   <div class="columns">
     @if (visible()[0]; as lead) {
       <div class="lead card">
@@ -28,6 +34,13 @@
           }
         </div>
         <brief-spread [order]="order()" [item]="lead" />
+        <div class="print-sources">
+          @for (source of lead.sources; track source.url) {
+            <span
+              >{{ source.name }}@if (source.label) { ({{ source.label }}) } ({{ source.url }})</span
+            >
+          }
+        </div>
         <span class="link">
           @if (reader.mode() === 'ur') {
             <bdi dir="rtl" lang="ur">پوری خبر پڑھیں ←</bdi>
@@ -53,15 +66,38 @@
                   <bdi dir="rtl" lang="ur">{{ group.ur }}</bdi>
                 }
               </h2>
-              @for (s of group.items; track s.story_id) {
-                <div class="card">
+              @for (s of group.items; track s.story_id; let idx = $index) {
+                <div class="card" [class.extra-item]="idx >= 4 && !expandedSections()[group.name]">
                   <brief-spread
                     [order]="order()"
                     [item]="s"
                     [compact]="true"
                     [featured]="primary && $first"
                   />
+                  <div class="print-sources">
+                    @for (source of s.sources; track source.url) {
+                      <span
+                        >{{ source.name }}@if (source.label) { ({{ source.label }}) } ({{
+                          source.url
+                        }})</span
+                      >
+                    }
+                  </div>
                 </div>
+              }
+              @if (group.items.length > 4 && !expandedSections()[group.name]) {
+                <button
+                  class="more-section"
+                  type="button"
+                  (click)="expandSection(group.name)"
+                >
+                  {{
+                    reader.text(
+                      'Show all ' + group.items.length,
+                      'تمام ' + group.items.length + ' خبریں دکھائیں'
+                    )
+                  }}
+                </button>
               }
             </section>
           }

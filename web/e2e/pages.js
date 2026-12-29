@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 
-const origin = 'http://localhost:4200';
+const origin = process.env.ORIGIN || 'http://localhost:4200';
 const pages = {
   today: '',
   story: 'story/51',
@@ -56,7 +56,7 @@ try {
           await document.fonts.ready;
           await Promise.all(
             [...document.images]
-              .filter((i) => i.getBoundingClientRect().top < innerHeight)
+              .filter((i) => i.offsetParent !== null && i.getBoundingClientRect().top < innerHeight)
               .map((i) => i.decode().catch(() => {})),
           );
         });

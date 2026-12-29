@@ -38,6 +38,7 @@ export interface Edition {
   id: number;
   date: string;
   slot: string;
+  sent_at?: string;
 }
 export interface Home {
   editions: Edition[];
@@ -57,6 +58,7 @@ export interface Headline {
 }
 export interface PageResult {
   stories?: Story[];
+  countries?: string[];
   headlines?: Headline[];
   total?: number;
   editions?: Edition[];

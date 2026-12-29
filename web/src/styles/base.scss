@@ -121,8 +121,11 @@ h2 {
   font:
     400 1.08em/2.15 'Noto Nastaliq Urdu',
     serif;
+  font-synthesis-weight: none;
   letter-spacing: normal;
   text-transform: none;
+  padding-inline: 0.22em;
+  overflow-wrap: break-word;
 }
 .loading {
   margin-block: 30px;
@@ -164,13 +167,20 @@ article {
   --space: 1rem;
 }
 [lang='ur'] {
-  text-wrap: pretty;
+  text-wrap: normal;
+  overflow-wrap: break-word;
 }
 [data-theme][dir='rtl']
-  :is(h1, h2, button, select, small, .link, .kicker, nav, .brand, figcaption) {
+  :is(h1, h2, button, select, small, .link, .kicker, nav, .brand, figcaption, .archive a) {
   font-family: 'Noto Nastaliq Urdu', serif;
+  font-weight: 400;
+  font-synthesis-weight: none;
   line-height: 2.15;
   letter-spacing: normal;
+}
+[data-theme][dir='rtl'] :is(h1, h2) {
+  padding-inline: 0.35em;
+  overflow-wrap: break-word;
 }
 [data-theme][dir='rtl'] .brand {
   font-size: 1.6rem;
@@ -334,60 +344,123 @@ h3 {
   .sections {
     gap: clamp(0.65rem, 1vw, 1.25rem) !important;
   }
+  .drawer nav {
+    display: none;
+  }
 }
 @media (min-width: 760px) and (max-height: 499px) {
   .sections {
     display: flex !important;
   }
 }
+.print-masthead {
+  display: none;
+}
 @page {
   size: A4;
-  margin: 16mm;
+  margin: 15mm 14mm 16mm;
   @bottom-center {
     content: counter(page);
+    font:
+      8.5pt 'IBM Plex Sans Variable',
+      sans-serif;
+    color: #444;
   }
 }
 @media print {
+  html {
+    font-size: 10pt !important;
+  }
   [data-theme] {
     --paper: white;
-    --ink: black;
-    --quiet: #333;
-    --accent: black;
-    --line: #aaa;
+    --surface: white;
+    --ink: #111;
+    --quiet: #444;
+    --accent: #111;
+    --line: #bbb;
+    --new: #111;
     padding: 0;
+    min-height: auto;
     color-scheme: light;
+  }
+  .print-masthead {
+    display: block !important;
+    font:
+      600 8.5pt 'IBM Plex Sans Variable',
+      sans-serif;
+    letter-spacing: 0.04em;
+    color: #444;
+    margin-block-end: 2pt;
   }
   header,
   nav,
   .drawer,
   .controls,
+  .filters,
   .back,
   .next,
+  .print-btn,
   button,
   iframe,
   aside,
-  brief-tools {
+  brief-tools,
+  .edition select {
     display: none !important;
   }
   .results,
+  .columns,
+  .minor,
+  .major,
   footer {
+    display: block !important;
+  }
+  .quick :is(img, .intro, .extra, small) {
     display: block !important;
   }
   .quick .intro {
     display: grid !important;
   }
-  .card,
+  h1,
+  h2,
+  h3,
+  .kicker {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .results .card,
+  .columns .card:not(.lead),
   figure,
   .row {
     break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  article footer {
+    margin-block-start: 10pt;
+    padding-block-start: 6pt;
+    font-size: 8.5pt;
+  }
+  article footer h2 {
+    font-size: 10pt;
+    margin-block: 6pt 2pt;
+  }
+  article footer a.link,
+  article footer a {
+    display: block;
+    min-height: 0;
+    margin-block: 2pt;
+    font-size: 8.5pt;
   }
   a[href^='http']:after {
     content: ' (' attr(href) ')';
-    font-size: 10pt;
+    font-size: 7.5pt;
+    color: #444;
   }
 }
 
 @media screen {
+  .print-only {
+    display: none !important;
+  }
   .quick :is(img, .intro, .extra, small) {
     display: none !important;
   }
@@ -417,6 +490,14 @@ h3 {
   }
   .print-sources {
     display: block !important;
+    font:
+      8pt/1.4 'IBM Plex Sans Variable',
+      sans-serif;
+    color: #444;
+    margin-block-start: 4pt;
+  }
+  .print-sources span + span::before {
+    content: ' · ';
   }
   .copy > .row {
     width: auto !important;

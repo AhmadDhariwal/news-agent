@@ -1,10 +1,11 @@
-import { effect } from '@angular/core';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   OnDestroy,
+  signal,
   viewChild,
   ElementRef,
   afterNextRender,
@@ -12,9 +13,9 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { httpResource } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Reader, safe, stamp } from '../../core/reader';
+import { Reader, editionStamp, safe } from '../../core/reader';
 import { ReadingState } from '../../core/reading-state';
-import { PageResult, Story, Headline } from '../../core/types';
+import { PageResult } from '../../core/types';
 import { StorySpreadComponent } from '../../shared/story-spread/story-spread.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
 
@@ -27,64 +28,47 @@ import { ToolsComponent } from '../../shared/tools/tools.component';
 export class BrowseComponent implements OnDestroy {
   reader = inject(Reader);
   state = inject(ReadingState);
-  private restoreScroll = effect(() => {
-    if (this.result.hasValue()) this.state.restore(location.pathname + location.search);
-  });
   router = inject(Router);
   route = inject(ActivatedRoute);
   path = this.route.snapshot.routeConfig!.path!.split('/')[0];
   params = toSignal(this.route.paramMap, { requireSync: true });
   query = toSignal(this.route.queryParamMap, { requireSync: true });
-  title = computed(() => {
-    const key = this.path === 'category' ? (this.params().get('id') ?? '') : this.path;
-    return this.reader.label(key.charAt(0).toUpperCase() + key.slice(1));
-  });
-  regions = [
-    'south-asia',
-    'middle-east',
-    'china-east-asia',
-    'russia-ukraine',
-    'europe',
-    'americas',
-    'africa',
-    'other',
-  ];
+  countries = signal<string[]>([]);
+  private regionNames: Record<string, [string, string]> = {
+    'south-asia': ['South Asia', 'جنوبی ایشیا'],
+    'middle-east': ['Middle East', 'مشرق وسطیٰ'],
+    'china-east-asia': ['China and East Asia', 'چین اور مشرقی ایشیا'],
+    'russia-ukraine': ['Russia and Ukraine', 'روس اور یوکرین'],
+    europe: ['Europe', 'یورپ'],
+    americas: ['United States and the Americas', 'امریکا اور براعظم امریکا'],
+    africa: ['Africa', 'افریقا'],
+    other: ['Other', 'دیگر'],
+  };
+  regions = Object.keys(this.regionNames);
   topics = ['national', 'provincial', 'economy', 'security', 'courts', 'other'];
   region(name: string) {
-    const i = this.regions.indexOf(name);
-    return this.reader.ur()
-      ? ([
-          'جنوبی ایشیا',
-          'مشرق وسطیٰ',
-          'چین اور مشرقی ایشیا',
-          'روس اور یوکرین',
-          'یورپ',
-          'امریکا',
-          'افریقا',
-          'دیگر',
-        ][i] ?? name)
-      : name.replaceAll('-', ' ');
+    const pair = this.regionNames[name];
+    return pair ? (this.reader.ur() ? pair[1] : pair[0]) : name.replaceAll('-', ' ');
   }
   links(data: PageResult, r: string) {
     return data.headlines?.filter((h) => h.region === r) ?? [];
   }
   safe = safe;
-  stamp(date: string, slot: string) {
-    return stamp(new Date(date + 'T' + slot + ':00+05:00'), this.reader.ur());
+  stamp(date: string, slot: string, full = false) {
+    return editionStamp(date, slot, this.reader.ur(), full);
   }
   page = computed(() => Number(this.query().get('page') ?? 1));
   private timer?: ReturnType<typeof setTimeout>;
   search = viewChild<ElementRef<HTMLInputElement>>('search');
-  constructor() {
-    afterNextRender(() => this.search()?.nativeElement.focus());
-  }
   ngOnDestroy() {
     clearTimeout(this.timer);
   }
   change(key: string, value: string | number) {
+    const next: Record<string, string | number | null> = { page: null, [key]: value || null };
+    if (key === 'region') next['country'] = null;
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { page: null, [key]: value || null },
+      queryParams: next,
       queryParamsHandling: 'merge',
       replaceUrl: key === 'q',
     });
@@ -123,6 +107,21 @@ export class BrowseComponent implements OnDestroy {
     );
   });
   result = httpResource<PageResult>(() => this.url());
+  notFound = computed(() => {
+    const err = this.result.error() as { status?: number } | undefined;
+    return this.result.statusCode() === 404 || err?.status === 404;
+  });
+  private baseKey = computed(() => {
+    const key = this.path === 'category' ? (this.params().get('id') ?? '') : this.path;
+    return key.charAt(0).toUpperCase() + key.slice(1);
+  });
+  title = computed(() => {
+    if (this.path === 'edition' && this.result.hasValue()) {
+      const d = this.result.value();
+      if (d.date && d.slot) return editionStamp(d.date, d.slot, this.reader.ur(), true);
+    }
+    return this.reader.label(this.baseKey());
+  });
   stories = computed(() => (this.result.hasValue() ? (this.result.value().stories ?? []) : []));
   groups = computed(() => {
     const items = this.stories().filter(
@@ -144,5 +143,49 @@ export class BrowseComponent implements OnDestroy {
   }
   print() {
     window.print();
+  }
+  constructor() {
+    afterNextRender(() => this.search()?.nativeElement.focus());
+    effect(() => {
+      if (this.result.hasValue()) {
+        this.state.restore(location.pathname + location.search);
+        const list = this.result.value().countries;
+        if (Array.isArray(list)) this.countries.set(list);
+      }
+    });
+    effect(() => {
+      const key = this.baseKey();
+      if (this.path === 'edition') {
+        if (this.result.hasValue() && this.result.value().date && this.result.value().slot) {
+          const d = this.result.value();
+          const en = editionStamp(d.date!, d.slot!, false, true);
+          const ur = editionStamp(d.date!, d.slot!, true, true);
+          this.reader.setTitle(this.reader.ur() ? ur : en);
+          this.state.setOrigin(
+            editionStamp(d.date!, d.slot!, false),
+            editionStamp(d.date!, d.slot!, true),
+          );
+        } else if (this.notFound()) {
+          this.reader.setTitle(this.reader.text('Edition not found', 'شمارہ نہیں ملا'));
+        }
+        return;
+      }
+      const q = this.path === 'search' ? this.query().get('q')?.trim() : '';
+      const pageTitle = q ? `${this.title()}: ${q}` : this.title();
+      this.reader.setTitle(pageTitle);
+      const urMap: Record<string, string> = {
+        Pakistan: 'پاکستان',
+        World: 'دنیا',
+        Business: 'کاروبار',
+        Technology: 'ٹیکنالوجی',
+        Sport: 'کھیل',
+        Entertainment: 'تفریح',
+        Headlines: 'سرخیاں',
+        Archive: 'گزشتہ شمارے',
+        Search: 'تلاش',
+        Saved: 'محفوظ خبریں',
+      };
+      this.state.setOrigin(key, urMap[key] ?? key);
+    });
   }
 }

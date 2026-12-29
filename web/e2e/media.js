@@ -1,7 +1,8 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
-if (!(await (await fetch('http://localhost:4200/api/home')).json()).demo)
+const origin = process.env.ORIGIN || 'http://localhost:4200';
+if (!(await (await fetch(origin + '/api/home')).json()).demo)
   throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
 try {
@@ -21,7 +22,7 @@ try {
     item.video = { youtube_id: 'Fake_Id-123', title: 'Test only', channel: 'Demo channel' };
     await route.fulfill({ response, json });
   });
-  await page.goto('http://localhost:4200/?lang=both');
+  await page.goto(origin + '/?lang=both');
   await page.waitForSelector('.lead small:has-text("Video")');
   await page.locator('.lead').click();
   await page.waitForSelector('.play');
@@ -32,9 +33,9 @@ try {
   await page.waitForSelector('iframe[src]');
   await page.waitForLoadState('networkidle');
   assert.equal(requests, 1);
-  await page.goto('http://localhost:4200/story/52');
+  await page.goto(origin + '/story/52');
   await page.waitForSelector('figcaption:has-text("Picture: Harbour Post")');
-  await page.goto('http://localhost:4200/story/56');
+  await page.goto(origin + '/story/56');
   await page.waitForSelector('article');
   await page.waitForFunction(() => !document.querySelector('article img'));
   assert.equal(await page.locator('figcaption').count(), 0);

@@ -1,9 +1,17 @@
-<a class="back link" routerLink="/" queryParamsHandling="preserve">{{
-  reader.text('← Today', 'آج →')
-}}</a>
+<a
+  class="back link"
+  [routerLink]="back().path"
+  [queryParams]="backQuery()"
+  (click)="restoreBack()"
+  >{{ reader.ur() ? backLabel() + ' →' : '← ' + backLabel() }}</a
+>
 @if (story.error()) {
-  {{ reader.text('The news could not be loaded.', 'خبر لوڈ نہیں ہو سکی۔') }}
-  <button (click)="story.reload()">{{ reader.text('Try again', 'دوبارہ کوشش کریں') }}</button>
+  @if (notFound()) {
+    <p role="alert">{{ reader.text('This story was not found.', 'یہ خبر نہیں ملی۔') }}</p>
+  } @else {
+    <p role="alert">{{ reader.text('The news could not be loaded.', 'خبر لوڈ نہیں ہو سکی۔') }}</p>
+    <button (click)="story.reload()">{{ reader.text('Try again', 'دوبارہ کوشش کریں') }}</button>
+  }
 } @else if (story.value(); as s) {
   <article [attr.data-detail]="s.story_id">
     <div class="controls actions">
@@ -52,7 +60,11 @@
       @for (source of s.read_also; track source.url) {
         @if (safe(source.url); as url) {
           <a [href]="url" target="_blank" rel="noopener noreferrer"
-            >{{ source.title }} {{ source.label }} ↗</a
+            >{{ source.title }}
+            @if (source.label) {
+              ({{ source.label }})
+            }
+            ↗</a
           >
         }
       }

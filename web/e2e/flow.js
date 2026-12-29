@@ -1,16 +1,37 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-if (!(await (await fetch('http://localhost:4200/api/home')).json()).demo)
+const origin = process.env.ORIGIN || 'http://localhost:4200';
+if (!(await (await fetch(origin + '/api/home')).json()).demo)
   throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
 try {
   for (const width of [360, 768, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
-    const origin = 'http://localhost:4200';
     const issues = [];
     page.on('pageerror', (e) => issues.push(e.message));
     await page.goto(origin + '/?lang=both');
     await page.waitForSelector('.lead .headline');
+    assert.equal(await page.title(), 'Today — The Daily Brief');
+    // Phone shows first 4 per section and expands with "Show all N"; tablet/desktop show all.
+    if (width < 760) {
+      assert.equal(await page.locator('#Pakistan .card:visible').count(), 4);
+      const showAll = page.locator('#Pakistan .more-section');
+      assert.equal((await showAll.textContent()).trim(), 'Show all 9');
+      await showAll.click();
+      await showAll.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('#Pakistan .card:visible').count(), 9);
+    } else {
+      assert.equal(await page.locator('#Pakistan .card:visible').count(), 9);
+      assert.equal(await page.locator('#Pakistan .more-section').isVisible(), false);
+    }
+    // Desktop "More" opens only settings (no duplicate section nav links).
+    if (width >= 1100) {
+      await page.locator('.sections button').click();
+      await page.waitForSelector('.drawer');
+      assert.equal(await page.locator('.drawer nav').isVisible(), false);
+      assert.equal(await page.locator('.drawer .controls').isVisible(), true);
+      await page.getByRole('button', { name: 'Close' }).click();
+    }
     await page.getByRole('button', { name: 'Quick', exact: true }).click();
     await page.locator('.lead .intro').waitFor({ state: 'hidden', timeout: 4000 });
     await page.locator('.lead .expand').click();
@@ -19,10 +40,33 @@ try {
     await page.keyboard.press('j');
     await page.keyboard.press('Enter');
     await page.waitForSelector('article h1');
+    assert.match(await page.title(), /Nahrabad.*The Daily Brief/);
+    assert.equal((await page.locator('.back').textContent()).trim(), '← Today');
     await page.keyboard.press('s');
     await page.waitForSelector('.next');
     await page.locator('.next').click();
     await page.waitForURL('**/story/52*');
+    // Country dropdown & contextual Back from World page.
+    await page.goto(origin + '/world?lang=both');
+    await page.waitForSelector('.results .headline');
+    assert.equal(await page.title(), 'World — The Daily Brief');
+    const countrySelect = page.locator('label:has-text("Country") select');
+    await countrySelect.waitFor();
+    const countryOpts = await countrySelect.locator('option').allTextContents();
+    assert.ok(countryOpts.includes('Sundara') && countryOpts.includes('Norland'));
+    await countrySelect.selectOption('Sundara');
+    await page.waitForURL(/country=Sundara/);
+    await page.locator('.results .headline').first().click();
+    await page.waitForSelector('article h1');
+    assert.equal((await page.locator('.back').textContent()).trim(), '← World');
+    await page.locator('.back').click();
+    await page.waitForURL(/\/world\?.*country=Sundara/);
+    // Missing story shows "This story was not found" without "Try again".
+    await page.goto(origin + '/story/99999?lang=both');
+    await page.getByText('This story was not found.').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Try again' }).count(), 0);
+    await page.goto(origin + '/?lang=both');
+    await page.waitForSelector('.lead .headline');
     await page.keyboard.press('/');
     await page.waitForSelector('input[type=search]');
     await page.fill('input[type=search]', 'ٹرین');
@@ -31,9 +75,12 @@ try {
     await page.goto(origin + '/saved?lang=both');
     await page.waitForSelector('.headline');
     await page.goto(origin + '/archive?lang=both');
-    await page.locator('.archive a').last().click();
-    await page.waitForURL('**/edition/1*');
+    await page.locator('.archive a').first().click();
+    await page.waitForURL('**/edition/6*');
     await page.waitForSelector('.results .headline');
+    const editionHeading = (await page.locator('h1').textContent()).trim();
+    assert.ok(editionHeading && editionHeading !== 'Edition', 'edition title is date/time');
+    assert.equal(await page.locator('.results .card').count(), 30);
     await page.emulateMedia({ media: 'print' });
     assert.equal(await page.locator('header').isVisible(), false);
     await page.emulateMedia({ media: 'screen' });

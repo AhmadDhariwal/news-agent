@@ -82,20 +82,6 @@
           {{ reader.text('What changed', 'کیا بدلا') }} · <bdi>{{ d.what_changed }}</bdi>
         </p>
       }
-      @if (pic) {
-        <figure>
-          <img
-            [src]="pic"
-            alt=""
-            loading="lazy"
-            referrerpolicy="no-referrer"
-            (error)="failed.set(pic)"
-          />
-          @if (s.sources.length === 1) {
-            <figcaption>{{ reader.text('Picture:', 'تصویر:') }} {{ s.sources[0].name }}</figcaption>
-          }
-        </figure>
-      }
       @if (clip && s.video) {
         @if (playing() === clip) {
           <iframe
@@ -111,13 +97,31 @@
         }
       }
     }
-    <div class="row intro">
-      @if (e) {
-        <p lang="en" dir="ltr">{{ short ? excerpt(e.what_happened, 'en') : e.what_happened }}</p>
+    <div class="opening" [class.has-pic]="!!(d && pic)">
+      @if (d && pic) {
+        <figure>
+          <img
+            [src]="pic"
+            alt=""
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            (error)="failed.set(pic)"
+          />
+          @if (s.sources.length === 1) {
+            <figcaption>{{ reader.text('Picture:', 'تصویر:') }} {{ s.sources[0].name }}</figcaption>
+          }
+        </figure>
       }
-      @if (u && (!list || !e || reader.printing())) {
-        <p lang="ur" dir="rtl">{{ short ? excerpt(u.what_happened, 'ur') : u.what_happened }}</p>
-      }
+      <div class="row intro">
+        @if (e) {
+          <p lang="en" dir="ltr">{{ short ? excerpt(e.what_happened, 'en') : e.what_happened }}</p>
+        }
+        @if (u) {
+          <p lang="ur" dir="rtl" [class.print-only]="list && !!e && !reader.printing()">
+            {{ short ? excerpt(u.what_happened, 'ur') : u.what_happened }}
+          </p>
+        }
+      </div>
     </div>
     @if (d) {
       @for (i of paragraphs(); track i) {

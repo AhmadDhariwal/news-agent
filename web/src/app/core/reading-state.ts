@@ -30,6 +30,14 @@ export function visit(now: number) {
   return marker;
 }
 
+export interface ReturnTarget {
+  path: string;
+  query: Record<string, string>;
+  labelEn: string;
+  labelUr: string;
+  y: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReadingState {
   saved = signal(read<number[]>('saved', []));
@@ -43,6 +51,27 @@ export class ReadingState {
   onlyNew = signal(false);
   size = signal(Math.max(0, Math.min(3, read('size', 1))));
   returnPosition: { url: string; y: number } | null = null;
+  currentOrigin: { labelEn: string; labelUr: string } = { labelEn: 'Today', labelUr: 'آج' };
+  returnTarget = signal<ReturnTarget | null>(null);
+  setOrigin(labelEn: string, labelUr: string) {
+    this.currentOrigin = { labelEn, labelUr };
+  }
+  captureReturn() {
+    if (location.pathname.startsWith('/story/')) return;
+    const query: Record<string, string> = {};
+    new URLSearchParams(location.search).forEach((value, key) => {
+      query[key] = value;
+    });
+    const y = window.scrollY;
+    this.returnPosition = { url: location.pathname + location.search, y };
+    this.returnTarget.set({
+      path: location.pathname,
+      query,
+      labelEn: this.currentOrigin.labelEn,
+      labelUr: this.currentOrigin.labelUr,
+      y,
+    });
+  }
   restore(url: string) {
     const position = this.returnPosition;
     if (!position || position.url !== url) return;

@@ -88,7 +88,9 @@ export class AppComponent {
       this.state.help.update((v) => !v);
       return;
     }
-    const links = [...document.querySelectorAll<HTMLElement>('[data-story]')];
+    const links = [...document.querySelectorAll<HTMLElement>('[data-story]')].filter(
+      (el) => el.offsetParent !== null,
+    );
     const index = links.findIndex((el) => el === document.activeElement);
     if (key === 's') {
       const id = Number(
