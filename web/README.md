@@ -17,6 +17,14 @@ The wide layout pairs paragraphs by index. The narrow layout stacks translations
 
 Run npm run build and node --test dev/api.test.js. With the demo running, node e2e/design.js uses local Edge and writes ignored screenshots to shots/. Set BROWSER=chrome for Chrome.
 
+## Pictures and video
+
+The demo API generates seven SVG illustrations locally. Story 56 has a deliberately missing picture. External images use HTTPS without a referrer. A video player appears only after a click. Browser checks intercept the invented test ID before any network request.
+
 ## Needed from main
 
+Save an optional video per story version and return it in list and detail responses. Use null when absent. Otherwise store youtube_id (exactly 11 ASCII letters, digits, underscores or hyphens), title and channel as plain text from a verified source. Do not store embed code or player URLs. Never attach media to restricted headlines.
+
 Before real data use, agree ownership of server/ and integrate the two GET routes in dev/reader.js with input validation and API tests. The demo is intentionally isolated. Search, headlines, archive pages, saved items, print, advanced settings, accessibility audit and compressed bundle enforcement belong to Step 2.
+
+With the local demo running, use `node e2e/layout.js` for the screen matrix, `node e2e/sections.js` for enlarged text and `node e2e/media.js` for offline video and picture checks. Run `npm test` for component and media unit tests.

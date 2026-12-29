@@ -1,63 +1,102 @@
 @let s = item();
 @let e = en();
 @let u = ur();
-<section [class.pair]="e && u" [class.compact]="compact()">
-  @if ((!s.content_en && reader.mode() !== 'ur') || (!s.content_ur && reader.mode() !== 'en')) {
-    <small>{{ e ? 'English' : 'Urdu' }} only</small>
+@let d = detail();
+@let list = compact();
+@let short = list && !featured();
+@let pic = picture();
+@let clip = video();
+<section
+  [class.pair]="e && u"
+  [class.compact]="list"
+  [class.featured]="featured()"
+  [class.short]="short"
+  [class.rtl]="!e"
+>
+  @if (pic && !d) {
+    <img
+      [src]="pic"
+      alt=""
+      [attr.loading]="list ? 'lazy' : 'eager'"
+      referrerpolicy="no-referrer"
+      (error)="failed.set(pic)"
+    />
   }
-  <div class="row titles" role="heading" [attr.aria-level]="detail() ? 1 : compact() ? 3 : 2">
-    @if (e) {
-      <bdi lang="en" dir="ltr">{{ e.headline }}</bdi>
+  <div class="copy">
+    @if ((!s.content_en && reader.mode() !== 'ur') || (!s.content_ur && reader.mode() !== 'en')) {
+      <small>{{ e ? 'English' : 'Urdu' }} only</small>
     }
-    @if (u) {
-      <bdi lang="ur" dir="rtl">{{ u.headline }}</bdi>
-    }
-  </div>
-  @if (detail(); as d) {
-    <small>
-      @if (s.is_update) {
-        <strong>Updated · </strong>
+    <div class="row titles" role="heading" [attr.aria-level]="d ? 1 : list ? 3 : 2">
+      @if (e) {
+        <bdi lang="en" dir="ltr">{{ e.headline }}</bdi>
       }
-      {{ time(s, true) }}</small
-    >
-    @if (d.what_changed) {
-      <p>
-        What changed · <bdi>{{ d.what_changed }}</bdi>
-      </p>
-    }
-  }
-  @if (!compact()) {
-    @if (safe(s.image_url); as src) {
-      <img
-        [src]="src"
-        alt=""
-        loading="lazy"
-        referrerpolicy="no-referrer"
-        (error)="$any($event.target).hidden = true"
-      />
+      @if (u) {
+        <bdi lang="ur" dir="rtl">{{ u.headline }}</bdi>
+      }
+    </div>
+    @if (d) {
+      <small>
+        @if (s.is_update) {
+          <strong>Updated · </strong>
+        }
+        {{ time(s, true) }}</small
+      >
+      @if (d.what_changed) {
+        <p>
+          What changed · <bdi>{{ d.what_changed }}</bdi>
+        </p>
+      }
+      @if (pic) {
+        <figure>
+          <img
+            [src]="pic"
+            alt=""
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            (error)="failed.set(pic)"
+          />
+          @if (s.sources.length === 1) {
+            <figcaption>Picture: {{ s.sources[0].name }}</figcaption>
+          }
+        </figure>
+      }
+      @if (clip && s.video) {
+        @if (playing() === clip) {
+          <iframe
+            #frame
+            [title]="s.video.title"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen
+          ></iframe>
+        } @else {
+          <button class="play" (click)="playing.set(clip)">
+            ▷ Play video · {{ s.video.title }} — {{ s.video.channel }}
+          </button>
+        }
+      }
     }
     <div class="row intro">
       @if (e) {
-        <p lang="en" dir="ltr">{{ e.what_happened }}</p>
+        <p lang="en" dir="ltr">{{ short ? excerpt(e.what_happened, 'en') : e.what_happened }}</p>
       }
-      @if (u) {
-        <p lang="ur" dir="rtl">{{ u.what_happened }}</p>
+      @if (u && (!list || !e)) {
+        <p lang="ur" dir="rtl">{{ short ? excerpt(u.what_happened, 'ur') : u.what_happened }}</p>
       }
     </div>
-  }
-  @if (detail()) {
-    @for (i of paragraphs(); track i) {
-      <div class="row">
-        @if (e) {
-          <p lang="en" dir="ltr">{{ e.reading?.[i] }}</p>
-        }
-        @if (u) {
-          <p lang="ur" dir="rtl">{{ u.reading?.[i] }}</p>
-        }
-      </div>
+    @if (d) {
+      @for (i of paragraphs(); track i) {
+        <div class="row">
+          @if (e) {
+            <p lang="en" dir="ltr">{{ e.reading?.[i] }}</p>
+          }
+          @if (u) {
+            <p lang="ur" dir="rtl">{{ u.reading?.[i] }}</p>
+          }
+        </div>
+      }
     }
     @for (f of fields; track f.key) {
-      @if (e?.[f.key] || u?.[f.key]) {
+      @if ((d || (!list && $first)) && (e?.[f.key] || u?.[f.key])) {
         <div class="row extra">
           @if (e) {
             <div lang="en" dir="ltr">
@@ -78,14 +117,18 @@
         </div>
       }
     }
-  } @else {
-    <small
-      >{{ time(s) }}
-      @for (source of s.sources; track source.url) {
-        @if (source.label) {
-          · {{ source.name }} ({{ source.label }})
+    @if (!d) {
+      <small>
+        @if (clip) {
+          ▷ Video ·
         }
-      }
-    </small>
-  }
+        {{ time(s) }}
+        @for (source of s.sources; track source.url) {
+          @if (source.label) {
+            · {{ source.name }} ({{ source.label }})
+          }
+        }
+      </small>
+    }
+  </div>
 </section>

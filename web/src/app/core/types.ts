@@ -18,6 +18,7 @@ export interface Story {
   category: string;
   country: string | null;
   published_at: string;
+  video?: { youtube_id: string; title: string; channel: string } | null;
   image_url: string | null;
   content_en: Copy | null;
   content_ur: Copy | null;

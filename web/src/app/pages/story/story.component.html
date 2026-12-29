@@ -50,7 +50,7 @@
         <h2>Earlier versions</h2>
       }
       @for (item of s.earlier; track $index) {
-        <brief-spread [item]="item" />
+        <brief-spread [item]="item" [compact]="true" />
       }
     </footer>
   </article>

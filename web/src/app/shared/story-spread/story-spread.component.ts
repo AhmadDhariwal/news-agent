@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Reader, safe, time } from '../../core/reader';
+import { excerpt, pictureUrl, videoUrl } from '../../core/media';
+import {
+  signal,
+  effect,
+  ElementRef,
+  viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import { Reader, time } from '../../core/reader';
 import { Detail, Story } from '../../core/types';
 
 @Component({
@@ -14,7 +25,24 @@ export class StorySpreadComponent {
   compact = input(false);
   reader = inject(Reader);
   time = time;
-  safe = safe;
+  featured = input(false);
+  excerpt = excerpt;
+  failed = signal<string | null>(null);
+  picture = computed(() => {
+    const url = pictureUrl(this.item().image_url);
+    return this.failed() === url ? null : url;
+  });
+  video = computed(() => videoUrl(this.item().video?.youtube_id));
+  playing = signal<string | null>(null);
+  private frame = viewChild<ElementRef<HTMLIFrameElement>>('frame');
+  constructor() {
+    effect(() => {
+      const frame = this.frame(),
+        url = this.video();
+      // Only the fixed embed origin and a validated ID can reach the browser.
+      if (frame && url && this.playing() === url) frame.nativeElement.src = url;
+    });
+  }
   en = computed(() =>
     this.reader.mode() === 'ur' && this.item().content_ur ? null : this.item().content_en,
   );
