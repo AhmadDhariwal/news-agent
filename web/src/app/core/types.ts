@@ -1,30 +1,43 @@
-export type Mode = 'en'|'ur'|'both';
+export type Mode = 'en' | 'ur' | 'both';
 export interface Copy {
-  headline:string;
-  what_happened:string;
-  reading?:string[]|null;
-  why_it_matters?:string|null;
-  background?:string|null;
-  conflicting_reports?:string|null;
+  headline: string;
+  what_happened: string;
+  reading?: string[] | null;
+  why_it_matters?: string | null;
+  background?: string | null;
+  conflicting_reports?: string | null;
 }
-export interface Source {name:string; title:string; url:string; label?:string}
+export interface Source {
+  name: string;
+  title: string;
+  url: string;
+  label?: string;
+}
 export interface Story {
-  story_id:number;
-  category:string;
-  country:string|null;
-  published_at:string;
-  image_url:string|null;
-  content_en:Copy|null;
-  content_ur:Copy|null;
-  is_ai:boolean;
-  is_update:boolean;
-  sources:Source[];
+  story_id: number;
+  category: string;
+  country: string | null;
+  published_at: string;
+  image_url: string | null;
+  content_en: Copy | null;
+  content_ur: Copy | null;
+  is_ai: boolean;
+  is_update: boolean;
+  sources: Source[];
 }
 export interface Detail extends Story {
-  what_changed:string|null;
-  related:Story[];
-  earlier:Story[];
-  read_also:Source[];
+  what_changed: string | null;
+  related: Story[];
+  earlier: Story[];
+  read_also: Source[];
 }
-export interface Edition {id:number;date:string;slot:string}
-export interface Home {editions:Edition[];edition:Edition|null;stories:Story[]}
+export interface Edition {
+  id: number;
+  date: string;
+  slot: string;
+}
+export interface Home {
+  editions: Edition[];
+  edition: Edition | null;
+  stories: Story[];
+}
