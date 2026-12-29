@@ -1,5 +1,7 @@
 # The Daily Brief
 
+From the news-agent-web worktree root, run `npm --prefix web ci` followed by `npm --prefix web run demo`. The root start script belongs to the news pipeline.
+
 Step 1 is a local reading demo. Run these commands in web/ with Node 24.19 and npm.
 
 ```sh

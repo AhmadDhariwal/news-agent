@@ -10,17 +10,17 @@ export async function demo() {
   await seed(db);
   const app = express();
   app.disable('x-powered-by');
-  app.get('/api/home', async (req,res) => {
-    const data = await home(db,req.query.edition === undefined ? null : readId(req.query.edition));
+  app.get('/api/home', async (req, res) => {
+    const data = await home(db, req.query.edition === undefined ? null : readId(req.query.edition));
     if (!data) return res.sendStatus(404);
-    res.json({...data,demo:true});
+    res.json({ ...data, demo: true });
   });
-  app.get('/api/stories/:id', async (req,res) => {
-    const data = await story(db,readId(req.params.id));
+  app.get('/api/stories/:id', async (req, res) => {
+    const data = await story(db, readId(req.params.id));
     if (!data) return res.sendStatus(404);
-    res.json({...data,demo:true});
+    res.json({ ...data, demo: true });
   });
   app.use(createApp(db));
-  app.use((err,req,res,next) => res.sendStatus(err.status === 400 ? 400 : 500));
-  return {app,db};
+  app.use((err, req, res, next) => res.sendStatus(err.status === 400 ? 400 : 500));
+  return { app, db };
 }
