@@ -185,6 +185,7 @@ export async function seed(db) {
   }
 
   await db.exec(`
+ UPDATE story_versions SET created_at = published_at;
  UPDATE stories SET topic=CASE WHEN id%2=0 THEN 'provincial' ELSE 'national' END;
  UPDATE stories SET country='Sundara',world_region='south-asia' WHERE category='world' AND id%10=5;
  INSERT INTO sources(id,name,feed_url,language,region,category_hint,ai_mode,enabled,show_summary)
