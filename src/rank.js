@@ -16,17 +16,18 @@ const LOW_PRIORITY_PATTERNS = [
   /\b(?:top|best|worst)\s+\d+\b/i,
   /^\s*\d+\s+(?:things|ways|reasons|facts|tips|tricks|moments|movies|shows|songs|books|photos|pictures|places|gifts|gadgets|highlights|lessons|questions|best|worst|top)\b/i,
   /\b\d+\s+(?:best|worst|top|must-watch|must-read|things to know)\b/i,
-  /\b(?:listicle|things to know|year in review|year-in-review|year in pictures|year in photos|year-ender|yearender|year ender|annual roundup|round-?up|year-end|year end|looking back at 20\d\d|best of 20\d\d|worst of 20\d\d|biggest stories of 20\d\d|top stories of 20\d\d|rewind 20\d\d|recap of 20\d\d|highlights of 20\d\d|moments of 20\d\d|most searched|most watched|most read)\b/i,
-  /\b(?:horoscope|zodiac|astrology|wordle|connections hints?|crossword|sudoku|trivia|quiz|optical illusion|brain ?teaser|riddle|viral video|netizens|fans react|internet reacts|memes?|gift guide|deals? of the day|discount code|fun facts?)\b/i,
+  /\b(?:listicle|things to know|year in review|year-in-review|year in pictures|year in photos|year-ender|yearender|year ender|(?:annual|yearly|weekly|monthly)\s+round-?up|year[- ]end\s+(?:review|round-?up|recap|list|highlights|special)|looking back at 20\d\d|best of 20\d\d|worst of 20\d\d|biggest stories of 20\d\d|top stories of 20\d\d|rewind 20\d\d|recap of 20\d\d|highlights of 20\d\d|moments of 20\d\d|most searched|most watched|most read)\b/i,
+  /\b(?:horoscope|zodiac|astrology|wordle|connections hints?|crossword|sudoku|trivia|quiz|optical illusion|brain ?teaser|riddle|gift guide|deals? of the day|discount code|fun facts?)\b/i,
   /(?:ٹاپ|بہترین|بدترین)\s*[\d۰-۹]+/,
-  /[\d۰-۹]+\s*(?:اہم|بہترین|بدترین|دلچسپ|حیران کن|چیزیں|باتیں|طریقے|وجوہات|لمحات|فلمیں|گانے)/,
-  /(?:سال\s*(?:20\d\d|[۲۰][۰-۹]{3})|(?:20\d\d|[۲۰][۰-۹]{3})\s*کا سال|گزشتہ سال|سال\s*کی\s*اہم\s*جھلکیاں|فلیش بیک|الوداع\s*(?:20\d\d|[۲۰][۰-۹]{3}))/,
-  /(?:آج کا دن کیسا رہے گا|ستاروں کی چال|ستاروں کا حال|زائچہ|پہیلی|کوئز|دلچسپ معلومات|وائرل ویڈیو|سوشل میڈیا صارفین|شائقین کا ردعمل|میمز)/,
+  /[\d۰-۹]+\s*(?:بہترین|بدترین|دلچسپ|حیران کن|چیزیں|باتیں|طریقے|وجوہات|لمحات|فلمیں|گانے)/,
+  /(?:سال\s*(?:20\d\d|[۲۰][۰-۹]{3})?\s*کی\s*(?:اہم|بڑی|یادگار)\s*(?:جھلکیاں|خبریں|تصاویر)|سالانہ\s*(?:جائزہ|جھلکیاں)|فلیش بیک|الوداع\s*(?:20\d\d|[۲۰][۰-۹]{3}))/,
+  /(?:آج کا دن کیسا رہے گا|ستاروں کی چال|ستاروں کا حال|زائچہ|پہیلی|کوئز|دلچسپ معلومات)/,
 ];
 
 const BREAKING_PATTERNS = [
-  /\b(?:breaking|urgent|just in|live updates?|developing)\b/i,
-  /(?:فوری|بریکنگ|تازہ ترین)/,
+  /^\s*(?:breaking|urgent|just in|live updates?|developing)\s*[:\-—]/i,
+  /\b(?:breaking news|just in|live updates?|developing story)\b/i,
+  /(?:^\s*(?:فوری|بریکنگ|تازہ ترین)\s*[:\-—]|بریکنگ نیوز|فوری خبر)/,
 ];
 
 const DEFAULT_EDITION_MAX_AGE = { '10:00': 18, default: 8 };
@@ -135,12 +136,25 @@ export function rankGroups(groups, { nowMs, limit, minPerRegion, categoryWeights
 }
 
 /**
- * Combines importance, age and editorial priority when ordering stories for an edition.
+ * Gentle editorial adjustment for stories that already have an importance score,
+ * so a title pattern can break ties without letting a weak story beat a major one.
+ * @param {string} [title]
+ */
+function storyEditorialFactor(title) {
+  const text = String(title ?? '');
+  if (!text) return 1;
+  if (isLowPriorityTitle(text)) return 0.85;
+  if (BREAKING_PATTERNS.some((pattern) => pattern.test(text))) return 1.05;
+  return 1;
+}
+
+/**
+ * Combines importance, age and a bounded editorial adjustment when ordering stories for an edition.
  * @param {{ importance: number, published_ms?: number, published_at?: string, headline?: string, en?: any, content_en?: any, ur?: any, content_ur?: any }} story
  * @param {number | null} [nowMs]
  */
 export function scoreStory(story, nowMs = null) {
-  const quality = editorialFactor(storyHeadlineOf(story));
+  const quality = storyEditorialFactor(storyHeadlineOf(story));
   const publishedMs = publishedMsOf(story);
   if (nowMs === null || publishedMs === null) return story.importance * quality;
   const ageHours = Math.max(0, (nowMs - publishedMs) / 3600000);

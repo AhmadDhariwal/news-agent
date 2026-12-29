@@ -10,8 +10,8 @@ Read this first when you continue the work. State on 29 December 2026.
 | 4 Publisher | **Done.** Real `[TEST]` email delivered via Gmail (`npm run send-test`, exit code 0, 146.5 s, 614 MiB). Duplicate sends prevented and tested |
 | 5 Reliability | **Done.** Maintenance, alerts, catch-up, 90 unit/integration tests, 3 pipeline tests, GitHub Actions CI, docs |
 | Express backend | **Done.** All six routes tested, and started once with the local database |
-| 6 Cloud container | **Done.** `npm run cloud-test` with Neon: exit code 0, 135.3 s, 635 MiB (`003_improvements.sql` applied) |
-| Post-live improvements (1–10) | **Done, awaiting approval to push.** Safe dedupe + hints, edition freshness + importance/age ordering, breaking-news ranking, optional `why_it_matters`, publisher grouping, terms-gated RSS summaries, 31px Urdu line height (verified at 375px phone width), one-time Render feed check (`--check-feeds`), 25 verified Iqbal poems, GitHub Actions CI |
+| 6 Cloud container | **Done.** `npm run cloud-test` with Neon: exit code 0, 135.3–222.8 s, 526–635 MiB (`003_improvements.sql` applied, 23 enabled sources) |
+| Post-live improvements (1–10 + review fixes) | **Done, awaiting approval to push.** Safe dedupe + English/Urdu number words + hints, edition freshness + importance/age ordering, tightened breaking-news vs list/round-up/trivia patterns with bounded story tie-breaker, optional `why_it_matters`, publisher grouping, terms-gated RSS summaries, 31px Urdu line height (verified at 375px phone width), one-time Render feed check (`--check-feeds`), Dawn/Dawn Images/Independent Urdu disabled (403 on Render) + 5 official Urdu suggestions documented, 25 verified Iqbal poems, GitHub Actions CI |
 | 7 Live | Running; ready to push and redeploy after approval |
 
 ## Next steps

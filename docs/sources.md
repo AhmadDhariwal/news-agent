@@ -1,6 +1,6 @@
 # News sources
 
-Terms checked on 28 and 29 December 2026. Feeds checked on 29 December 2026 from inside the cloud container, on the laptop in Pakistan: 26 of 26 enabled sources work. **Render's network can give other results.** Run `npm run check-feeds` to repeat the technical part (or `npm run check-feeds:render` on Render for disabled Middle East and Indian candidates). It connects the same way as n8n, because some publishers answer other clients but refuse this one.
+Terms checked on 28 and 29 December 2026. Feeds checked on 29 December 2026 from inside the cloud container (and on Render, where Dawn, Dawn Images and Independent Urdu returned HTTP 403 and were switched off without trying to work around the block): 23 sources are currently enabled, including 4 in Urdu. **Render's network can give other results than the laptop in Pakistan.** Run `npm run check-feeds` to repeat the technical part (or `npm run check-feeds:render` / `--check-feeds` on Render for disabled Render check candidates). It connects the same way as n8n, because some publishers answer other clients but refuse this one.
 
 `full` means no restriction was found (this is not the same as written permission), so the title and snippet may go to Gemini. `headline_only` means the publisher restricts AI use or rewriting, or its position is unclear. Those headlines never reach Gemini.
 
@@ -21,7 +21,7 @@ Multiple feeds from the same publisher share a `publisher` ID in `config/sources
 | --- | --- | --- | --- | --- |
 | Geo News, Business, Sport, Entertainment | full | n/a | Terms have no rule on reuse or AI; robots.txt names no AI agents | https://www.geo.tv/privacy-policy-and-tos |
 | Express Urdu | full | n/a | No terms of use published; privacy page and robots.txt have no such rule | https://www.express.pk/privacy-policy |
-| Independent Urdu | full | n/a | The terms page is empty; robots.txt names no AI agents | https://www.independenturdu.com/robots.txt |
+| Independent Urdu | full, off | n/a | Answers HTTP 403 on Render. Switched off without bypassing the block; kept as `render_check: true` for a later check. Terms page is empty; robots.txt names no AI agents | https://www.independenturdu.com/robots.txt |
 | Daily Jang (Urdu) | full | n/a | Same group as Geo (`geo-jang`). Privacy page and robots.txt have no rule on reuse or AI, only "All rights reserved" | https://jang.com.pk/privacy-policy |
 | Aaj News, English and Urdu | full | n/a | Same publisher (`aaj`). No terms of use published; privacy page and robots.txt have no such rule | https://english.aaj.tv/privacy-policy/ |
 | TechJuice | full | n/a | No terms of use published; privacy page has no such rule, robots.txt blocks CCBot and Bytespider but not Google-Extended | https://www.techjuice.pk/privacy-policy/ |
@@ -29,8 +29,8 @@ Multiple feeds from the same publisher share a `publisher` ID in `config/sources
 | Global Voices | full | n/a | Creative Commons Attribution licence | https://globalvoices.org/about/global-voices-attribution-policy/ |
 | NASA | full | n/a | Material is generally not under copyright | https://www.nasa.gov/nasa-brand-center/images-and-media/ |
 | European Commission | full | n/a | Reuse is licensed | https://commission.europa.eu/legal-notice_en |
-| Dawn | headline_only | off | robots.txt blocks Google-Extended; RSS carries full articles (~8.5 KB) and terms pages return 403 | https://www.dawn.com/robots.txt |
-| Dawn Images | headline_only | off | Same publisher as Dawn (`dawn`) | https://www.dawn.com/robots.txt |
+| Dawn | headline_only, off | off | Answers HTTP 403 on Render. Switched off without bypassing the block; kept as `render_check: true` for a later check. robots.txt blocks Google-Extended; RSS carries full articles (~8.5 KB) | https://www.dawn.com/robots.txt |
+| Dawn Images | headline_only, off | off | Same publisher as Dawn (`dawn`); answers HTTP 403 on Render. Kept as `render_check: true` | https://www.dawn.com/robots.txt |
 | Business Recorder | headline_only | off | robots.txt blocks Google-Extended; RSS carries full articles (~3 KB) and terms pages return 403 | https://www.brecorder.com/robots.txt |
 | The Express Tribune | headline_only | off | "May not be ... rewritten, redistributed or derived from" | https://tribune.com.pk/copyrights |
 | The National (UAE) | headline_only | off | Terms explicitly forbid copying or transmitting "including by e-mail" | https://www.thenationalnews.com/terms-and-conditions/ |
@@ -64,7 +64,22 @@ Multiple feeds from the same publisher share a `publisher` ID in `config/sources
 | VOA, The News | Feed has no recent items |
 | France 24, Variety, Reuters, AP, CNN | Excluded in the project brief |
 
+## Suggested official Urdu sources (not enabled yet)
+
+Checked locally on 29 December 2026 with `news-agent/1.0`. None are enabled yet; check them from Render and review their publisher terms before enabling.
+
+| Source | Official RSS feed | Local check | Notes |
+| --- | --- | --- | --- |
+| DW Urdu | https://rss.dw.com/rdf/rss-urd-all | OK (8 items, 0.6 h old, summary 196 chars) | Same publisher as DW (`dw`); `headline_only` because `dw.com/robots.txt` blocks `Google-Extended`. Very likely to work on Render because DW English already works |
+| Daily Pakistan (Urdu) | https://dailypakistan.com.pk/rss/latest | OK (262 items, 0.1 h old, summary 157 chars) | `robots.txt` explicitly allows `*` and `Google-Extended`; privacy page states no AI/reuse ban. Verify on Render and review terms before enabling |
+| Nawaiwaqt | https://www.nawaiwaqt.com.pk/rss/latest | OK (244 items, 0.0 h old, summary 152 chars) | `robots.txt` allows `*` and AI agents; terms/privacy pages showed a browser check (503). Verify on Render and read terms before enabling |
+| Daily Ausaf | https://dailyausaf.com/feed/ | OK (10 items, 0.1 h old, summary 260 chars) | `robots.txt` allows `*` and `Google-Extended`. Verify on Render and review terms before enabling |
+| WE News Urdu | https://wenews.pk/feed/ | OK (10 items, 0.2 h old, summary 374 chars) | `robots.txt` allows `*` and `Google-Extended`. Verify on Render and review terms before enabling |
+
+*(Tested and rejected or unavailable locally: UrduPoint returned 410; Samaa Urdu, TRT Urdu, Al Arabiya Urdu and Bol Urdu returned 403; Anadolu Urdu returned 400; 24 News HD `/rss/latest` is English; Geo Urdu shares publisher `geo-jang` and had a TLS chain error locally.)*
+
 ## Coverage limits
 
-- India currently has one enabled source, NDTV, because the development network blocks most Indian publishers. Eight Indian candidates plus Al Jazeera are ready for the one-time Render feed check (`npm run check-feeds:render` / `--check-feeds`) and stay off until verified.
-- AI explanations come from 14 feeds (10 distinct publishers): Geo/Jang (5 feeds, 1 publisher), Express Urdu, Independent Urdu, Aaj (2 feeds, 1 publisher), TechJuice, Global Voices, NASA, the European Commission and the White House. The Middle East and India appear mainly as headlines.
+- Dawn, Dawn Images and Independent Urdu return 403 from Render's network and are off (kept in `render_check` to re-test later without bypassing the block). Pakistan still has 4 working Urdu sources (`express-urdu`, `jang`, `aaj-urdu`, `bbc-urdu`).
+- India currently has one enabled source, NDTV, because the development network blocks most Indian publishers. Eight Indian candidates plus Al Jazeera (and the three 403 sources) are ready for the one-time Render feed check (`npm run check-feeds:render` / `--check-feeds`) and stay off until verified.
+- AI explanations come from 13 enabled feeds (9 distinct publishers): Geo/Jang (5 feeds, 1 publisher), Express Urdu, Aaj (2 feeds, 1 publisher), TechJuice, Global Voices, NASA, the European Commission and the White House. The Middle East and India appear mainly as headlines.

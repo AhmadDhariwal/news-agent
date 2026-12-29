@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canAutoMerge, extractDirections, extractNumbers, groupByPairs, similarity } from '../../src/dedupe.js';
-import { balanceStories, editorialFactor, maxPublishedAgeHours, rankGroups, scoreGroup, scoreStory } from '../../src/rank.js';
+import { balanceStories, editorialFactor, isLowPriorityTitle, maxPublishedAgeHours, rankGroups, scoreGroup, scoreStory } from '../../src/rank.js';
 
 const NOW = Date.parse('2026-12-28T12:00:00Z');
 const hoursAgo = (hours) => NOW - hours * 3600000;
@@ -25,17 +25,23 @@ test('auto-merge refuses opposite directions, word-order flips and different num
   assert.equal(canAutoMerge('سونے کی قیمت میں 2000 روپے اضافہ', 'سونے کی قیمت میں 2000 روپے کمی'), false);
   assert.equal(canAutoMerge('پاکستان نے بھارت کو شکست دی', 'پاکستان کو بھارت سے شکست'), false);
 
-  // Different numbers or ordinals must never auto-merge
+  // Different numbers, number words or ordinals must never auto-merge (English & Urdu)
   assert.equal(canAutoMerge('Gold price rises by Rs 2,000 per tola', 'Gold price rises by Rs 1,500 per tola'), false);
   assert.equal(canAutoMerge('Pakistan wins first ODI against Australia', 'Pakistan wins second ODI against Australia'), false);
   assert.equal(canAutoMerge('پاکستان نے پہلا میچ جیت لیا', 'پاکستان نے دوسرا میچ جیت لیا'), false);
   assert.equal(canAutoMerge('5 killed in Karachi road accident', '12 killed in Karachi road accident'), false);
+  assert.equal(canAutoMerge('Two killed in Karachi road accident on Monday night', 'Five killed in Karachi road accident on Monday night'), false);
+  assert.equal(canAutoMerge('Twenty-two injured in Quetta market blast', 'Twenty-five injured in Quetta market blast'), false);
+  assert.equal(canAutoMerge('کراچی ٹریفک حادثے میں دو افراد جاں بحق', 'کراچی ٹریفک حادثے میں پانچ افراد جاں بحق'), false);
 
-  // Almost-identical titles with matching numbers and direction words auto-merge
+  // Almost-identical titles with matching numbers, number words and direction words auto-merge
   assert.equal(canAutoMerge('Strong earthquake hits northern Chile coast', 'Strong earthquake hits the northern Chile coast'), true);
   assert.equal(canAutoMerge('Gold price rises by Rs 2,000 per tola', 'Gold price rises by Rs 2000 per tola'), true);
   assert.equal(canAutoMerge('سونے کی قیمت میں 2000 روپے اضافہ', 'سونے کی قیمت میں ۲۰۰۰ روپے اضافہ'), true);
+  assert.equal(canAutoMerge('Two killed in Karachi road accident on Monday night', 'Two killed in the Karachi road accident on Monday night'), true);
   assert.deepEqual(extractNumbers('Rs 2,000 in 2nd match and پہلا'), ['1', '2', '2000']);
+  assert.deepEqual(extractNumbers('Two killed, five injured, twenty-five missing'), ['2', '25', '5']);
+  assert.deepEqual(extractNumbers('دو افراد جاں بحق اور پانچ زخمی'), ['2', '5']);
   assert.deepEqual(extractDirections('سونے کی قیمت میں اضافہ'), ['up']);
   assert.deepEqual(extractDirections('سونے کی قیمت میں کمی'), ['down']);
 });
@@ -58,16 +64,30 @@ test('score rises with independent publishers, trust and freshness, and counts o
   assert.ok(scoreGroup([article(1, { published_ms: NOW - 86400000 })], NOW, {}) < base);
 });
 
-test('breaking news ranks above lists, yearly round-ups and trivia in English and Urdu', () => {
+test('breaking news ranks above lists, yearly round-ups and trivia without misclassifying serious news', () => {
   assert.ok(editorialFactor('Breaking: Central bank cuts policy rate') > editorialFactor('Parliament passes bill'));
+  // Serious news mentioning years, "last year", "year-end", "viral video", or "developing countries" must stay normal
+  for (const normal of [
+    'سال 2026 کا بجٹ قومی اسمبلی سے منظور',
+    'گزشتہ سال کے مقابلے میں مہنگائی میں اضافہ',
+    'سال 2027 میں عام انتخابات کا اعلان',
+    'Year-end inflation hits 12pc',
+    'Viral video leads to arrest of police officer',
+    'Developing countries demand climate funds',
+  ]) {
+    assert.equal(isLowPriorityTitle(normal), false, normal);
+    assert.equal(editorialFactor(normal), 1, normal);
+  }
   for (const low of [
     'Top 10 smartphones to buy in 2026',
     'Year in Review 2026: Biggest viral moments',
+    'Year-end roundup: top moments',
     'Daily Horoscope for December 29',
     'Wordle hint and answer for today',
     'سال 2026 کی اہم جھلکیاں',
     'آج کا دن کیسا رہے گا',
   ]) {
+    assert.equal(isLowPriorityTitle(low), true, low);
     assert.ok(editorialFactor(low) < 0.5, low);
   }
   const breaking = [article(1, { title: 'Breaking: Strong earthquake hits coastal city', trust_weight: 1 })];
@@ -76,6 +96,13 @@ test('breaking news ranks above lists, yearly round-ups and trivia in English an
   const trivia = [article(4, { title: 'Daily Horoscope and zodiac predictions', trust_weight: 1.4 })];
   const ranked = rankGroups([list, roundup, trivia, breaking], { nowMs: NOW, limit: 4, minPerRegion: 4, categoryWeights: {} });
   assert.equal(ranked[0][0].id, 1);
+
+  // An importance 9 story must never lose to an importance 4 story because of a title pattern
+  const major = { id: 'major', category: 'world', importance: 9, published_ms: hoursAgo(1), headline: 'Top 10 economies agree on emergency trade treaty' };
+  const minor = { id: 'minor', category: 'pakistan', importance: 4, published_ms: hoursAgo(1), headline: 'Breaking: Local council adjusts parking fee' };
+  assert.ok(scoreStory(major, NOW) > scoreStory(minor, NOW));
+  const ordered = balanceStories([minor, major], { limit: 2, maxPerCategory: 2, nowMs: NOW, slot: '15:00' });
+  assert.deepEqual(ordered.map((s) => s.id), ['major', 'minor']);
 });
 
 test('ranking keeps the limit and leaves room for quieter regions', () => {

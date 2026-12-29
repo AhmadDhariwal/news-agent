@@ -30,9 +30,9 @@ The names of buttons in Render can change. They were not checked in the dashboar
 
 Do not press **Trigger Run** while a run is active: Render stops the active one.
 
-### 5. One-time Render feed check (Al Jazeera and Indian sources)
+### 5. One-time Render feed check (Al Jazeera, Indian sources and 403 re-checks)
 
-The nine candidate feeds marked `"render_check": true` in `config/sources.json` (Al Jazeera, The Hindu, The Indian Express, Hindustan Times, The Times of India, Mint, Scroll.in, India Today, The Wire) are kept `enabled: false` until verified from Render's network.
+The candidate feeds marked `"render_check": true` in `config/sources.json` (Al Jazeera, The Hindu, The Indian Express, Hindustan Times, The Times of India, Mint, Scroll.in, India Today, The Wire, plus Dawn, Dawn Images and Independent Urdu which returned 403 on Render) are kept `enabled: false` until verified from Render's network.
 
 To run the one-time check on Render without adding a second cron job or touching Neon, Gemini or Gmail:
 

@@ -60,16 +60,19 @@ test('the source list is consistent, groups publishers, restricts summaries by t
     assert.equal(byId.get(id).show_summary, false, id);
   }
 
-  // Render one-time feed check candidates stay off until verified (Item 8)
+  // Render one-time feed check candidates stay off until verified (Item 8 + Render 403 sources)
   const candidates = selectRenderCandidates(sources);
-  for (const id of ['al-jazeera', 'the-hindu', 'indian-express', 'hindustan-times', 'times-of-india', 'mint']) {
+  for (const id of ['dawn', 'dawn-images', 'independent-urdu', 'al-jazeera', 'the-hindu', 'indian-express', 'hindustan-times', 'times-of-india', 'mint']) {
     assert.ok(candidates.some((c) => c.id === id), id);
+  }
+  for (const id of ['dawn', 'dawn-images', 'independent-urdu']) {
+    assert.equal(byId.get(id).enabled, false, id);
+    assert.equal(byId.get(id).render_check, true, id);
   }
   assert.ok(candidates.filter((c) => c.region === 'india').length >= 5);
   for (const candidate of candidates) {
     assert.equal(candidate.enabled, false, candidate.id);
-    assert.equal(candidate.ai_mode, 'headline_only', candidate.id);
-    assert.equal(candidate.show_summary, false, candidate.id);
+    if (candidate.ai_mode === 'headline_only') assert.equal(candidate.show_summary, false, candidate.id);
   }
 });
 

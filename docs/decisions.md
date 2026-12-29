@@ -35,3 +35,4 @@ Newest last. Each entry says what was chosen and why.
 31. **Verified public-domain Allama Iqbal poems** (25 short poems from Urdu Wikisource with `{{PD-Pakistan}}` and `oldid` links) are fetched by `scripts/fetch-poems.js` alongside Ghalib.
 32. **One-time Render feed check uses the existing container.** Passing `--check-feeds` (or `CHECK_FEEDS_ONLY=1`) to `scripts/cloud-run.js`, or running `npm run check-feeds:render`, tests disabled Middle East and Indian candidates (`render_check: true`) without touching Neon, Gemini or Gmail. Candidates stay off until verified.
 33. **GitHub Actions CI (`.github/workflows/test.yml`)** runs `npm test` on push and pull request with top-level `permissions: { contents: read }`, `persist-credentials: false`, and no secrets.
+34. **Dawn, Dawn Images and Independent Urdu are switched off** (`enabled: false`, `render_check: true`) because they return HTTP 403 on Render. We do not work around publisher blocks.

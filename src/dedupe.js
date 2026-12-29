@@ -1,9 +1,34 @@
 // Groups articles about the same event, using title similarity plus number and direction checks.
 import { normalizeTitle } from './normalize.js';
 
-const ORDINALS = {
+const TENS_WORDS = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+
+const UNIT_WORDS = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+};
+
+const NUMBER_WORDS = {
+  zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5',
+  six: '6', seven: '7', eight: '8', nine: '9', ten: '10',
+  eleven: '11', twelve: '12', thirteen: '13', fourteen: '14', fifteen: '15',
+  sixteen: '16', seventeen: '17', eighteen: '18', nineteen: '19',
+  twenty: '20', thirty: '30', forty: '40', fifty: '50',
+  sixty: '60', seventy: '70', eighty: '80', ninety: '90',
+  dozen: '12', dozens: '12', hundred: '100', thousand: '1000', million: '1000000', billion: '1000000000',
   first: '1', second: '2', third: '3', fourth: '4', fifth: '5',
   sixth: '6', seventh: '7', eighth: '8', ninth: '9', tenth: '10',
+  صفر: '0', ایک: '1', دو: '2', تین: '3', چار: '4', پانچ: '5',
+  چھ: '6', چھے: '6', سات: '7', آٹھ: '8', نو: '9', دس: '10',
+  گیارہ: '11', بارہ: '12', تیرہ: '13', چودہ: '14', پندرہ: '15',
+  سولہ: '16', سترہ: '17', اٹھارہ: '18', انیس: '19', بیس: '20',
+  اکیس: '21', بائیس: '22', تئیس: '23', چوبیس: '24', پچیس: '25',
+  چھبیس: '26', ستائیس: '27', اٹھائیس: '28', انتیس: '29', تیس: '30',
+  چالیس: '40', پچاس: '50', ساٹھ: '60', ستر: '70', اسی: '80', نوے: '90',
+  سو: '100', ہزار: '1000', ہزاروں: '1000', لاکھ: '100000', لاکھوں: '100000',
+  کروڑ: '10000000', کروڑوں: '10000000', ارب: '1000000000', اربوں: '1000000000',
+  درجن: '12', درجنوں: '12',
   پہلا: '1', پہلے: '1', پہلی: '1',
   دوسرا: '2', دوسرے: '2', دوسری: '2',
   تیسرا: '3', تیسرے: '3', تیسری: '3',
@@ -120,7 +145,7 @@ export function similarity(a, b) {
 }
 
 /**
- * Extracts normalized numeric values and ordinals in English and Urdu.
+ * Extracts normalized numeric values, number words and ordinals in English and Urdu.
  * @param {string} title
  * @returns {string[]}
  */
@@ -131,9 +156,17 @@ export function extractNumbers(title) {
     const num = Number(value);
     found.add(Number.isFinite(num) ? String(num) : value);
   }
-  for (const word of normalizeTitle(digits).split(' ')) {
-    const ordinal = ORDINALS[/** @type {keyof typeof ORDINALS} */ (word)];
-    if (ordinal) found.add(ordinal);
+  const words = normalizeTitle(digits).split(' ').filter(Boolean);
+  for (let i = 0; i < words.length; i += 1) {
+    const tens = TENS_WORDS[/** @type {keyof typeof TENS_WORDS} */ (words[i])];
+    const unit = UNIT_WORDS[/** @type {keyof typeof UNIT_WORDS} */ (words[i + 1])];
+    if (tens !== undefined && unit !== undefined) {
+      found.add(String(tens + unit));
+      i += 1;
+      continue;
+    }
+    const mapped = NUMBER_WORDS[/** @type {keyof typeof NUMBER_WORDS} */ (words[i])];
+    if (mapped !== undefined) found.add(mapped);
   }
   return [...found].sort();
 }
