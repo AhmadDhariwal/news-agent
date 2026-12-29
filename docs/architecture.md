@@ -1,7 +1,7 @@
 # Architecture
 
 ```text
-Render Cron Job, 7 times a day                 Your laptop
+Render Cron Job, every hour                    Your laptop
 ┌──────────────────────────────┐               ┌───────────────────────────────┐
 │ container from Dockerfile    │               │ Docker Compose: n8n editor,   │
 │  scripts/cloud-run.js        │               │   PostgreSQL for development  │
@@ -31,6 +31,10 @@ The image is built with an n8n database that already contains the published work
 | `scripts/` | Commands. `scripts/lib/` is shared code |
 | `config/` | Sources, categories, settings and poems. Copied to the database at every run |
 
+## Text of articles
+
+The database keeps at most 500 characters of a feed item. When a story is written, `src/article-reader.js` reads the feed again for the full text, or opens the article page of a source with `fetch_article: true`. That text stays in memory: it is not in the database, the log or the n8n execution history. `story_versions.text_source` says only how it was obtained: `feed_summary`, `feed_full` or `page`.
+
 ## Database
 
-`articles` are raw feed items, deleted after 90 days. A `story` is one event. Each time something important changes, it gets a new row in `story_versions`, with its links in `story_sources`. An `edition` is one email, and `edition_items` says which versions were in it; a version can be in one edition only. The view `story_details` joins what an email or website shows.
+`articles` are raw feed items, deleted after 90 days. A `story` is one event. Each time something important changes, it gets a new row in `story_versions`, with its links in `story_sources`. An `edition` is one email, and `edition_items` says which versions were in it; a version can be in one edition only. `story_refusals` holds the reason for every text that was refused, for as long as the logs. Stories that were joined point to their main story with `merged_into`. The view `story_details` joins what an email or website shows.

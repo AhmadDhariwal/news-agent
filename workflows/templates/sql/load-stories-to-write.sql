@@ -34,7 +34,7 @@ SELECT jsonb_build_object(
           'published_ms', floor(extract(epoch FROM a.published_at) * 1000)) AS item,
           floor(extract(epoch FROM a.published_at) * 1000) AS published_ms
         FROM articles a JOIN sources c ON c.id = a.source_id
-        WHERE a.story_id = w.id ORDER BY (c.ai_mode = 'full') DESC, (a.agency IS NULL) DESC, a.published_at DESC LIMIT 6
+        WHERE a.story_id = w.id ORDER BY (c.ai_mode = 'full') DESC, (a.agency IS NULL) DESC, a.published_at DESC LIMIT 10
       ) x
     ) a ON a.list IS NOT NULL
   ), '[]'::jsonb),

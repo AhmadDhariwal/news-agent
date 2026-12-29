@@ -14,6 +14,27 @@ Multiple feeds from the same publisher share a `publisher` ID in `config/sources
 - `aaj`: Aaj News English, Aaj News Urdu
 - `dawn`: Dawn, Dawn Images
 - `bbc`: BBC World, BBC Urdu
+- `express-group`: Express Urdu, The Express Tribune
+- `ht-media`: Hindustan Times, Mint
+- `nawaiwaqt`: Nawaiwaqt, The Nation
+- `fox-news`, `dw`, `daily-pakistan`: their own feeds
+
+`is_major: true` marks large, independent publishers. A story that several of them report ranks higher. `ownership` marks a `government` or `state`-controlled source, and the email shows that label.
+
+## Reading article pages (`fetch_article`)
+
+Checked on 29 December 2026. The page is opened only for a story that is already chosen for an email, only when the feed text is short, never for agency reports, and only if robots.txt allows that address for `news-agent` and for `Google-Extended`.
+
+| Source | Pages | Why |
+| --- | --- | --- |
+| Daily Jang | on | Feed gives about 134 characters. No rule on reuse, AI or automated reading found in the [privacy page](https://jang.com.pk/privacy-policy), only "All rights reserved". robots.txt allows it |
+| TechJuice | on | Feed gives about 466 characters. No terms of use; the [privacy page](https://www.techjuice.pk/privacy-policy/) has no such rule. robots.txt allows it |
+| Express Urdu | on | Feed gives about 890 characters. No terms of use; the [privacy page](https://www.express.pk/privacy-policy) has no such rule. robots.txt allows it |
+| Aaj, White House, NASA | off | The feed already has the full text |
+| Geo, Global Voices | off | Could not be checked from the development network (certificate error). Their feed text is used |
+| European Commission | off | The page is empty without JavaScript |
+
+No rule found is not the same as written permission. To stop reading pages of a source, set `fetch_article` to `false`.
 
 ## Configured sources
 
@@ -64,22 +85,88 @@ Multiple feeds from the same publisher share a `publisher` ID in `config/sources
 | VOA, The News | Feed has no recent items |
 | France 24, Variety, Reuters, AP, CNN | Excluded in the project brief |
 
-## Suggested official Urdu sources (not enabled yet)
+## Possible new sources (all off, waiting for approval)
 
-Checked locally on 29 December 2026 with `news-agent/1.0`. None are enabled yet; check them from Render and review their publisher terms before enabling.
+Feeds and robots.txt checked on 29 December 2026 from Pakistan. All are `enabled: false` and `render_check: true`. "Items" is the number in the feed. Repeat the check on Render before enabling, see `docs/operations.md`.
 
-| Source | Official RSS feed | Local check | Notes |
-| --- | --- | --- | --- |
-| DW Urdu | https://rss.dw.com/rdf/rss-urd-all | OK (8 items, 0.6 h old, summary 196 chars) | Same publisher as DW (`dw`); `headline_only` because `dw.com/robots.txt` blocks `Google-Extended`. Very likely to work on Render because DW English already works |
-| Daily Pakistan (Urdu) | https://dailypakistan.com.pk/rss/latest | OK (262 items, 0.1 h old, summary 157 chars) | `robots.txt` explicitly allows `*` and `Google-Extended`; privacy page states no AI/reuse ban. Verify on Render and review terms before enabling |
-| Nawaiwaqt | https://www.nawaiwaqt.com.pk/rss/latest | OK (244 items, 0.0 h old, summary 152 chars) | `robots.txt` allows `*` and AI agents; terms/privacy pages showed a browser check (503). Verify on Render and read terms before enabling |
-| Daily Ausaf | https://dailyausaf.com/feed/ | OK (10 items, 0.1 h old, summary 260 chars) | `robots.txt` allows `*` and `Google-Extended`. Verify on Render and review terms before enabling |
-| WE News Urdu | https://wenews.pk/feed/ | OK (10 items, 0.2 h old, summary 374 chars) | `robots.txt` allows `*` and `Google-Extended`. Verify on Render and review terms before enabling |
+| Source | Language | Country | Feed here | Items | Terms | Suggested mode |
+| --- | --- | --- | --- | --- | --- | --- |
+| Geo World | en | Pakistan | certificate error here | ? | Same as Geo: no rule | full |
+| Jang World, Business, Sport, Entertainment | ur | Pakistan | ok | 50 each | Same as Jang | full |
+| Aaj English World, Technology, Sport | en | Pakistan | ok | 30 each | Same as Aaj | full |
+| Aaj Urdu World, Technology, Business | ur | Pakistan | ok | 30 each | Same as Aaj | full |
+| Express Urdu World, Business, Sport | ur | Pakistan | ok | 27, 33, 43 | Same as Express | full |
+| Express Urdu Science | ur | Pakistan | newest item 50 hours old | 27 | Same as Express | leave off |
+| The Nation | en | Pakistan | ok | 179 | Privacy page has no rule | full |
+| Daily Ausaf | ur | Pakistan | ok | 10 | Privacy page has no rule | full |
+| WE News Urdu | ur | Pakistan | ok | 10 | No rule found | full |
+| ProPakistani | en | Pakistan | ok | 10 | Privacy page has no rule, terms page 404 | full |
+| Daily Pakistan Urdu | ur | Pakistan | ok | 255 | The English site says reproduction without written permission is "strictly prohibited" | headline_only |
+| Nawaiwaqt | ur | Pakistan | ok | 236 | Terms page answers 503 | headline_only |
+| DW Urdu | ur | Germany | ok, once a timeout | 8 | robots.txt blocks Google-Extended | headline_only |
+| Kremlin | en | Russia | ok | 20 | CC BY 4.0. Government | full, labelled |
+| EFF | en | United States | ok | 50 | CC BY. About one item a day | full |
+| CISA | en | United States | ok | 30 | US government work | full, labelled |
+| Al Jazeera | en | Qatar | no connection here | ? | See below | headline_only, or leave off |
+| Fox News, two feeds | en | United States | ok | 25 each | See below | headline_only, or leave off |
+| CGTN | en | China | ok | 50 | Terms answer 403. State | headline_only, labelled |
+| TASS | en | Russia | ok | 100 | Needs credit and a link. State | headline_only, labelled |
+| Meduza | en | Russia, in exile | ok | 30 | Not found | headline_only |
+| Ukrinform | en | Ukraine | ok | 30 | Not found. State | headline_only, labelled |
+| Kyiv Independent, Euromaidan Press | en | Ukraine | ok | 15, 29 | Not readable | headline_only |
+| AllAfrica | en | Africa | ok | 32 | RSS for personal use | headline_only |
+| Premium Times | en | Nigeria | ok | 15 | Not read | headline_only |
+| SAnews | en | South Africa | ok | 10 | Not found. Government | headline_only, labelled |
+| Tehran Times | en | Iran | ok | 30 | Not found. State | headline_only, labelled |
+| Agência Brasil | en | Brazil | ok | 10 | Licence page 404. State | headline_only, labelled |
+| Hindustan Times, Scroll.in | en | India | ok | 100 each | Not read | headline_only |
+| The Hindu, Indian Express, Times of India, Mint, India Today, The Wire | en | India | no connection here | ? | Not read | headline_only |
 
-*(Tested and rejected or unavailable locally: UrduPoint returned 410; Samaa Urdu, TRT Urdu, Al Arabiya Urdu and Bol Urdu returned 403; Anadolu Urdu returned 400; 24 News HD `/rss/latest` is English; Geo Urdu shares publisher `geo-jang` and had a TLS chain error locally.)*
+Checked and not usable: Global Times, Xinhua, VOA, NIST, WHO (no recent items); China Daily, Profit, Pakistan Today, openDemocracy, ESA (404); IMF, US State Department, EEAS, State Bank of Pakistan, States Newsroom (403); UN News, RFE/RL (robots.txt); Hong Kong Free Press, The Moscow Times, The Conversation Africa (AI blocked in robots.txt, and enough other headlines); Press TV (expired certificate). UrduPoint, Samaa, TRT Urdu, Al Arabiya Urdu, Bol and Anadolu Urdu failed earlier.
+
+## Terms of three large publishers
+
+### Al Jazeera
+
+[Terms](https://terms.aljazeera.net), read on 29 December 2026. Personal, non-commercial use only.
+
+| Use | Allowed? |
+| --- | --- |
+| Headline with a link | Not mentioned for feeds. Reading by a bot is forbidden, so even this is unclear |
+| Summary, full text | No copying, storing, distributing or changing |
+| Email | No distribution |
+| Storage | No |
+| AI | No. Text and data mining and any automated collection are forbidden |
+
+### Fox News
+
+[Terms](https://www.foxnews.com/terms-of-use), read on 29 December 2026. Personal, non-commercial use only. Its feeds are open.
+
+| Use | Allowed? |
+| --- | --- |
+| Headline with a link | The feeds exist for this, but the terms forbid automated copying and deep links, so it is unclear |
+| Summary, full text | No. "May not be published, broadcast, rewritten, or redistributed" |
+| Email | No distribution |
+| Storage | No |
+| AI | No. AI use is forbidden and robots.txt blocks Google-Extended |
+
+### Guardian Open Platform
+
+[Terms](https://www.theguardian.com/open-platform/terms-and-conditions) of 25 January 2024, read on 29 December 2026. **Only for the private website in Part B. Nothing is built or connected yet.**
+
+| Use | Rule |
+| --- | --- |
+| Key | Free developer key, non-commercial, 1 request a second and 500 a day. Each website needs its own registered key |
+| Headline | Only as a link to the full article text, never to something else |
+| Full text | Allowed on the registered website, unchanged: no editing, translating or shortening. Keep the headline, author, copyright notice, links and embedded adverts, a link to the original and the logo "Powered by the Guardian" |
+| Email | Not covered. The licence is for the registered website only |
+| Storage | At most 24 hours. Then load it again or delete it. Delete everything when the licence ends |
+| AI | Forbidden, also text and data mining. Guardian text must never reach Gemini |
+
+Plan for Part B: Express loads an article when it is opened, keeps it for less than 24 hours outside our news tables, and shows it unchanged with the required credit. It is left out of the PDF download and of all emails. Ask the Guardian first whether a private website for one reader can be registered.
 
 ## Coverage limits
 
 - Dawn, Dawn Images and Independent Urdu return 403 from Render's network and are off (kept in `render_check` to re-test later without bypassing the block). Pakistan still has 4 working Urdu sources (`express-urdu`, `jang`, `aaj-urdu`, `bbc-urdu`).
-- India currently has one enabled source, NDTV, because the development network blocks most Indian publishers. Eight Indian candidates plus Al Jazeera (and the three 403 sources) are ready for the one-time Render feed check (`npm run check-feeds:render` / `--check-feeds`) and stay off until verified.
+- India currently has one enabled source, NDTV, because the development network blocks most Indian publishers. Eight Indian candidates and the other sources in the table above are ready for the one-time Render feed check (`npm run check-feeds:render` / `--check-feeds`) and stay off until verified.
 - AI explanations come from 13 enabled feeds (9 distinct publishers): Geo/Jang (5 feeds, 1 publisher), Express Urdu, Aaj (2 feeds, 1 publisher), TechJuice, Global Voices, NASA, the European Commission and the White House. The Middle East and India appear mainly as headlines.

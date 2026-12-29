@@ -1,6 +1,6 @@
 # news-agent
 
-A personal news service. n8n collects English and Urdu news from official feeds, joins reports about the same event, explains each story in simple English and Urdu with Gemini, and sends five email editions a day. A small Express backend shows the saved news on your own computer.
+A personal news service. n8n collects English and Urdu news from official feeds, joins reports about the same event, writes each story in simple English and Urdu with Gemini in a short and a longer version, and sends five email editions a day. A small Express backend shows the saved news on your own computer.
 
 ## First start (Windows, PowerShell)
 
@@ -30,7 +30,7 @@ The first time, the n8n editor asks you to create an owner account. It stays on 
 | `npm run build` | Builds `workflows/dist/` after a change in `workflows/templates/`, `src/`, `prompts/` or `templates/` |
 | `npm run export-check` | Shows differences between the editor and the repository |
 | `npm run check-feeds` | Tests every news feed |
-| `npm run check-feeds:render` | One-time check for disabled Middle East and Indian candidate feeds (for Render) |
+| `npm run check-feeds:render` | Table of all possible new sources: feed, robots.txt and one article page (made for Render) |
 | `npm test` | Unit and integration tests. No Docker, no network |
 | `npm run test:pipeline` | The real container with local feeds, AI and mail server. Build the image first with `npm run cloud-test` or `docker build -t news-agent:local .` |
 

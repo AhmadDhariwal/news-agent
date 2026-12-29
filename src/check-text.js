@@ -18,6 +18,8 @@ const URDU_NUMBERS = ('گیارہ بارہ تیرہ چودہ پندرہ سولہ
 // "بہتر" (72) also means "better", "چون" (54) and "اسی" (80) also have other meanings. They would refuse good stories.
 URDU_NUMBERS.forEach((word, index) => { if (!['بہتر', 'چون', 'اسی'].includes(word)) SMALL_NUMBERS[word] = index + 11; });
 delete SMALL_NUMBERS['اسی'];
+const RUPEES = new Set(['روپے', 'روپیہ', 'rupees', 'rs']);
+const PAISA = new Set(['پیسے', 'پیسہ', 'paisa', 'paise', 'paisas']);
 const POINTS = new Set(['point', 'اعشاریہ']);
 
 const UNITS = /** @type {Record<string, number>} */ ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ایک: 1, دو: 2, تین: 3, چار: 4, پانچ: 5, چھ: 6, سات: 7, آٹھ: 8, نو: 9 });
@@ -27,8 +29,11 @@ export function numbersIn(text) {
   const words = toAsciiDigits(text).toLowerCase().replace(/(?<=\d)[,٬](?=\d)/g, '').replace(/٫/g, '.').replace(/(\d)([a-z])/g, '$1 $2').match(/\d+(?:\.\d+)?|\p{L}+/gu) ?? [];
   /** @type {number[]} */
   const found = [];
+  /** @type {Array<{ value: number, start: number, end: number }>} */
+  const parts = [];
   for (let i = 0; i < words.length; i += 1) {
     const word = words[i];
+    const start = i;
     let value = /^\d/.test(word) ? Number(word) : SMALL_NUMBERS[word] ?? UNITS[word];
     if (value === undefined) continue;
     if (SMALL_NUMBERS[word] >= 20 && UNITS[words[i + 1]]) {
@@ -42,11 +47,20 @@ export function numbersIn(text) {
       i += 2;
     }
     found.push(value);
-    for (let next = i + 1; SCALES[words[next]]; next += 1) {
-      value *= SCALES[words[next]];
+    let end = i + 1;
+    for (; SCALES[words[end]]; end += 1) {
+      value *= SCALES[words[end]];
       found.push(value);
     }
+    parts.push({ value, start, end });
   }
+  // "18 ارب 85 کروڑ" is 18.85 billion, and "36 روپے 82 پیسے" is 36.82.
+  parts.forEach(({ value, end }, index) => {
+    const next = parts[index + 1];
+    if (!next) return;
+    if (next.start === end && value >= 1000 && next.value < value) found.push(value + next.value);
+    if (next.start === end + 1 && RUPEES.has(words[end]) && PAISA.has(words[next.end])) found.push(value + next.value / 100);
+  });
   return found;
 }
 

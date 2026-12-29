@@ -5,13 +5,15 @@ import { orderArticles } from '../../../src/editor.js';
 // The text lives only in this run. This workflow does not save its executions.
 const { settings } = $('Load the stories that need text').first().json.work;
 const { stories } = $input.first().json;
+// The longest reports are read completely. Of the others only the summary is used, because it often names the main event.
 const MAX_ARTICLES = 3;
+const MAX_SUMMARIES = 5;
 const MAX_PAGES = 2;
 for (const story of stories) {
   const [own, other] = [story.articles.filter((article) => article.ai_mode === 'full'), story.articles.filter((article) => article.ai_mode !== 'full')];
-  story.articles = [...orderArticles(own).slice(0, MAX_ARTICLES), ...other];
+  story.articles = [...orderArticles(own).slice(0, MAX_ARTICLES + MAX_SUMMARIES), ...other];
 }
-const jobs = stories.flatMap((story) => story.articles.filter((article) => article.ai_mode === 'full').map((article, index) => ({
+const jobs = stories.flatMap((story) => story.articles.filter((article) => article.ai_mode === 'full').slice(0, MAX_ARTICLES).map((article, index) => ({
   article_id: article.id, url: article.url, site: article.site, feed_url: article.feed_url, ai_mode: article.ai_mode,
   fetch_article: article.fetch_article, is_selected: story.is_selected && index < MAX_PAGES, snippet: article.snippet, agency: article.agency,
 })));

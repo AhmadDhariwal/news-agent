@@ -39,23 +39,21 @@ Start with `npm start` and open http://127.0.0.1:5678. A workflow is a chain of 
 
 ## 02 AI Editor
 
-Three stages, one per coloured note.
+Five stages, one per coloured note.
 
-1. **Load new articles**: compares titles inside PostgreSQL with `pg_trgm`, which counts equal groups of three letters.
-2. **Group and rank**: auto-merges only when titles are almost identical (including word order) and their numbers and direction words agree in English and Urdu. Other similar AI-allowed articles stay separate and receive hints (`similar_articles`, `probably_same_as_story`) for Gemini. Restricted (`headline_only`) articles are never hidden as repeats. Multiple feeds from one publisher count as one source, and breaking news ranks above lists, yearly round-ups and trivia.
-3. **Anything to sort?**, **Split into batches**, **For each batch of articles**: a Loop node. *loop* gives the next batch, *done* continues when all are finished.
-4. **Load recent stories**, **Prepare the sorting question**, **Ask Gemini to sort**: the question contains articles (with any similarity hints) and recent stories, each with a number.
-5. **Use the answer or a simple rule**: without an answer, each group becomes its own story (only auto-merged links count as repeats, and list/trivia titles are scored weak).
-6. **Save the stories**, then back to the loop.
-7. **Load the stories that need text**, **Choose the stories**: fresh stories within the edition's age limit (18 h for 10:00, 8 h for other editions, 24 h only for importance 8+) with importance at least `min_importance`, ordered by importance combined with age and editorial priority, at most 12, never padded with old or weak news.
-8. **For each batch of stories**, **Prepare the writing question**, **Ask Gemini to write**: English and Urdu together (`why_it_matters` is optional and omitted when it only repeats the story).
-9. **Use the text or the original**, **Save the texts**: without an answer, the original headline and summary are saved and marked as not explained by AI.
-10. **Summarize**.
+1. **Load new articles**, **Group and rank**: titles are compared inside PostgreSQL. Only almost identical ones are joined in code. All others go to Gemini with a hint. The result is a queue of batches.
+2. **Take the next batch**, **Anything to sort?**, **Load recent stories**, **Prepare the sorting question**, **Ask Gemini to sort**, **Use the answer or a simple rule**, **Save the stories**, and back to the start. What Gemini forgot goes back into the queue once. After that a simple rule decides.
+3. **Load the stories to join**, **Prepare the joining question**, **Ask Gemini to join**, **Plan the joins**, **Save the joins**: one question about all stories, because separate batches cannot see that two stories are one event.
+4. **Load the stories that need text**, **Choose the stories**: every good story is written, first those for this email.
+5. **Read the articles**: more text from the feed, or from the article page where that is allowed. It exists only during this run. For that reason this workflow does not save its executions, and you cannot open an old one.
+6. **Prepare the writing questions**, **Ask Gemini to write**, **Use the good texts**, **Save the good texts**: several questions at the same time. Every story is checked alone, and a refused one is saved with its reason in `story_refusals`.
+7. **Any refused stories?**, **Prepare the second try**, **Ask Gemini once more**, **Use the text or the original**, **Save the last texts**: smaller batches, with the reason. A story for this email that still has no text gets the original text of one article. All others wait.
+8. **Count the requests**, **Summarize**.
 
 ## 03 Publisher
 
 1. **Claim the edition** and **Is it ours?**: the database changes the edition to `sending` for one run only.
-2. **Load the content** and **Build the email**: chooses fresh, important stories (combining importance with age, never filling places with old or weak news), adds fresh headlines (with unchanged publisher RSS summaries up to 300 chars only where terms allow) and at 21:00 a poem (Ghalib or Iqbal), and makes HTML and plain text.
+2. **Load the content** and **Build the email**: plans the sections (`src/edition-plan.js`), adds "Read also" links to restricted reports about the same event (`src/match.js`, no AI), then more headlines, and at 21:00 a poem.
 3. **Send the email**: Gmail. *On Error: Continue*, so we can look at the result.
 4. **Was it accepted?**: Gmail gives a message number when it accepts an email.
 5. **Mark as sent** saves what was in the email. **Mark as failed** never leads to a second try, because the email may have arrived.
@@ -69,14 +67,14 @@ Three stages, one per coloured note.
 
 ## 05 Ask Gemini
 
-Used twice by the AI Editor, so the rules for Gemini are in one place.
+Used by the AI Editor for every question, so the rules for Gemini are in one place. It gets a list of questions and gives one answer for each.
 
-1. **Reserve a request**: counts the request first. No number back means: do not ask.
-2. **Wait a moment**: 7 seconds, or 30 before a second try.
-3. **Call Gemini**: an HTTP Request node. The key is in the credential, not in the workflow.
-4. **Check the answer**: valid JSON, known numbers, right language, no links.
-5. **Save the result**, **Finished?**: a wrong answer goes back to step 1 once. `$runIndex` counts how often a node has run.
-6. **Return the answer**.
+1. **Reserve a request**: counts each request first and chooses the model. No number back means: do not ask, because the limit or the time is used up.
+2. **Keep the allowed questions**, **May we ask?**, **Wait a moment**.
+3. **Call Gemini**: an HTTP Request node. It starts one question every 5 seconds. The key is in the credential, not in the workflow.
+4. **Check the answers**: valid JSON, known numbers, right language, no copied text.
+5. **Save the results**, **Questions for the backup model**, **Try the backup model?**: a question without any answer goes to the other model once. `$runIndex` counts how often a node has run.
+6. **Return the answers**.
 
 ## Change something
 

@@ -46,6 +46,13 @@ test('a wrong number in Urdu words is found', () => {
   assert.equal(check('صورتحال بہتر ہے اور اسی شہر میں ایسا ہوا۔'), undefined, 'words with two meanings');
 });
 
+test('numbers in two parts are understood', () => {
+  const source = { source_text: 'بجلی 36 روپے 82 پیسے فی یونٹ ہے۔ برآمدات 18 ارب 85 کروڑ ڈالر رہیں۔' };
+  const check = (what_happened) => reason({ english: { ...english, what_happened } }, source);
+  assert.equal(check('Power costs 36.82 rupees. Exports were 18.85 billion dollars.'), undefined);
+  assert.match(check('Power costs 38.82 rupees.'), /number that is not in the source/);
+});
+
 test('joining keeps only known stories, each one once', () => {
   const answer = (groups) => validateJoining(JSON.stringify({ groups }), [1, 2, 3]);
   assert.deepEqual(answer([{ relation: 'same', story_ids: [1, 2, 9] }, { relation: 'same', story_ids: [2, 3] }]), [{ relation: 'same', story_ids: [1, 2] }]);

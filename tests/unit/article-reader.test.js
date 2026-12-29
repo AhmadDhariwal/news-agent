@@ -163,3 +163,16 @@ test('one retry after an error, no request after the deadline, and one request a
   assert.equal(most, 1);
   assert.deepEqual(pauses, [700, 700]);
 });
+
+test('texts of other stories and of the author below an article are not part of it', () => {
+  const article = '<h1>Title</h1>' + ['First', 'Second', 'Third'].map((word) => `<p>${word} paragraph of the real article with enough words to count here.</p>`).join('<img src="photo.jpg">') + '<h2>A subtitle</h2><p>Last paragraph of the real article with enough words to count.</p>';
+  const others = {
+    techjuice: '<div class="author-card__bio"><p>OTHER experienced content writer who likes readers a lot.</p></div><div class="related-post__text"><p>OTHER colleges must upload photos of all classrooms today.</p></div>',
+    jang: '<div><img src="a.jpg" class="x"></div><h2>Another story</h2><p>OTHER adviser said that there is no second option for them.</p>'.repeat(8),
+    express: '<a href="/story/2"><img src="b.webp"></a><p>OTHER black ice warning was issued for the hill station.</p>'.repeat(8),
+  };
+  for (const [name, html] of Object.entries(others)) {
+    const { text } = extractArticle(`<html><body>${article}${html}</body></html>`);
+    assert.ok(text.includes('First') && text.includes('Last') && !text.includes('OTHER'), name);
+  }
+});

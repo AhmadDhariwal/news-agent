@@ -30,14 +30,14 @@ The names of buttons in Render can change. They were not checked in the dashboar
 
 Do not press **Trigger Run** while a run is active: Render stops the active one.
 
-### 5. One-time Render feed check (Al Jazeera, Indian sources and 403 re-checks)
+### 5. One-time Render feed check (all possible new sources)
 
-The candidate feeds marked `"render_check": true` in `config/sources.json` (Al Jazeera, The Hindu, The Indian Express, Hindustan Times, The Times of India, Mint, Scroll.in, India Today, The Wire, plus Dawn, Dawn Images and Independent Urdu which returned 403 on Render) are kept `enabled: false` until verified from Render's network.
+The feeds marked `"render_check": true` in `config/sources.json` (listed in `docs/sources.md`) are kept `enabled: false` until verified from Render's network.
 
 To run the one-time check on Render without adding a second cron job or touching Neon, Gemini or Gmail:
 
 1. Open the `news-agent` cron job in Render, go to **Settings > Docker Command** and set `--check-feeds` (or add an environment variable `CHECK_FEEDS_ONLY=1`).
-2. Press **Trigger Run** and read the log. Each line reports `OK`/`FAIL`, `robots.txt` (`news-agent` and `Google-Extended`), item count, newest item age, and RSS summary length.
+2. Press **Trigger Run** and read the log. It is a table: name, language, country, category, feed result, items, article page, terms and suggested mode. The page is opened only for sources with `fetch_article: true`, and only its length is shown.
 3. Clear the Docker Command (or remove `CHECK_FEEDS_ONLY`) so scheduled editions resume normally.
 4. For any passing feed you want to turn on, check its publisher terms (for AI and summary display), update `docs/sources.md` and `config/sources.json`, run `npm test`, commit, push, and press **Manual Deploy**.
 
@@ -55,6 +55,7 @@ You can also run the same script locally with `npm run check-feeds:render` (expe
 | Alert "The source ... failed" | Run `npm run check-feeds`. If the publisher blocks us, set `enabled` to `false` in `config/sources.json`. Never work around a block |
 | Alert "edition ... failed" | Check the inbox. The edition is not sent again. Its stories can appear in the next edition |
 | "Original text, not explained by AI" | Gemini was not available. Nothing to do |
+| `waiting_for_next_edition` in the log | These stories had no accepted text yet. The reasons are in the table `story_refusals` |
 | Alert "daily limit" | Look at `ai_usage`. The limit is `ai_daily_cap` in `config/settings.json` |
 | Alert "database uses" | Lower `article_retention_days` |
 
@@ -63,4 +64,4 @@ After a change in `config/`, `src/` or a workflow: `npm run build`, `npm test`, 
 ## Data
 
 - The database holds the two email addresses in the setting `mail`, because n8n needs them. The backend never shows settings or error texts.
-- Gemini's free plan may use the submitted titles and summaries to improve Google products.
+- Gemini's free plan may use the submitted titles and texts to improve Google products.
