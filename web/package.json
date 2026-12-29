@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "demo": "node dev/demo.js",
+    "local": "node dev/launch.js local",
+    "live": "node dev/launch.js live",
     "build": "ng build && node dev/budget.js",
     "dev": "ng serve --proxy-config dev/proxy.json",
     "test": "ng test --watch=false",

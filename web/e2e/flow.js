@@ -61,6 +61,12 @@ try {
     assert.equal((await page.locator('.back').textContent()).trim(), '← World');
     await page.locator('.back').click();
     await page.waitForURL(/\/world\?.*country=Sundara/);
+    // Older story without region/country/reading appears under "Other" on World and renders with no empty boxes.
+    await page.goto(origin + '/world?region=other&lang=both');
+    await page.waitForSelector('h2:has-text("Other")');
+    await page.locator('.results .headline').first().click();
+    await page.waitForSelector('article h1');
+    assert.equal(await page.locator('article figure').count(), 0);
     // Missing story shows "This story was not found" without "Try again".
     await page.goto(origin + '/story/99999?lang=both');
     await page.getByText('This story was not found.').waitFor();

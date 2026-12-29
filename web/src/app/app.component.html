@@ -105,6 +105,11 @@
       <button (click)="state.help.set(false)">Close</button>
     </aside>
   }
+  @if (watch.newer()) {
+    <div class="new-edition" role="status">
+      <button type="button" (click)="watch.openNewer()">{{ watch.buttonLabel() }}</button>
+    </div>
+  }
   @if (!state.memory()) {
     <aside role="status">Browser storage unavailable. Changes last until reload.</aside>
   }

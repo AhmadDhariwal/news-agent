@@ -91,3 +91,22 @@
     display: none !important;
   }
 }
+.new-edition {
+  max-width: 1560px;
+  margin: 0.5rem auto 0;
+  display: flex;
+  justify-content: center;
+}
+.new-edition button {
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  border-radius: 4px;
+  font-weight: 600;
+  padding: 0.45rem 1rem;
+}
+@media print {
+  .new-edition {
+    display: none !important;
+  }
+}

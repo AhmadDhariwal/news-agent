@@ -12,6 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Home } from '../../core/types';
 import { Reader, editionStamp } from '../../core/reader';
 import { ReadingState } from '../../core/reading-state';
+import { EditionWatch } from '../../core/edition-watch';
 import { StorySpreadComponent } from '../../shared/story-spread/story-spread.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
 
@@ -32,9 +33,21 @@ export class TodayComponent {
       : '/api/home?edition=' + encodeURIComponent(id);
   });
   state = inject(ReadingState);
+  private watch = inject(EditionWatch);
+  private lastTick = this.watch.refreshTick();
   expandedSections = signal<Record<string, boolean>>({});
   private restoreScroll = effect(() => {
-    if (this.home.hasValue()) this.state.restore(location.pathname + location.search);
+    if (this.home.hasValue()) {
+      this.state.restore(location.pathname + location.search);
+      this.watch.record(this.home.value().editions[0]?.id);
+    }
+  });
+  private reloadOnDemand = effect(() => {
+    const tick = this.watch.refreshTick();
+    if (tick !== this.lastTick) {
+      this.lastTick = tick;
+      this.home.reload();
+    }
   });
   private resetExpanded = effect(() => {
     this.params()?.get('edition');

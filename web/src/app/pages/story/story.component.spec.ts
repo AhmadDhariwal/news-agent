@@ -94,3 +94,35 @@ it('shows originating page in Back link and sets story browser title', async () 
   expect(TestBed.inject(Title).getTitle()).toBe('Night train opens — The Daily Brief');
   http.verify();
 });
+
+it('renders older stories without reading, country or region with no empty boxes', async () => {
+  setup('82');
+  const fixture = TestBed.createComponent(StoryComponent);
+  fixture.detectChanges();
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne('/api/stories/82').flush({
+    story_id: 82,
+    category: 'world',
+    country: null,
+    world_region: null,
+    published_at: '2026-12-26T10:00:00Z',
+    image_url: null,
+    content_en: { headline: 'Early dispatch', what_happened: 'Short summary.' },
+    content_ur: { headline: 'پرانی خبر', what_happened: 'مختصر خلاصہ۔' },
+    is_ai: true,
+    is_update: false,
+    what_changed: null,
+    sources: [{ name: 'Bay News', title: 'Early dispatch', url: 'https://example.org/legacy' }],
+    related: [],
+    earlier: [],
+    read_also: [],
+  });
+  await fixture.whenStable();
+  fixture.detectChanges();
+  const el: HTMLElement = fixture.nativeElement;
+  expect(el.querySelector('.kicker')?.textContent?.trim()).toBe('world');
+  expect(el.querySelector('figure')).toBeNull();
+  expect(el.querySelector('.extra')).toBeNull();
+  expect(el.querySelectorAll('.row:not(.titles):not(.intro)').length).toBe(0);
+  http.verify();
+});

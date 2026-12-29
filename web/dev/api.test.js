@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import net from 'node:net';
 import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { demo } from './app.js';
+import { assertPortFree } from './launch.js';
 
 test('demo edition and story responses', async (t) => {
   const { app, db } = await demo();
@@ -34,4 +37,19 @@ test('demo edition and story responses', async (t) => {
   for (const path of ['home?edition=-1', 'stories/x']) assert.equal((await get(path)).status, 400);
   for (const path of ['home?edition=900', 'stories/900'])
     assert.equal((await get(path)).status, 404);
+});
+
+test('launcher port check reports busy ports clearly and package.json exposes local and live', async (t) => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(pkg.scripts.local, 'node dev/launch.js local');
+  assert.equal(pkg.scripts.live, 'node dev/launch.js live');
+
+  const blocker = net.createServer();
+  blocker.listen(0, '127.0.0.1');
+  await once(blocker, 'listening');
+  t.after(() => blocker.close());
+  const { port } = blocker.address();
+  await assert.rejects(() => assertPortFree(port), {
+    message: new RegExp(`Port ${port} is already in use`),
+  });
 });

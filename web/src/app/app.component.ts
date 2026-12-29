@@ -9,6 +9,7 @@ import {
 import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
 import { Reader } from './core/reader';
 import { ReadingState } from './core/reading-state';
+import { EditionWatch } from './core/edition-watch';
 
 @Component({
   selector: 'daily-brief',
@@ -31,6 +32,7 @@ export class AppComponent {
   }
   reader = inject(Reader);
   state = inject(ReadingState);
+  watch = inject(EditionWatch);
   router = inject(Router);
   primary = ['Today', 'Pakistan', 'World', 'Headlines'];
   others = ['Business', 'Technology', 'Sport', 'Entertainment', 'Search', 'Archive', 'Saved'];
