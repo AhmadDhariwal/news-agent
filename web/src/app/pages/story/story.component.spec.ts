@@ -13,7 +13,13 @@ it('offers retry when a story is missing', async () => {
       provideRouter([]),
       provideHttpClient(),
       provideHttpClientTesting(),
-      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '42' })) } },
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          queryParamMap: of(convertToParamMap({})),
+          paramMap: of(convertToParamMap({ id: '42' })),
+        },
+      },
     ],
   });
   const fixture = TestBed.createComponent(StoryComponent);
