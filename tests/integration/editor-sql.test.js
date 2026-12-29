@@ -91,7 +91,10 @@ test('Gemini is not asked after the deadline, over the limit, or when one model 
   assert.ok(first.usage_id);
   assert.equal((await reserve('main', -1)).usage_id, null, 'after the deadline');
   assert.equal((await reserve('main', 5, 1)).usage_id, null, 'daily limit');
-  for (let i = 0; i < 4; i += 1) await run('record-answer', [(await reserve('main')).usage_id, false, 'No answer: HTTP 503']);
+  for (let i = 0; i < 2; i += 1) await run('record-answer', [(await reserve('main')).usage_id, false, 'No answer: HTTP 503']);
+  assert.equal((await reserve('main', 5, 50, 'backup')).model, 'backup', 'after two failures the backup model is asked first');
+  assert.ok((await reserve('main')).usage_id, 'without a backup the model gets two more chances');
+  for (let i = 0; i < 2; i += 1) await run('record-answer', [(await reserve('main')).usage_id, false, 'No answer: HTTP 503']);
   assert.equal((await reserve('main')).usage_id, null);
   const other = await reserve('main', 5, 50, 'backup');
   assert.ok(other.usage_id && other.model === 'backup', 'the backup model is asked at once');

@@ -1,13 +1,16 @@
 -- $1 number of the question, $2 purpose, $3 model, $4 daily limit, $5 no request after this time, $6 backup model or NULL.
--- A model whose last four requests got no answer is left alone for ten minutes, and the backup model is asked instead.
+-- A model that gave no answer twice in ten minutes is only the second choice. After four times in a row it is left alone.
 -- usage_id NULL means: do not call Gemini. The limit or the time is used up, or no model answers.
-WITH models AS (
-  SELECT m.model, m.position FROM unnest(ARRAY[$3::text, $6::text]) WITH ORDINALITY AS m(model, position)
-  WHERE m.model IS NOT NULL AND NOT (
-    SELECT count(*) = 4 FROM (
-      SELECT error FROM ai_usage WHERE model = m.model AND requested_at > now() - interval '10 minutes' AND status <> 'reserved' ORDER BY id DESC LIMIT 4
-    ) last_four WHERE error LIKE 'No answer%'
-  ) ORDER BY m.position LIMIT 1
+WITH recent AS (
+  SELECT model, error LIKE 'No answer%' AS is_silent, row_number() OVER (PARTITION BY model ORDER BY id DESC) AS nr
+  FROM ai_usage WHERE requested_at > now() - interval '10 minutes' AND status <> 'reserved'
+), choice AS (
+  SELECT m.model FROM unnest(ARRAY[$3::text, $6::text]) WITH ORDINALITY AS m(model, position)
+  LEFT JOIN recent r ON r.model = m.model
+  WHERE m.model IS NOT NULL
+  GROUP BY m.model, m.position
+  HAVING count(*) FILTER (WHERE r.is_silent AND r.nr <= 4) < 4
+  ORDER BY (count(*) FILTER (WHERE r.is_silent) >= 2), m.position LIMIT 1
 )
-SELECT $1::int AS index, (SELECT model FROM models) AS model,
-       CASE WHEN now() <= $5::timestamptz AND EXISTS (SELECT 1 FROM models) THEN reserve_ai_request($2, (SELECT model FROM models), $4::int) END::int AS usage_id
+SELECT $1::int AS index, (SELECT model FROM choice) AS model,
+       CASE WHEN now() <= $5::timestamptz AND EXISTS (SELECT 1 FROM choice) THEN reserve_ai_request($2, (SELECT model FROM choice), $4::int) END::int AS usage_id

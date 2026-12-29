@@ -138,7 +138,8 @@ export function validateTriage(text, { articleIds, storyIds, categories }) {
     return [{
       article_ids: ids,
       existing_story_id: story.status === 'new' ? null : story.existing_story_id,
-      category: story.category === 'pakistan' && isAbroad && categories.includes('world') ? 'world' : story.category,
+      category: story.category === 'pakistan' && isAbroad && categories.includes('world') ? 'world'
+        : story.category === 'world' && country === 'Pakistan' && categories.includes('pakistan') ? 'pakistan' : story.category,
       importance: story.importance,
       status: story.status,
       country: country || null,

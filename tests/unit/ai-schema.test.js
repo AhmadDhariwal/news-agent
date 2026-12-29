@@ -32,9 +32,10 @@ test('one wrong entry does not spoil a sorting answer: its articles are asked ag
 
 test('news from abroad is never in the Pakistan section', () => {
   const own = { articleIds: [1, 2, 3], storyIds: [], categories: ['pakistan', 'world'] };
-  const category = (country, world_region) => validateTriage(JSON.stringify({ stories: [story({ category: 'pakistan', country, world_region })] }), own).stories[0].category;
+  const category = (country, world_region, from = 'pakistan') => validateTriage(JSON.stringify({ stories: [story({ category: from, country, world_region })] }), own).stories[0].category;
   assert.deepEqual([category('Cuba', 'americas'), category('Finland', 'europe'), category('International', 'middle-east')], ['world', 'world', 'world']);
   assert.deepEqual([category('Pakistan', 'south-asia'), category('International', 'south-asia'), category('', 'other')], ['pakistan', 'pakistan', 'pakistan']);
+  assert.equal(category('Pakistan', 'south-asia', 'world'), 'pakistan');
 });
 
 test('a wrong number in Urdu words is found', () => {

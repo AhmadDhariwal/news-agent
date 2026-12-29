@@ -5,6 +5,7 @@ const { ok, result } = $input.first().json;
 const missing = new Set(ok ? result.missing : batch.candidates.map((candidate) => candidate.id));
 const left = batch.candidates.filter((candidate) => missing.has(candidate.id));
 const stories = ok ? sortedStories(batch.candidates, result.stories) : [];
+const articlesIn = (candidates) => candidates.reduce((sum, candidate) => sum + candidate.full_article_ids.length, 0);
 let byRule = 0;
 if (left.length > 0 && !batch.is_second_try) {
   // Only what is missing is asked again, in smaller batches.
@@ -12,6 +13,6 @@ if (left.length > 0 && !batch.is_second_try) {
   for (let i = 0; i < left.length; i += size) queue.push({ candidates: left.slice(i, i + size), is_second_try: true });
 } else if (left.length > 0) {
   stories.push(...sortedStories(left, null));
-  byRule = left.length;
+  byRule = articlesIn(left);
 }
-return [{ json: { stories, queue, sorted_by_ai: batch.candidates.length - left.length, sorted_by_rule: byRule } }];
+return [{ json: { stories, queue, sorted_by_ai: articlesIn(batch.candidates) - articlesIn(left), sorted_by_rule: byRule } }];
