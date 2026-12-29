@@ -17,7 +17,7 @@ const LOW_PRIORITY_PATTERNS = [
   /^\s*\d+\s+(?:things|ways|reasons|facts|tips|tricks|moments|movies|shows|songs|books|photos|pictures|places|gifts|gadgets|highlights|lessons|questions|best|worst|top)\b/i,
   /\b\d+\s+(?:best|worst|top|must-watch|must-read|things to know)\b/i,
   /\b(?:listicle|things to know|year in review|year-in-review|year in pictures|year in photos|year-ender|yearender|year ender|(?:annual|yearly|weekly|monthly)\s+round-?up|year[- ]end\s+(?:review|round-?up|recap|list|highlights|special)|looking back at 20\d\d|best of 20\d\d|worst of 20\d\d|biggest stories of 20\d\d|top stories of 20\d\d|rewind 20\d\d|recap of 20\d\d|highlights of 20\d\d|moments of 20\d\d|most searched|most watched|most read)\b/i,
-  /\b(?:horoscope|zodiac|astrology|wordle|connections hints?|crossword|sudoku|trivia|quiz|optical illusion|brain ?teaser|riddle|gift guide|deals? of the day|discount code|fun facts?)\b/i,
+  /\b(?:horoscope|zodiac|astrology|wordle|connections hints?|crossword|sudoku|trivia|quiz|optical illusion|brain ?teaser|riddle|gift guide|deals? of the day|discount code|fun facts?|in memoriam|(?:astronomy )?(?:picture|photo|image) of the (?:day|week|month))\b/i,
   /(?:ٹاپ|بہترین|بدترین)\s*[\d۰-۹]+/,
   /[\d۰-۹]+\s*(?:بہترین|بدترین|دلچسپ|حیران کن|چیزیں|باتیں|طریقے|وجوہات|لمحات|فلمیں|گانے)/,
   /(?:سال\s*(?:20\d\d|[۲۰][۰-۹]{3})?\s*کی\s*(?:اہم|بڑی|یادگار)\s*(?:جھلکیاں|خبریں|تصاویر)|سالانہ\s*(?:جائزہ|جھلکیاں)|فلیش بیک|الوداع\s*(?:20\d\d|[۲۰][۰-۹]{3}))/,

@@ -279,6 +279,7 @@ export function buildEdition({ stories, headlines, nowMs, slot = null, settings 
 export function chooseHeadlines({ articles, pairs, shownBeforeMs, nowMs, slot = null, settings, usedIds = [], knownTitles = [] }) {
   const { auto } = splitPairs(articles, pairs, settings?.auto_merge_similarity ?? 0.78);
   const groups = groupByPairs(articles, auto)
+    .filter((group) => !group.every((article) => isLowPriorityTitle(article.title)))
     .filter((group) => group.every((article) => article.fetched_ms > shownBeforeMs && !article.story_id && !usedIds.includes(article.id)))
     .filter((group) => {
       const newest = Math.max(...group.map((article) => article.published_ms));

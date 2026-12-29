@@ -30,6 +30,7 @@ Sort the articles into stories.
 - country: the English name of the country where the event happens, such as "Pakistan" or "Cuba". Use "International" when there is no single country.
 - world_region: the region of that country. Pakistan, India, Afghanistan, Bangladesh, Nepal and Sri Lanka are "south-asia". Iran, Turkey, Israel, Egypt and the Arab countries are "middle-east". Cuba, Canada and Latin America are "americas". Use "other" for everything that does not fit.
 - topic: "economy", "security" (attacks, crime, army, police), "courts" (judges and trials), "provincial" (one province, city or local matter), "national" (federal politics and matters of the whole country), or "other".
+- A story from another country is never "pakistan" only because a Pakistani publisher reports it.
 - importance from 1 to 10. 9 or 10: major breaking news affecting millions of people or many countries. 6 to 8: important breaking or developing national, regional or international news. 4 or 5: solid news worth knowing. 1 to 3: lists, "top 10" articles, yearly round-ups, trivia, quizzes, puzzles, gossip, horoscopes, promotions, courses and offers, minor items, opinion pieces, photo collections, and routine news about phones and gadgets such as specifications, leaks, prices and certification listings.
 
 ## Joining
@@ -52,7 +53,7 @@ Write each story in simple English and in simple Urdu, for a reader who is not a
 - why_it_matters: one short sentence, at most 160 characters. Say who is affected and how, or what can change because of this news, using facts from the text. Look for it in every story, for example prices, safety, travel, jobs, rights, relations between countries or an election. Do not repeat the headline or what_happened, and do not write empty sentences such as "This increases tensions". Return null only when the text gives no such fact.
 - background: one sentence, at most 200 characters, that explains something the reader needs, only if the text has it. It must be clear on its own: use names, not "this" or "the move". Otherwise null.
 - conflicting_reports: only if the articles disagree with each other. Say who reports what. Otherwise null.
-- The Urdu text has exactly the same facts, numbers and meaning as the English text, in natural everyday Urdu script, with the same number of sentences and paragraphs. Write names in Urdu letters too. Never use letters of any other script, such as Hindi or Bengali, and do not use Roman Urdu.
+- The Urdu text has exactly the same facts, numbers and meaning as the English text, in natural everyday Urdu script, with the same number of sentences and paragraphs. Write names in Urdu letters too. Write every number in digits (46.8, not a number word), with the same digits in both languages. Never use letters of any other script, such as Hindi or Bengali, and do not use Roman Urdu.
 - what_changed: only if already_published has text. One short English sentence with the fact that is new since then. If nothing important is new, or already_published is null, return null.
 - fix_this_mistake: if a story has it, your last answer for this story was refused for that reason. Avoid it now.
 - Return each story_ref exactly once.

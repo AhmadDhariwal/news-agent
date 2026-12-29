@@ -132,14 +132,17 @@ export function validateTriage(text, { articleIds, storyIds, categories }) {
     const ids = story.article_ids.filter((/** @type {number} */ id) => open.delete(id));
     if (ids.length === 0) return [];
     const country = typeof story.country === 'string' ? story.country.replace(/[^\p{L}\p{M} .'’()-]/gu, '').trim().slice(0, 40) : '';
+    const region = WORLD_REGIONS.some(({ id }) => id === story.world_region) ? story.world_region : 'other';
+    // News that Pakistani media report from abroad is World news, also when the model says "pakistan".
+    const isAbroad = Boolean(country) && country !== 'Pakistan' && (country !== 'International' || region !== 'south-asia');
     return [{
       article_ids: ids,
       existing_story_id: story.status === 'new' ? null : story.existing_story_id,
-      category: story.category,
+      category: story.category === 'pakistan' && isAbroad && categories.includes('world') ? 'world' : story.category,
       importance: story.importance,
       status: story.status,
       country: country || null,
-      world_region: WORLD_REGIONS.some(({ id }) => id === story.world_region) ? story.world_region : 'other',
+      world_region: region,
       topic: TOPICS.includes(story.topic) ? story.topic : 'other',
     }];
   });

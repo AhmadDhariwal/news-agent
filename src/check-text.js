@@ -11,6 +11,15 @@ const SMALL_NUMBERS = /** @type {Record<string, number>} */ ({
   دس: 10, گیارہ: 11, بارہ: 12, تیرہ: 13, چودہ: 14, پندرہ: 15, سولہ: 16, سترہ: 17, اٹھارہ: 18, انیس: 19, بیس: 20, پچیس: 25, تیس: 30, چالیس: 40, پچاس: 50,
   ساٹھ: 60, ستر: 70, اسی: 80, نوے: 90,
 });
+// Urdu has its own word for every number up to 99.
+const URDU_NUMBERS = ('گیارہ بارہ تیرہ چودہ پندرہ سولہ سترہ اٹھارہ انیس بیس اکیس بائیس تئیس چوبیس پچیس چھبیس ستائیس اٹھائیس انتیس تیس اکتیس بتیس تینتیس چونتیس پینتیس چھتیس سینتیس اڑتیس انتالیس چالیس '
+  + 'اکتالیس بیالیس تینتالیس چوالیس پینتالیس چھیالیس سینتالیس اڑتالیس انچاس پچاس اکیاون باون ترپن چون پچپن چھپن ستاون اٹھاون انسٹھ ساٹھ اکسٹھ باسٹھ تریسٹھ چونسٹھ پینسٹھ چھیاسٹھ سڑسٹھ اڑسٹھ انہتر ستر '
+  + 'اکہتر بہتر تہتر چوہتر پچہتر چھہتر ستتر اٹھہتر اناسی اسی اکیاسی بیاسی تراسی چوراسی پچاسی چھیاسی ستاسی اٹھاسی نواسی نوے اکیانوے بانوے ترانوے چورانوے پچانوے چھیانوے ستانوے اٹھانوے ننانوے').split(' ');
+// "بہتر" (72) also means "better", "چون" (54) and "اسی" (80) also have other meanings. They would refuse good stories.
+URDU_NUMBERS.forEach((word, index) => { if (!['بہتر', 'چون', 'اسی'].includes(word)) SMALL_NUMBERS[word] = index + 11; });
+delete SMALL_NUMBERS['اسی'];
+const POINTS = new Set(['point', 'اعشاریہ']);
+
 const UNITS = /** @type {Record<string, number>} */ ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ایک: 1, دو: 2, تین: 3, چار: 4, پانچ: 5, چھ: 6, سات: 7, آٹھ: 8, نو: 9 });
 
 /** All numbers in a text, with and without the scale word behind them ("1.7 trillion" gives 1.7 and 1700000000000). @param {string} text */
@@ -25,6 +34,12 @@ export function numbersIn(text) {
     if (SMALL_NUMBERS[word] >= 20 && UNITS[words[i + 1]]) {
       value += UNITS[words[i + 1]];
       i += 1;
+    }
+    // "forty-six point eight" and "چھیالیس اعشاریہ آٹھ"
+    const decimal = POINTS.has(words[i + 1]) ? UNITS[words[i + 2]] ?? (/^\d$/.test(words[i + 2] ?? '') ? Number(words[i + 2]) : undefined) : undefined;
+    if (decimal !== undefined) {
+      value += decimal / 10;
+      i += 2;
     }
     found.push(value);
     for (let next = i + 1; SCALES[words[next]]; next += 1) {

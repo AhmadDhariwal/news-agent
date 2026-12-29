@@ -18,7 +18,7 @@
   "ai_second_try_batch_size": 2,
   "ai_seconds_between_requests": 5,
   "ai_seconds_before_retry": 5,
-  "editor_max_seconds": 200,
+  "editor_max_seconds": 230,
   "article_max_seconds": 60,
   "article_min_chars": 1200,
   "article_max_chars": 6000,

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { connect } from './lib/database.js';
 import { redact, requireVariables, ROOT, SECRET_NAMES } from './lib/env.js';
-import { checkSourcesReport, selectRenderCandidates } from './lib/feed-check.js';
+import { candidateTable, checkSourcesReport, selectRenderCandidates } from './lib/feed-check.js';
 import { applyMigrations } from './lib/migrations.js';
 import { buildCredentials, createTemporaryN8n } from './lib/n8n.js';
 import { saveSetting, syncConfig } from './lib/sync-config.js';
@@ -57,9 +57,9 @@ async function withDatabase(task) {
 async function runRenderFeedCheck() {
   const sources = JSON.parse(await readFile(path.join(options.config, 'sources.json'), 'utf8'));
   const candidates = selectRenderCandidates(sources);
-  log(`Checking ${candidates.length} disabled Render candidate feeds (no database, AI or email touched).`);
-  const { results, lines } = await checkSourcesReport(candidates, Date.now());
-  for (const line of lines) log(line);
+  log(`Checking ${candidates.length} feeds and their robots.txt, and one article page where pages are read (no database, AI or email touched).`);
+  const { results } = await checkSourcesReport(candidates, Date.now(), { withPages: true });
+  for (const line of candidateTable(results)) console.log(line);
   const working = results.filter((r) => r.ok).length;
   log(`Render feed check done: ${working} of ${results.length} passed. Keep sources off until terms are verified.`);
   if (working === 0) process.exitCode = 1;

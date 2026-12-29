@@ -1,10 +1,10 @@
 // Tests feeds in config/sources.json.
 // Default: checks all non-disabled sources and requires at least 12 working enabled sources (2 in Urdu).
-// --render-candidates: one-time check for disabled Render candidates (Al Jazeera, The Hindu, Indian Express and more Indian sources).
+// --render-candidates: one-time check for disabled Render candidates and for one article page of sources whose pages are read. It prints a table.
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { ROOT } from './lib/env.js';
-import { checkSourcesReport, selectRenderCandidates } from './lib/feed-check.js';
+import { candidateTable, checkSourcesReport, selectRenderCandidates } from './lib/feed-check.js';
 
 const { values: options } = parseArgs({
   options: { 'render-candidates': { type: 'boolean', default: false } },
@@ -15,8 +15,8 @@ const list = options['render-candidates']
   ? selectRenderCandidates(sources)
   : sources.filter((/** @type {any} */ s) => s.ai_mode !== 'disabled');
 
-const { results, lines } = await checkSourcesReport(list, Date.now());
-for (const line of lines) console.log(line);
+const { results, lines } = await checkSourcesReport(list, Date.now(), { withPages: options['render-candidates'] });
+for (const line of options['render-candidates'] ? candidateTable(results) : lines) console.log(line);
 
 if (options['render-candidates']) {
   const working = results.filter((r) => r.ok);

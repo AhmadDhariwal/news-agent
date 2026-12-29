@@ -30,6 +30,21 @@ test('one wrong entry does not spoil a sorting answer: its articles are asked ag
   for (const text of ['', 'no json', '{}', 'null', '{"stories":[null]}']) assert.throws(() => validateTriage(text, known), text);
 });
 
+test('news from abroad is never in the Pakistan section', () => {
+  const own = { articleIds: [1, 2, 3], storyIds: [], categories: ['pakistan', 'world'] };
+  const category = (country, world_region) => validateTriage(JSON.stringify({ stories: [story({ category: 'pakistan', country, world_region })] }), own).stories[0].category;
+  assert.deepEqual([category('Cuba', 'americas'), category('Finland', 'europe'), category('International', 'middle-east')], ['world', 'world', 'world']);
+  assert.deepEqual([category('Pakistan', 'south-asia'), category('International', 'south-asia'), category('', 'other')], ['pakistan', 'pakistan', 'pakistan']);
+});
+
+test('a wrong number in Urdu words is found', () => {
+  const source = { source_text: 'The series drew 46.8 million viewers. Jim, 76, worked for 53 years.' };
+  const check = (what_happened) => reason({ urdu: { ...urdu, what_happened } }, source);
+  assert.match(check('سیریز کو اڑتالیس اعشاریہ آٹھ ملین افراد نے دیکھا۔'), /number that is not in the source/);
+  assert.equal(check('سیریز کو چھیالیس اعشاریہ آٹھ ملین افراد نے دیکھا۔ ترپن سال، چھہتر سالہ۔'), undefined);
+  assert.equal(check('صورتحال بہتر ہے اور اسی شہر میں ایسا ہوا۔'), undefined, 'words with two meanings');
+});
+
 test('joining keeps only known stories, each one once', () => {
   const answer = (groups) => validateJoining(JSON.stringify({ groups }), [1, 2, 3]);
   assert.deepEqual(answer([{ relation: 'same', story_ids: [1, 2, 9] }, { relation: 'same', story_ids: [2, 3] }]), [{ relation: 'same', story_ids: [1, 2] }]);

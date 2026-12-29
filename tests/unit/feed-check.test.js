@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { checkSourcesReport, selectRenderCandidates } from '../../scripts/lib/feed-check.js';
+import { candidateTable, checkSourcesReport, selectRenderCandidates } from '../../scripts/lib/feed-check.js';
 import { isAllowed, parseRobots } from '../../src/robots.js';
 
 const robots = parseRobots(`User-agent: *
@@ -70,8 +70,11 @@ test('the source list is consistent, groups publishers, restricts summaries by t
     assert.equal(byId.get(id).enabled, false, id);
     assert.equal(byId.get(id).render_check, true, id);
   }
+  for (const id of ['fox-news-world', 'fox-news-latest', 'jang', 'techjuice', 'express-urdu', 'daily-ausaf', 'dw-urdu', 'kremlin', 'ukrinform', 'cgtn', 'allafrica']) assert.ok(candidates.some((c) => c.id === id), id);
+  for (const id of ['al-jazeera', 'fox-news-world', 'fox-news-latest']) assert.equal(byId.get(id).ai_mode, 'headline_only', id);
   assert.ok(candidates.filter((c) => c.region === 'india').length >= 5);
-  for (const candidate of candidates) {
+  for (const candidate of candidates.filter((c) => c.render_check)) {
+    assert.ok(candidate.terms && candidate.country, candidate.id);
     assert.equal(candidate.enabled, false, candidate.id);
     if (candidate.ai_mode === 'headline_only') assert.equal(candidate.show_summary, false, candidate.id);
   }
@@ -111,4 +114,17 @@ test('config/poems.json contains verified public-domain Ghalib and Iqbal poems w
     assert.ok(poem.title && poem.body.split('\n').length >= 2);
     assert.doesNotMatch(poem.body, /[<>{}\[\]|]/);
   }
+});
+
+test('the check opens one page only where pages are allowed, and prints a table without any text of the article', async () => {
+  const nowMs = Date.now();
+  const rss = `<rss><channel><item><title>T</title><link>https://ok.example/1</link><description>x</description><pubDate>${new Date(nowMs).toUTCString()}</pubDate></item></channel></rss>`;
+  const opened = [];
+  const downloadPage = async (url) => { opened.push(url); return url.endsWith('robots.txt') ? { status: 404, url, text: '' } : { status: 200, url, text: `<article>${'<p>PRIVATE sentence of the publisher about the news.</p>'.repeat(20)}</article>` }; };
+  const source = { name: 'A', language: 'en', country: 'Pakistan', category_hint: 'pakistan', feed_url: 'https://ok.example/rss', site: 'ok.example', ai_mode: 'full', terms: 'no rule', enabled: false, id: 'a' };
+  const { results } = await checkSourcesReport([{ ...source, fetch_article: true }, { ...source, id: 'b', name: 'B' }], nowMs, { withPages: true, downloadPage, fetchUrl: async (url) => (url.endsWith('robots.txt') ? { status: 404, text: '' } : { status: 200, text: rss }) });
+  assert.deepEqual(opened, ['https://ok.example/robots.txt', 'https://ok.example/1']);
+  const table = candidateTable(results).join('\n');
+  assert.match(table, /A \| en \| Pakistan \| pakistan \| ok \| 1 \| page \d+ chars \| no rule \| full/);
+  assert.ok(!table.includes('PRIVATE'));
 });

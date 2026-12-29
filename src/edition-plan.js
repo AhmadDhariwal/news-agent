@@ -66,7 +66,7 @@ export function planEdition(stories, { settings, nowMs, slot = null }) {
   }
 
   const rest = chosen.slice(1).sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0));
-  const regionOrder = [...new Set(rest.filter((story) => story.category === 'world').map((story) => story.world_region ?? 'other'))];
+  const regionOrder = [...new Set(rest.filter((story) => story.category === 'world').map((story) => story.world_region ?? 'other'))].sort((a, b) => Number(a === 'other') - Number(b === 'other'));
   const sectionOrder = [...new Set([...Object.keys(sections), ...rest.map((story) => story.category)])];
   const ordered = sectionOrder.flatMap((category) => {
     const own = rest.filter((story) => story.category === category);
