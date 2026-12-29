@@ -14,6 +14,9 @@ test('demo edition and story responses', async (t) => {
   const get = (path) => fetch('http://127.0.0.1:' + server.address().port + '/api/' + path);
   const home = await (await get('home')).json();
   assert.equal(home.editions.length, 6);
+  assert.equal(home.stories[0].image_url, '/api/pictures/train');
+  assert.match((await get('pictures/train')).headers.get('content-type'), /svg/);
+  assert.equal((await get('pictures/missing')).status, 404);
   assert.equal(home.stories.length, 10);
   assert.ok(!JSON.stringify(home).includes('reading'));
   assert.equal((await (await get('home?edition=1')).json()).edition.id, 1);
