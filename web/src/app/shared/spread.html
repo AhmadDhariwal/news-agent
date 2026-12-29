@@ -1,0 +1,43 @@
+@let s=item();
+@let e=en();
+@let u=ur();
+<section [class.pair]="e && u" [class.compact]="compact()">
+  @if ((!s.content_en && reader.mode()!=='ur') || (!s.content_ur && reader.mode()!=='en')) {
+    <small>{{e?'English':'Urdu'}} only</small>
+  }
+  <div class="row titles" role="heading" [attr.aria-level]="detail()?1:compact()?3:2">
+    @if(e){<bdi lang="en" dir="ltr">{{e.headline}}</bdi>}
+    @if(u){<bdi lang="ur" dir="rtl">{{u.headline}}</bdi>}
+  </div>
+  @if(detail(); as d){
+    <small>@if(s.is_update){<strong>Updated · </strong>}{{time(s,true)}}</small>
+    @if(d.what_changed){<p>What changed · <bdi>{{d.what_changed}}</bdi></p>}
+  }
+  @if(!compact()){
+    @if(safe(s.image_url);as src){
+      <img [src]="src" alt="" loading="lazy" referrerpolicy="no-referrer" (error)="$any($event.target).hidden=true">
+    }
+    <div class="row intro">
+      @if(e){<p lang="en" dir="ltr">{{e.what_happened}}</p>}
+      @if(u){<p lang="ur" dir="rtl">{{u.what_happened}}</p>}
+    </div>
+  }
+  @if(detail()){
+    @for(i of paragraphs();track i){
+      <div class="row">
+        @if(e){<p lang="en" dir="ltr">{{e.reading?.[i]}}</p>}
+        @if(u){<p lang="ur" dir="rtl">{{u.reading?.[i]}}</p>}
+      </div>
+    }
+    @for(f of fields;track f.key){
+      @if(e?.[f.key] || u?.[f.key]){
+        <div class="row extra">
+          @if(e){<div lang="en" dir="ltr">@if(e[f.key]){<h2>{{f.en}}</h2>{{e[f.key]}}}</div>}
+          @if(u){<div lang="ur" dir="rtl">@if(u[f.key]){<h2>{{f.ur}}</h2>{{u[f.key]}}}</div>}
+        </div>
+      }
+    }
+  } @else {
+    <small>{{time(s)}} @for(source of s.sources;track source.url){@if(source.label){ · {{source.name}} ({{source.label}})}}</small>
+  }
+</section>

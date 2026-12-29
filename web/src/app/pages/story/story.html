@@ -1,0 +1,28 @@
+<a class="back link" routerLink="/" queryParamsHandling="preserve">← Today</a>
+@if(story.error()){
+  The news could not be loaded. <button (click)="story.reload()">Try again</button>
+} @else if(story.value();as s){
+  <article>
+    <div class="kicker">{{s.category}} @if(s.country && s.country.toLowerCase()!==s.category){ · {{s.country}}}</div>
+    <brief-spread [item]="s" [detail]="s"/>
+    <footer>
+      <h2>Sources</h2>
+      @for(source of s.sources;track source.url){
+        @if(safe(source.url);as url){
+          <a class="link" [href]="url" target="_blank" rel="noopener noreferrer">{{source.name}} @if(source.label){ ({{source.label}})} ↗</a>
+        }
+      }
+      <small>{{s.is_ai?'Explained by AI from the linked sources':'Original text from '+(s.sources[0]?.name??'source')+', not explained by AI'}}</small>
+      @if(s.read_also.length){<h2>Read also</h2>}
+      @for(source of s.read_also;track source.url){
+        @if(safe(source.url);as url){<a [href]="url" target="_blank" rel="noopener noreferrer">{{source.title}} {{source.label}} ↗</a>}
+      }
+      @if(s.related.length){<h2>Related stories</h2>}
+      @for(item of s.related;track item.story_id){
+        <a [routerLink]="['/story',item.story_id]" queryParamsHandling="preserve"><brief-spread [item]="item" [compact]="true"/></a>
+      }
+      @if(s.earlier.length){<h2>Earlier versions</h2>}
+      @for(item of s.earlier;track $index){<brief-spread [item]="item"/>}
+    </footer>
+  </article>
+} @else {<div class="loading" aria-label="Loading story" role="status"></div>}

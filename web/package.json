@@ -1,0 +1,6 @@
+{
+  "name":"daily-brief","private":true,"type":"module",
+  "scripts":{"demo":"node dev/demo.js","build":"ng build","dev":"ng serve --proxy-config dev/proxy.json"},
+  "dependencies":{"@angular/core":"^22","@angular/common":"^22","@angular/platform-browser":"^22","@angular/router":"^22","rxjs":"^7.8","tslib":"^2","@fontsource-variable/newsreader":"^5","@fontsource-variable/ibm-plex-sans":"^5","@fontsource/noto-nastaliq-urdu":"^5"},
+  "devDependencies":{"@angular/build":"^22","@angular/cli":"^22","@angular/compiler":"^22","@angular/compiler-cli":"^22","typescript":"~6.0.0","playwright":"^1.58"}
+}
