@@ -1,5 +1,6 @@
 // What may be sent to Gemini, and what may be accepted from it.
 import { cleanScript, countLongQuotes, fitBoth, inventedNumbers, longestCopiedRun, numbersIn } from './check-text.js';
+import { conceptsOf, placesOf } from './match.js';
 import { normalizeTitle } from './normalize.js';
 import { TOPICS, WORLD_REGIONS } from './regions.js';
 
@@ -91,10 +92,16 @@ export const WRITING_SCHEMA = {
         properties: {
           story_ref: { type: 'integer' },
           what_changed: { type: ['string', 'null'] },
+          kind: { type: 'string', enum: ['event', 'reaction'] },
+          reaction_to: { type: ['string', 'null'] },
+          deaths: { type: ['integer', 'null'] },
+          event_date: { type: ['string', 'null'] },
+          old_event: { type: ['string', 'null'] },
+          new_fact: { type: ['string', 'null'] },
           english: languageSchema,
           urdu: languageSchema,
         },
-        required: ['story_ref', 'what_changed', 'english', 'urdu'],
+        required: ['story_ref', 'what_changed', 'kind', 'reaction_to', 'deaths', 'event_date', 'old_event', 'new_fact', 'english', 'urdu'],
       },
     },
   },
@@ -193,6 +200,7 @@ export function isRedundantWhyItMatters(why, headline, whatHappened) {
  * @property {number} reading_max_words
  * @property {string} source_text Titles and texts that were sent. It is only compared, never saved.
  * @property {boolean} has_previous An earlier version was already sent to the reader.
+ * @property {number} [published_ms] The newest article of the story.
  * @property {boolean} needs_attribution Only government or state-controlled sources report it.
  */
 
@@ -251,18 +259,77 @@ function checkReading(story, request, knownNumbers, isLastTry) {
   return { english, urdu };
 }
 
+const DEATHS = /\b(?:kill(?:s|ed|ing)?|dead|die[sd]?|deaths?|casualties|fatalities)\b/i;
+const COUNTED_DEATHS = /\b(?:\d[\d,]*|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozens?)\b(?:\W+\w+){0,4}\W+(?:killed|dead|died|deaths?|fatalities)\b|\b(?:killed|killing|death toll|deaths?)\b(?:\W+\w+){0,4}\W+(?:\d[\d,]*|two|three|four|five|six|seven|eight|nine|ten)\b|(?:\d+|دو|تین|چار|پانچ|چھ|سات|آٹھ|نو|دس)\s+(?:\S+\s+){0,3}(?:ہلاک|جاں بحق|جان کی بازی|موت|اموات|کی جان)/i;
+
+/**
+ * What the reader must find in the short version: the subject of a reaction, and the number of deaths.
+ * @param {any} story @param {any} english @param {any} urdu Checked texts. @param {string} source
+ * @returns {string | null} What is missing.
+ */
+function missingFact(story, english, urdu, source) {
+  const short = `${english.headline} ${english.what_happened}`;
+  if (story.kind === 'reaction') {
+    const subject = [...conceptsOf(typeof story.reaction_to === 'string' ? story.reaction_to : '')];
+    const inText = conceptsOf(short);
+    if (subject.length === 0 || subject.filter((word) => inText.has(word)).length < subject.length / 3) return 'the short version does not say which event the reaction is about';
+    // "Recent military actions" is not enough when the source says where they were.
+    const places = placesOf(short);
+    const named = placesOf(source).filter((place) => !places.includes(place));
+    if (places.length < 2 && named.length > 0) return `the short version does not say which event the reaction is about: the source names ${named.slice(0, 4).join(', ')}`;
+  }
+  if (Number.isInteger(story.deaths) && story.deaths > 1 && numbersIn(source).includes(story.deaths)) {
+    for (const text of [short, `${urdu.headline} ${urdu.what_happened}`]) if (!numbersIn(text).includes(story.deaths)) return 'the short version does not give the number of deaths in both languages';
+  } else if (DEATHS.test(short) && numbersIn(short).length === 0 && COUNTED_DEATHS.test(source)) return 'the short version says that people died, but not how many';
+  return null;
+}
+
+const DAY_MS = 86400000;
+
+/** The end of the given day or month, or null. @param {unknown} value "2026-02-24" or "2026-02". */
+function dateMs(value) {
+  const [, year, month, day] = /^(20\d\d)-(\d\d)(?:-(\d\d))?$/.exec(String(value ?? '').trim()) ?? [];
+  if (!year) return null;
+  return day ? Date.UTC(Number(year), Number(month) - 1, Number(day) + 1) : Date.UTC(Number(year), Number(month), 1);
+}
+
+/**
+ * Old news in a new article: "weak" when nothing is new, and an error when the headline tells the old event again.
+ * After the last try such a story is weak too: an old headline must not be in the email.
+ * @param {any} story @param {string} headline @param {number | undefined} publishedMs @param {number} oldDays @param {boolean} isLastTry
+ */
+function checkAge(story, headline, publishedMs, oldDays, isLastTry) {
+  const happened = dateMs(story.event_date);
+  if (happened === null || !publishedMs || publishedMs - happened <= oldDays * DAY_MS) return { isWeak: false };
+  const newFact = typeof story.new_fact === 'string' && !NOTHING.test(story.new_fact.trim()) ? story.new_fact : '';
+  const old = conceptsOf(typeof story.old_event === 'string' ? story.old_event : '');
+  const fresh = [...conceptsOf(newFact)].filter((word) => !old.has(word));
+  const oldNumbers = numbersIn(typeof story.old_event === 'string' ? story.old_event : '');
+  const freshNumbers = numbersIn(newFact).filter((number) => !oldNumbers.includes(number));
+  if (fresh.length === 0 && freshNumbers.length === 0) return { isWeak: true };
+  // The news can be a number, such as a debt of 1.7 trillion rupees.
+  const headlineNumbers = numbersIn(headline);
+  if (freshNumbers.some((number) => headlineNumbers.includes(number))) return { isWeak: false };
+  const inHeadline = conceptsOf(headline);
+  if (fresh.filter((word) => inHeadline.has(word)).length >= Math.min(2, Math.max(1, fresh.length))) return { isWeak: false };
+  if (!isLastTry) throw new Error('the main event is old, and the headline does not give the new fact');
+  return { isWeak: true };
+}
+
 /**
  * Checks the written stories one by one, so a fault in one story does not stop the others.
  * In the last try a faulty reading version is left out, because the short version is still good.
  * @param {string} text
  * @param {StoryRequest[]} requests
- * @param {{ isLastTry?: boolean }} [options]
- * @returns {{ stories: any[], refused: Array<{ story_ref: number, reason: string }> }}
+ * @param {{ isLastTry?: boolean, mayWait?: boolean, oldDays?: number }} [options] mayWait: a story that is not in this email is not saved with a fault.
+ * @returns {{ stories: any[], refused: Array<{ story_ref: number, reason: string }>, weak: number[] }} weak: old news without anything new.
  */
-export function validateWriting(text, requests, { isLastTry = false } = {}) {
+export function validateWriting(text, requests, { isLastTry = false, mayWait = false, oldDays = 7 } = {}) {
   const answers = new Map(parseList(text, 'stories').map((story) => [story?.story_ref, story]));
   /** @type {Array<{ story_ref: number, reason: string }>} */
   const refused = [];
+  /** @type {number[]} */
+  const weak = [];
   const stories = requests.flatMap((request) => {
     const story = answers.get(request.story_ref);
     try {
@@ -270,23 +337,28 @@ export function validateWriting(text, requests, { isLastTry = false } = {}) {
       const knownNumbers = numbersIn(request.source_text);
       const english = checkContent(story.english, 'english', knownNumbers, isLastTry);
       const urdu = checkContent(story.urdu, 'urdu', knownNumbers, isLastTry);
+      if (checkAge(story, english.headline ?? '', request.published_ms, oldDays, isLastTry).isWeak) {
+        weak.push(request.story_ref);
+        return [];
+      }
       const short = fitBoth(english.what_happened ?? '', urdu.what_happened ?? '', request.short_max);
       if (Math.max(short.english.length, short.urdu.length) > request.short_max * 1.1) throw new Error('short version is too long');
       if (request.needs_attribution && !ATTRIBUTION.test(`${english.headline} ${short.english}`)) throw new Error('does not say whose claim it is');
       /** @type {{ english: string[] | null, urdu: string[] | null }} */
       let reading = { english: null, urdu: null };
-      let note = null;
+      let note = missingFact(story, { ...english, what_happened: short.english }, { ...urdu, what_happened: short.urdu }, request.source_text);
+      if (note && (!isLastTry || mayWait)) throw new Error(note);
       try {
         reading = checkReading(story, request, knownNumbers, isLastTry);
       } catch (error) {
         if (!isLastTry) throw error;
-        note = /** @type {Error} */ (error).message;
+        note = `${note ? `${note}; ` : ''}saved without reading version: ${/** @type {Error} */ (error).message}`;
       }
       const changed = typeof story.what_changed === 'string' && !NOTHING.test(story.what_changed.trim()) ? story.what_changed.trim().slice(0, 300) : '';
       return [{
         story_ref: request.story_ref,
         what_changed: request.has_previous && changed && inventedNumbers(changed, knownNumbers).length === 0 ? changed : null,
-        english: { ...english, what_happened: short.english, reading: reading.english },
+        english: { ...english, what_happened: short.english, reading: reading.english, kind: story.kind === 'reaction' ? 'reaction' : 'event' },
         urdu: { ...urdu, what_happened: short.urdu, reading: reading.urdu },
         note,
       }];
@@ -295,5 +367,5 @@ export function validateWriting(text, requests, { isLastTry = false } = {}) {
       return [];
     }
   });
-  return { stories, refused };
+  return { stories, refused, weak };
 }

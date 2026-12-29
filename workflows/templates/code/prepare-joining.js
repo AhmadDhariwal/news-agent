@@ -9,5 +9,5 @@ return [{ json: isUseful ? {
   request: joiningRequest(prompt, stories),
   known: { storyIds: stories.map((story) => story.story_id) },
   ai,
-  deadline: $('Group and rank').first().json.deadline,
+  ...$('Group and rank').first().json.budget,
 } : { nothing: true } }];

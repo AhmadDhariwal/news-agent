@@ -7,6 +7,7 @@ WITH cfg AS (SELECT (SELECT value::int FROM settings WHERE key = 'min_importance
   SELECT s.id AS story_id, s.headline, NULL::text AS summary, s.importance, 'waiting' AS state,
          (SELECT max(a.published_at) FROM articles a WHERE a.story_id = s.id) AS published_at
   FROM stories s, cfg WHERE s.needs_text AND s.status = 'active' AND s.updated_at > now() - interval '24 hours' AND s.importance >= cfg.min_importance
+    AND EXISTS (SELECT 1 FROM articles a JOIN sources c ON c.id = a.source_id WHERE a.story_id = s.id AND c.enabled)
     AND NOT EXISTS (SELECT 1 FROM latest l WHERE l.story_id = s.id AND (l.is_sent OR l.is_update))
   UNION ALL
   SELECT l.story_id, COALESCE(l.content_en, l.content_ur)->>'headline', COALESCE(l.content_en, l.content_ur)->>'what_happened', l.importance,

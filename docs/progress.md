@@ -2,6 +2,18 @@
 
 Read this first when you continue the work. State on 29 December 2026.
 
+## Corrections after Part A (29 December, not deployed)
+
+| Point | Result |
+| --- | --- |
+| Gemini limits | The account allows 500 requests a day and 15 a minute. `ai_daily_cap` 200, `ai_edition_cap` 35 (failed requests count), 5 seconds between requests |
+| Order, lead, old news, missing facts, one website, original text, repeated headlines | Entries 49 to 56 in `docs/decisions.md` |
+| Proof | 148 unit and integration tests, 4 container tests. Cloud test on the separate Neon branch at 20:22: exit code 0, 16 of 16 stories with AI text, 12 requests (4 failed), 306 s, 580 MiB. TEST email at 19:42: 24 stories, all with AI text, 16 requests (2 failed), 200 s, 555 MiB, 75 KB |
+
+After that email only the choice of "More headlines" changed (reports about a story of the email). It ran once more with a recorded email: 24 of 24 with AI text, 6 requests, 114 s, 576 MiB. After that run one more rule for repeated headlines was added, checked with the tests and with the data of that evening.
+
+Known weak points: deaths come only from sources that may go to Gemini. The Kashmir story said 5, while a restricted headline already said 19. "Reading version copies the source" is still the most common reason for a second try.
+
 ## Next phase, Part A: built and tested on this computer, not deployed
 
 The brief is `NEXT-PHASE.md`. Part B has not started. The code was not deployed, and no new source is on. The commits up to `e84e27d` are on GitHub: they were pushed on 29 December, not by the coding agent. Render then started to run every hour (first at 17:01), still with the old code and its old limits.
@@ -13,15 +25,13 @@ The brief is `NEXT-PHASE.md`. Part B has not started. The code was not deployed,
 | A3 two lengths | Done | 53 of 56 stories had both lengths in both languages |
 | A4 collect every hour, two main sections | Done | 145 of 145 articles sorted, 56 stories written, 27 sent |
 | A5 sources | Table in `docs/sources.md` | Checked from here. The check on Render is still open. All new sources are off |
-| A6 limits | Measured | 263 to 323 s, at most 557 MiB. The free Gemini limits are not known, see below |
+| A6 limits | Measured | 263 to 323 s, at most 557 MiB. |
 | A7 | Done | 131 unit and integration tests, 4 container tests, three real TEST emails, and `npm run cloud-test` on a separate Neon branch: exit code 0, 216 s, 535 MiB, 10 Gemini requests (3 without an answer), 50 articles sorted, 16 stories written and sent, all with AI text |
 
-Estimates: Render $1 a month (about 1,370 minutes, below the minimum price). Gemini 75 to 80 requests a day, limit 100. Database growth about 180 MB for articles, which then stays level because they are deleted after 90 days, and about 190 MB a year for stories.
+Estimates: Render $1 a month (about 1,370 minutes, below the minimum price). Gemini about 75 to 100 requests a day, limit 200. Database growth about 180 MB for articles, which then stays level because they are deleted after 90 days, and about 190 MB a year for stories.
 
 Known weak points:
 
-- The last test email had 7 of 29 stories with original text, because the tests of that day had used the local limit of 100 requests. The last changes in the writing rules (main event first, old events with their date, totals and parts) have therefore been tried only partly with the real Gemini.
-- The satellite story of TechJuice still has the headline "Pakistan launches", although the launch was in February.
 - One longer version (saved, not in the email) divided five deaths wrongly between two places. The code checks that numbers exist in the source, not that they are used correctly.
 - Geo and Global Voices cannot be read from this computer (certificate error), so the tests had fewer World stories than Render will have.
 
@@ -46,7 +56,7 @@ Before the deployment (tested on 29 December with copies of the live database):
 
 ## Next steps
 
-1. The owner checks the free Gemini limits and approves the deployment. Then **Manual Deploy** in Render.
+1. The owner approves the deployment. Then **Manual Deploy** in Render.
 2. On Render, run the one-time feed check (`--check-feeds` or `CHECK_FEEDS_ONLY=1`), and choose sources from the table.
 3. Part B only after several good live emails and a new approval.
 

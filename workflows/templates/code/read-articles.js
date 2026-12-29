@@ -22,7 +22,7 @@ let error = null;
 const started = Date.now();
 try {
   const download = createDownload({ http: require('http'), https: require('https'), dns: require('dns') });
-  const deadlineMs = Math.min(started + settings.article_max_seconds * 1000, Date.parse($('Group and rank').first().json.deadline) - 30000);
+  const deadlineMs = Math.min(started + settings.article_max_seconds * 1000, Date.parse($('Group and rank').first().json.budget.deadline) - 30000);
   readings = await readArticles(jobs, { download, deadlineMs, minChars: settings.article_min_chars, maxChars: settings.article_max_chars });
 } catch (problem) {
   error = problem.message.slice(0, 200);

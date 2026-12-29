@@ -12,8 +12,9 @@ const sum = (name, field) => {
   return total;
 };
 const chosen = first('Choose the stories').stories ?? [];
-const [one, two] = [first('Use the good texts'), first('Use the text or the original')];
-const versions = [...(one.versions ?? []), ...(two.versions ?? [])];
+const rounds = [first('Use the good texts'), first('Use the text or the original'), first('Use the other texts')];
+const [, two, others] = rounds;
+const versions = rounds.flatMap((round) => round.versions ?? []);
 const { requests, failed, errors } = $input.first().json;
 return [{ json: {
   ...first('Group and rank').counts,
@@ -25,9 +26,10 @@ return [{ json: {
   explained_by_ai: versions.filter((version) => version.is_ai).length,
   with_reading_version: versions.filter((version) => version.content_en?.reading).length,
   original_text: two.original ?? 0,
-  waiting_for_next_edition: two.waiting ?? 0,
+  old_news: rounds.flatMap((round) => round.weak ?? []).length,
+  waiting_for_next_edition: others.waiting ?? 0,
   text_from: countBy(versions.map((version) => version.text_source)),
-  refused: countBy([...(one.refused ?? []), ...(two.refused ?? [])].map(({ attempt, reason }) => `try ${attempt}: ${reason}`)),
+  refused: countBy(rounds.flatMap((round) => round.refused ?? []).map(({ attempt, reason }) => `try ${attempt}: ${reason}`)),
   reading: first('Read the articles').reading ?? null,
   gemini: { requests, failed, errors },
 } }];

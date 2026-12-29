@@ -87,7 +87,7 @@ Then press **Manual Deploy**, not in the last ten minutes before an edition. To 
 | Alert "edition ... failed" | Check the inbox. The edition is not sent again. Its stories can appear in the next edition |
 | "Original text, not explained by AI" | Gemini was not available. Nothing to do |
 | `waiting_for_next_edition` in the log | These stories had no accepted text yet. The reasons are in the table `story_refusals` |
-| Alert "daily limit" | Look at `ai_usage`. The limit is `ai_daily_cap` in `config/settings.json` |
+| Alert "daily limit" | Look at `ai_usage`. The limits are `ai_daily_cap` and, for one edition, `ai_edition_cap` in `config/settings.json`. The day of Gemini starts at 13:00 in Karachi |
 | Alert "database uses" | Lower `article_retention_days` |
 
 After a change in `config/`, `src/` or a workflow: `npm run build`, `npm test`, commit, push, then **Manual Deploy** in Render.

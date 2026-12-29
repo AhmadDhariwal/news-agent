@@ -30,6 +30,9 @@ const BREAKING_PATTERNS = [
   /(?:^\s*(?:فوری|بریکنگ|تازہ ترین)\s*[:\-—]|بریکنگ نیوز|فوری خبر)/,
 ];
 
+// Somebody comments on an event. "Says" and "announces" are not here, because they often report the event itself.
+const REACTION_PATTERN = /\b(?:condemns?|condemned|denounces?|urges?|calls? (?:for|on|it|the|us|out)|calls?\b.*\b(?:act of war|unacceptable|illegal)|demands?|reacts?|reaction|slams?|critici[sz]es?|blasts? (?:us|trump|government)|welcomes?|praises?|hails?|warns?|defends?|voices?|expresses?|refuses? to (?:support|back|condemn)|(?:can ?not|can['’]?t|won['’]?t) support|closely monitoring|defiant|hits? back|rejects? (?:claims?|allegations?|criticism))\b|(?:مذمت|ردعمل|ردِعمل|رد عمل|مطالبہ|اپیل|خیرمقدم|تشویش|حمایت سے انکار|حمایت نہیں)/i;
+
 const DEVICE = /\b(?:phones?|smartphones?|tablets?|smartwatch(?:es)?|earbuds|laptops?|foldables?|iphone|ipad|galaxy [a-z]?\d+\w*|redmi|vivo|oppo|xiaomi|infinix|tecno|realme|oneplus|honor \w*\d+|pixel \d+\w*|poco|itel|motorola|nothing phone|pad (?:fe|pro|air|\d+))\b|(?:اسمارٹ ?فون|موبائل فون|ٹیبلٹ|آئی فون|سام سنگ گلیکسی)/i;
 const DEVICE_DETAILS = /\b(?:specs?|specifications?|leaks?|leaked|renders?|teas(?:es|ed|er)|launch(?:es|ed)? (?:in|with)|unveils?|price in|prices? and|features?|mah|chipset|battery|camera|megapixel|display|benchmark|geekbench|google play console|certification|colou?r options|hands[- ]on|review)\b|(?:فیچرز|قیمت سامنے|لیک|متعارف)/i;
 
@@ -44,6 +47,11 @@ export function publisherOf(article) {
 export function isLowPriorityTitle(title) {
   const text = String(title ?? '');
   return LOW_PRIORITY_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+/** True when a title reports a comment, a demand or a condemnation and not an event. @param {string} [title] */
+export function isReactionTitle(title) {
+  return REACTION_PATTERN.test(String(title ?? ''));
 }
 
 /** True for routine news about phones and gadgets: specifications, leaks, launches and prices. @param {string} [title] */

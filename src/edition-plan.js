@@ -1,11 +1,28 @@
 // Decides which stories are in an email, in which section, and why the others are left out.
-import { coverageFactor, isFreshEnough, publishedMsOf, scoreStory } from './rank.js';
+import { coverageFactor, isFreshEnough, isReactionTitle, publishedMsOf, publisherOf, scoreStory } from './rank.js';
 
 const DEFAULT_SECTIONS = {
   pakistan: { min: 8, max: 10 }, world: { min: 8, max: 10 }, business: { min: 2, max: 4 }, technology: { min: 2, max: 4 }, sport: { min: 2, max: 4 }, entertainment: { min: 2, max: 4 },
 };
 const LEAD_CATEGORIES = ['pakistan', 'world', 'business'];
 const MAX_PER_EVENT = 2;
+
+/**
+ * The publishers of a story that no major publisher reports. A story without AI counts only for the one article it shows.
+ * @param {any} story @returns {string[]}
+ */
+export function smallPublishersOf(story) {
+  const all = story.articles?.filter((/** @type {any} */ article) => article.ai_mode === 'full') ?? story.coverage ?? [];
+  const shown = story.is_ai === false ? all.filter((/** @type {any} */ article) => story.sources?.some((/** @type {any} */ source) => source.name === article.name)) : [];
+  const used = shown.length > 0 ? shown : all;
+  return used.some((/** @type {any} */ article) => article.is_major) ? [] : [...new Set(/** @type {string[]} */ (used.map(publisherOf)))];
+}
+
+/** An event, not a comment about one. Gemini says it when it writes the story. Clear titles are also checked here. @param {any} story */
+const isEvent = (story) => (story.content_en?.kind ?? 'event') === 'event' && !isReactionTitle(story.content_en?.headline ?? story.headline);
+
+/** A story that has an accepted AI text, or can still get one. @param {any} story */
+const canBeExplained = (story) => story.is_waiting || story.is_ai !== false;
 
 /** @param {any} story */
 const idOf = (story) => story.story_id ?? story.id;
@@ -45,6 +62,11 @@ export function planEdition(stories, { settings, nowMs, slot = null }) {
       if (story.world_region && count((other) => other.category === 'world' && other.world_region === story.world_region) >= (settings.max_world_per_region ?? 4)) return 'enough stories from this region';
       if (story.country && story.country !== 'International' && count((other) => other.category === 'world' && other.country === story.country) >= (settings.max_world_per_country ?? 3)) return 'enough stories from this country';
     }
+    for (const publisher of smallPublishersOf(story)) {
+      const own = chosen.filter((other) => smallPublishersOf(other).includes(publisher));
+      const sectionLimit = settings.max_per_small_publisher_in_section?.[story.category] ?? Infinity;
+      if (own.length >= (settings.max_per_small_publisher ?? 4) || own.filter((other) => other.category === story.category).length >= sectionLimit) return 'enough stories from this website';
+    }
     if (isStrict && story.category === 'pakistan' && inSection('pakistan').filter((other) => other.topic === story.topic).length >= (settings.max_pakistan_per_topic ?? 3)) return 'enough stories on this subject';
     return null;
   };
@@ -57,7 +79,11 @@ export function planEdition(stories, { settings, nowMs, slot = null }) {
     }
   };
 
-  const lead = ranked.find((story) => LEAD_CATEGORIES.includes(story.category)) ?? ranked[0];
+  const explained = ranked.filter(canBeExplained);
+  const important = explained.filter((story) => LEAD_CATEGORIES.includes(story.category));
+  // Without any AI text the email still needs a first story.
+  const lead = important.find(isEvent) ?? explained.find(isEvent) ?? important[0] ?? explained[0]
+    ?? ranked.find((story) => LEAD_CATEGORIES.includes(story.category) && isEvent(story)) ?? ranked[0];
   if (lead) {
     chosen.push(lead);
     // Every section gets its minimum first. Pakistan is balanced by subject, unless too few stories would be left.
@@ -77,6 +103,19 @@ export function planEdition(stories, { settings, nowMs, slot = null }) {
     chosen: lead ? [lead, ...ordered] : [],
     left_out: [...reasons].filter(([story]) => !chosen.includes(story)).map(([story, reason]) => ({ story, reason })),
   };
+}
+
+/**
+ * The order for writing: the lead first, then one story from each section in turn. So a failed answer never costs a whole section.
+ * @template {{ category: string }} T
+ * @param {T[]} stories Best first. @returns {T[]}
+ */
+export function takeTurns(stories) {
+  /** @type {Map<string, T[]>} */
+  const sections = new Map();
+  for (const story of stories) sections.set(story.category, [...(sections.get(story.category) ?? []), story]);
+  const rounds = Math.max(0, ...[...sections.values()].map((list) => list.length));
+  return Array.from({ length: rounds }, (_, round) => [...sections.values()].flatMap((list) => list.slice(round, round + 1))).flat();
 }
 
 /** Counts by reason or by any other field. @param {string[]} values @returns {Record<string, number>} */

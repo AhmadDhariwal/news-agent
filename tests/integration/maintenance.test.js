@@ -27,7 +27,7 @@ test('each problem is reported once', async () => {
   await db.exec(`
     UPDATE sources SET consecutive_failures = 12, last_error = '403' WHERE id = 'geo';
     INSERT INTO editions (edition_date, slot, status) VALUES ((now() AT TIME ZONE 'Asia/Karachi')::date, '10:00', 'failed'), ((now() AT TIME ZONE 'Asia/Karachi')::date, '11:00', 'skipped');
-    INSERT INTO ai_usage (usage_date, purpose, model) SELECT (now() AT TIME ZONE 'America/Los_Angeles')::date, 'x', 'm' FROM generate_series(1, 100);`);
+    INSERT INTO ai_usage (usage_date, purpose, model) SELECT (now() AT TIME ZONE 'America/Los_Angeles')::date, 'x', 'm' FROM generate_series(1, 200);`);
   assert.equal((await run('find-problems')).new_alerts, 4);
   assert.equal((await run('find-problems')).new_alerts, 0);
   assert.deepEqual((await problems()).map((p) => p.replace(/\d{4}-\d\d-\d\d/, 'DATE')), ['ai-cap', 'edition-DATE-10:00', 'edition-DATE-11:00', 'source-geo']);

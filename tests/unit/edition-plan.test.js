@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { countBy, planEdition } from '../../src/edition-plan.js';
+import { countBy, planEdition, smallPublishersOf, takeTurns } from '../../src/edition-plan.js';
 
 const NOW = Date.parse('2026-12-29T10:00:00Z');
 const settings = JSON.parse(readFileSync(new URL('../../config/settings.json', import.meta.url), 'utf8'));
@@ -47,4 +47,43 @@ test('a quiet day gives a short email, and an entertainment story is never the l
   assert.deepEqual(quiet.chosen.map((story) => story.category), ['pakistan', 'entertainment']);
   assert.deepEqual(quiet.left_out.map(({ reason }) => reason), ['not important enough']);
   assert.deepEqual(plan([]).chosen, []);
+});
+
+test('the limits for Gemini protect the morning editions', () => {
+  assert.equal(settings.ai_daily_cap, 200);
+  assert.equal(Math.min(settings.ai_edition_cap, Math.floor(settings.ai_daily_cap / 5)), 35);
+  // The day of Gemini starts at 13:00 in Karachi, so 10:00 and 11:00 are the last of its five editions.
+  assert.ok(settings.slots.length * settings.ai_edition_cap <= settings.ai_daily_cap);
+  assert.ok(settings.ai_seconds_between_requests >= 5);
+});
+
+test('the lead is an event with an accepted AI text, never a reaction', () => {
+  const text = (headline, kind = 'event') => ({ content_en: { headline, kind }, headline });
+  const reaction = make('world', 1, { importance: 9, is_ai: true, ...text('Mamdani calls US strikes on Cuba an act of war') });
+  const refusal = make('world', 1, { importance: 9, is_ai: true, ...text('Britain answers Washington', 'reaction') });
+  const original = make('world', 1, { importance: 9, is_ai: false, ...text('US bombs Cuba') });
+  const event = make('business', 1, { importance: 8, is_ai: true, ...text('Power price for industry falls by Rs 7') });
+  assert.equal(plan([...reaction, ...refusal, ...original, ...event]).chosen[0], event[0]);
+  assert.equal(plan([...original, ...make('sport', 1, { is_ai: true, ...text('Pakistan win the final') })]).chosen[0].category, 'sport', 'better than a lead without AI text');
+  assert.equal(plan(original).chosen[0], original[0], 'without any AI text the email still has a first story');
+  assert.equal(plan([...make('world', 1, { importance: 9, is_waiting: true, headline: 'UK refuses to support US strikes' }), ...make('world', 1, { importance: 7, is_waiting: true, headline: 'US strikes military port in Cuba' })]).chosen[0].importance, 7);
+});
+
+test('one website that is not major fills neither the email nor a section', () => {
+  const from = (publisher, is_major = false) => ({ is_ai: true, coverage: [{ publisher, source_id: publisher, is_major }] });
+  const sites = plan(['pakistan', 'technology', 'business', 'world'].flatMap((category) => make(category, 6, from('techjuice'))));
+  const count = countBy(sites.chosen.map((story) => story.category));
+  assert.equal(sites.chosen.length, 4);
+  assert.ok((count.pakistan ?? 0) <= 2 && (count.technology ?? 0) <= 2);
+  assert.ok(sites.left_out.some(({ reason }) => reason === 'enough stories from this website'));
+  assert.equal(plan(make('technology', 6, from('techjuice'))).chosen.length, 2);
+  assert.equal(plan(make('business', 6, from('geo-jang', true))).chosen.length, 5, 'a major publisher has no such limit');
+  const both = [{ publisher: 'techjuice', source_id: 'techjuice', name: 'TechJuice' }, { publisher: 'aaj', source_id: 'aaj', name: 'Aaj', is_major: true }];
+  assert.deepEqual(smallPublishersOf({ is_ai: true, coverage: both }), []);
+  assert.deepEqual(smallPublishersOf({ is_ai: false, coverage: both, sources: [{ name: 'TechJuice' }] }), ['techjuice'], 'the original text of one website counts for it');
+});
+
+test('sections take turns when stories are written', () => {
+  const order = takeTurns(['pakistan', 'pakistan', 'pakistan', 'business', 'sport', 'sport'].map((category, index) => ({ category, index })));
+  assert.deepEqual(order.map((story) => story.index), [0, 3, 4, 1, 5, 2]);
 });

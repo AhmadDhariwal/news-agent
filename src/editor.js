@@ -1,8 +1,8 @@
 // The decisions of the AI Editor that do not need AI, and the fallback when AI is not available.
+import { wholeSentences } from './check-text.js';
 import { canAutoMerge, groupByPairs } from './dedupe.js';
-import { truncate } from './normalize.js';
-import { planEdition } from './edition-plan.js';
-import { matchHeadlines, removeRepeatedEvents } from './match.js';
+import { planEdition, takeTurns } from './edition-plan.js';
+import { findCoveredHeadlines, matchHeadlines, removeRepeatedEvents } from './match.js';
 import { countMajorPublishers, isFreshEnough, isGadgetNews, isLowPriorityTitle, publisherOf, rankGroups } from './rank.js';
 import { regionOfSource } from './regions.js';
 
@@ -164,7 +164,8 @@ export function planJoins(groups, stories) {
 const majorCount = (story, matched) => countMajorPublishers([...(story.articles ?? story.coverage ?? []), ...matched]);
 
 /**
- * Picks the stories that need text: first those for this email, then every other good and fresh one.
+ * Picks the stories that need text: first those for this email, then every other good and fresh one. The lead is first,
+ * and the sections take turns.
  * Restricted headlines are only counted here.
  * @param {{ waiting: any[], ready: any[], headlines?: any[], nowMs: number, slot?: string | null, settings: any }} input
  * @returns {any[]} With is_selected and is_lead.
@@ -175,9 +176,11 @@ export function chooseStoriesToWrite({ waiting, ready, headlines = [], nowMs, sl
   for (const story of all) story.major_count = majorCount(story, matches.get(story) ?? []);
   const { chosen, left_out } = planEdition(all, { settings, nowMs, slot });
   const isUseful = (/** @type {string} */ reason) => !['not important enough', 'too old'].includes(reason);
+  const [lead, ...rest] = chosen;
   return [
-    ...chosen.map((story, index) => ({ ...story, is_selected: true, is_lead: index === 0 })),
-    ...left_out.filter(({ reason }) => isUseful(reason)).map(({ story }) => ({ ...story, is_selected: false, is_lead: false })),
+    ...(lead ? [{ ...lead, is_selected: true, is_lead: true }] : []),
+    ...takeTurns(rest).map((story) => ({ ...story, is_selected: true, is_lead: false })),
+    ...takeTurns(left_out.filter(({ reason }) => isUseful(reason)).map(({ story }) => story)).map((story) => ({ ...story, is_selected: false, is_lead: false })),
   ].filter((story) => story.is_waiting).slice(0, settings.max_written ?? 60);
 }
 
@@ -188,7 +191,7 @@ export function orderArticles(articles) {
 }
 
 /** @param {any} article */
-const originalText = (article) => ({ headline: article.title, what_happened: article.snippet, why_it_matters: null, background: null, conflicting_reports: null, reading: null });
+const originalText = (article) => ({ headline: article.title, what_happened: wholeSentences(article.snippet), why_it_matters: null, background: null, conflicting_reports: null, reading: null });
 
 const SOURCE_ORDER = ['page', 'feed_full', 'feed_summary'];
 const sourceRow = (/** @type {any} */ article) => ({ url: article.url, source_name: article.source_name, title: article.title, label: article.ownership ?? null });
@@ -216,6 +219,31 @@ export function writtenVersions(stories, answers) {
       sources: [...bySource.values()].map(sourceRow),
     }];
   });
+}
+
+/**
+ * Collects the answers of one round of writing questions.
+ * @param {any[]} stories @param {any[]} questions @param {any[]} answers @param {number} attempt
+ * @returns {{ versions: any[], refused: Array<{ story_id: number, attempt: number, reason: string }>, weak: number[] }} weak: old news, which gets a low importance.
+ */
+export function collectTexts(stories, questions, answers, attempt) {
+  const byIndex = new Map(answers.map((answer) => [answer.index, answer]));
+  /** @type {any[]} */
+  const written = [];
+  /** @type {Array<{ story_id: number, attempt: number, reason: string }>} */
+  const refused = [];
+  /** @type {number[]} */
+  const weak = [];
+  for (const { index, known } of questions.filter((question) => !question.nothing)) {
+    const answer = byIndex.get(index);
+    if (answer?.ok) {
+      written.push(...answer.result.stories);
+      weak.push(...answer.result.weak);
+      refused.push(...answer.result.refused.map((/** @type {any} */ item) => ({ story_id: item.story_ref, attempt, reason: item.reason })));
+      refused.push(...answer.result.stories.filter((/** @type {any} */ story) => story.note).map((/** @type {any} */ story) => ({ story_id: story.story_ref, attempt, reason: `accepted with a fault: ${story.note}` })));
+    } else refused.push(...known.stories.map((/** @type {any} */ story) => ({ story_id: story.story_ref, attempt, reason: answer?.error ?? 'No answer' })));
+  }
+  return { versions: writtenVersions(stories, written), refused, weak };
 }
 
 /**
@@ -272,15 +300,16 @@ export function buildEdition({ stories, headlines, nowMs, slot = null, settings 
 
 /**
  * Chooses "More headlines": sources that must not go to AI, fresh for this edition, one line per event,
- * nothing that was shown before or that belongs to a story.
+ * nothing that was shown before or that is about a story of this email, in English or Urdu.
  * Shows the publisher's own RSS summary unchanged (up to 300 chars) only when terms allow it.
- * @param {{ articles: any[], pairs: Array<{ a: number, b: number }>, shownBeforeMs: number, nowMs: number, slot?: string | null, settings: any, usedIds?: number[], knownTitles?: string[] }} input
+ * @param {{ articles: any[], pairs: Array<{ a: number, b: number }>, shownBeforeMs: number, nowMs: number, slot?: string | null, settings: any, usedIds?: number[], knownTitles?: string[], stories?: any[] }} input
  */
-export function chooseHeadlines({ articles, pairs, shownBeforeMs, nowMs, slot = null, settings, usedIds = [], knownTitles = [] }) {
+export function chooseHeadlines({ articles, pairs, shownBeforeMs, nowMs, slot = null, settings, usedIds = [], knownTitles = [], stories = [] }) {
+  const covered = findCoveredHeadlines(stories, articles);
   const { auto } = splitPairs(articles, pairs, settings?.auto_merge_similarity ?? 0.78);
   const groups = groupByPairs(articles, auto)
     .filter((group) => !group.every((article) => isLowPriorityTitle(article.title)))
-    .filter((group) => group.every((article) => article.fetched_ms > shownBeforeMs && !article.story_id && !usedIds.includes(article.id)))
+    .filter((group) => group.every((article) => article.fetched_ms > shownBeforeMs && !article.story_id && !usedIds.includes(article.id) && !covered.has(article.id)))
     .filter((group) => {
       const newest = Math.max(...group.map((article) => article.published_ms));
       return isFreshEnough(newest, { nowMs, slot, importance: null, settings });
@@ -291,7 +320,7 @@ export function chooseHeadlines({ articles, pairs, shownBeforeMs, nowMs, slot = 
   return rankGroups(best.map((article) => [article]), { nowMs, limit: settings.max_headlines, minPerRegion: 2, categoryWeights: settings.category_weights })
     .map(([{ source_name, title, url, language, snippet, show_summary }]) => {
       const raw = show_summary && typeof snippet === 'string' ? snippet.trim() : '';
-      const summary = raw && raw !== title.trim() ? truncate(raw, 300) : null;
+      const summary = raw && raw !== title.trim() ? wholeSentences(raw, 300) || null : null;
       return { source: source_name, title, url, language, ...(summary ? { summary } : {}) };
     });
 }
