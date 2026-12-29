@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createMigratedDatabase } from './database.js';
+import { readFile } from 'node:fs/promises';
+import { createDatabase, createMigratedDatabase, MIGRATIONS } from './database.js';
 import { createApp } from '../../server/app.js';
+import { checkSchema, OLDER_DATABASE_MESSAGE } from '../../server/schema.js';
+import { getEdition, renderEdition } from '../../server/queries/editions.js';
 import { seed } from '../../web/dev/data.js';
 test('reader endpoints validate filters and protect restricted summaries', async (t) => {
   const db = await createMigratedDatabase();
@@ -86,4 +89,130 @@ test('reader endpoints validate filters and protect restricted summaries', async
   assert.equal((await get('editions')).editions.length, 0);
   await get('editions/1', 404);
   assert.ok((await get('home')).stories.length);
+});
+
+test('read-only transaction allows all API reads and blocks every write', async (t) => {
+  const raw = await createMigratedDatabase();
+  await seed(raw);
+  // Same read-only transaction wrapper used by scripts/lib/database.js connectReadOnly.
+  const readOnlyDb = {
+    async query(sql, params) {
+      await raw.query('BEGIN READ ONLY');
+      try {
+        const res = await raw.query(sql, params);
+        await raw.query('COMMIT');
+        return res;
+      } catch (err) {
+        await raw.query('ROLLBACK').catch(() => {});
+        throw err;
+      }
+    },
+  };
+  const server = createApp(readOnlyDb).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await raw.close();
+  });
+  const base = 'http://127.0.0.1:' + server.address().port;
+  for (const path of [
+    '/health',
+    '/api/home',
+    '/api/stories',
+    '/api/stories/51',
+    '/api/editions',
+    '/api/editions/6',
+    '/api/headlines',
+    '/api/sources',
+  ]) {
+    const res = await fetch(base + path);
+    assert.equal(res.status, 200, path);
+  }
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+    const res = await fetch(base + '/api/stories/51', { method });
+    assert.equal(res.status, 405, method);
+  }
+  const before = (await raw.query('SELECT count(*)::int AS n FROM stories')).rows[0].n;
+  await assert.rejects(
+    () => readOnlyDb.query("INSERT INTO stories(category, importance, headline) VALUES ('world', 5, 'x')"),
+    (err) => err.code === '25006',
+  );
+  await assert.rejects(
+    () => readOnlyDb.query("UPDATE stories SET headline = 'changed' WHERE id = 51"),
+    (err) => err.code === '25006',
+  );
+  await assert.rejects(
+    () => readOnlyDb.query('DELETE FROM stories WHERE id = 51'),
+    (err) => err.code === '25006',
+  );
+  await assert.rejects(
+    () => readOnlyDb.query("SELECT claim_edition('2026-12-30', '10:00')"),
+    (err) => err.code === '25006',
+  );
+  assert.equal((await raw.query('SELECT count(*)::int AS n FROM stories')).rows[0].n, before);
+});
+
+test('startup schema check stops with a clear message when migration 004 is missing', async (t) => {
+  const db = await createDatabase();
+  t.after(() => db.close());
+  for (const file of ['001_init.sql', '002_pipeline.sql', '003_improvements.sql']) {
+    const sql = await readFile(new URL(file, MIGRATIONS), 'utf8');
+    await db.exec(sql);
+  }
+  await assert.rejects(() => checkSchema(db), { message: OLDER_DATABASE_MESSAGE });
+
+  const mig004 = await readFile(new URL('004_next_phase.sql', MIGRATIONS), 'utf8');
+  await db.exec(mig004);
+  await checkSchema(db);
+});
+
+test('website shows the same stories, lead, order, sources and Read also links as the email edition', async (t) => {
+  const db = await createMigratedDatabase();
+  await seed(db);
+  const server = createApp(db).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await db.close();
+  });
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const dbItems = (
+    await db.query(
+      `SELECT d.story_id::int, d.sources, i.read_also, i.position
+       FROM edition_items i JOIN story_details d ON d.version_id = i.story_version_id
+       WHERE i.edition_id = 6 ORDER BY i.position`,
+    )
+  ).rows;
+
+  const home = await (await fetch(base + '/api/home')).json();
+  const editionApi = await (await fetch(base + '/api/editions/6')).json();
+  const leadDetail = await (await fetch(base + '/api/stories/' + dbItems[0].story_id)).json();
+  const email = await renderEdition(db, await getEdition(db, 6));
+
+  // Same story IDs and exact order across DB, /api/home, and /api/editions/:id
+  const expectedIds = dbItems.map((r) => r.story_id);
+  assert.deepEqual(
+    home.stories.map((s) => s.story_id),
+    expectedIds,
+  );
+  assert.deepEqual(
+    editionApi.stories.map((s) => s.story_id),
+    expectedIds,
+  );
+  // Same lead story
+  assert.equal(home.stories[0].story_id, dbItems[0].story_id);
+  assert.equal(editionApi.stories[0].story_id, dbItems[0].story_id);
+  assert.ok(email.html.includes(home.stories[0].content_en.headline));
+  // Same sources on every story
+  for (let i = 0; i < dbItems.length; i++) {
+    assert.deepEqual(home.stories[i].sources, dbItems[i].sources);
+    assert.deepEqual(editionApi.stories[i].sources, dbItems[i].sources);
+    assert.deepEqual(editionApi.stories[i].read_also, dbItems[i].read_also);
+  }
+  // Same Read also links on story page and in email HTML
+  assert.deepEqual(leadDetail.read_also, dbItems[0].read_also);
+  for (const link of dbItems[0].read_also) {
+    assert.ok(email.html.includes(link.url), `email includes Read also link ${link.url}`);
+    assert.ok(email.html.includes(link.name), `email includes Read also publisher ${link.name}`);
+  }
 });

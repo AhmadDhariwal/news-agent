@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createApp } from '../../server/app.js';
+import { describeDatabaseError } from '../../server/errors.js';
 import { createMigratedDatabase } from './database.js';
 
 let db;
@@ -116,5 +117,27 @@ test('a database error is logged, and the client sees no details', async () => {
     assert.ok(!(await health.text()).includes('password'));
   } finally {
     broken.close();
+  }
+});
+
+test('describeDatabaseError prints the error kind without leaking addresses, passwords or article text', () => {
+  const missingColumn = Object.assign(
+    new Error('column "secret_article_text" at postgresql://user:supersecret@db.neon.tech/news does not exist'),
+    { code: '42703' },
+  );
+  const authError = Object.assign(
+    new Error('password authentication failed for user "news" on host secret.neon.tech'),
+    { code: '28P01' },
+  );
+  const refused = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5433'), { code: 'ECONNREFUSED' });
+  const unknown = new Error('raw article headline and postgresql://user:pw@host/db');
+
+  assert.equal(describeDatabaseError(missingColumn), 'column does not exist');
+  assert.equal(describeDatabaseError(authError), 'database authentication failed');
+  assert.equal(describeDatabaseError(refused), 'database connection refused');
+  assert.equal(describeDatabaseError(unknown), 'database error');
+  for (const err of [missingColumn, authError, refused, unknown]) {
+    const text = describeDatabaseError(err);
+    assert.ok(!text.includes('supersecret') && !text.includes('neon.tech') && !text.includes('article') && !text.includes('127.0.0.1'));
   }
 });
