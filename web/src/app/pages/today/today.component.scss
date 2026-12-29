@@ -43,7 +43,7 @@ select {
 .columns h2 bdi {
   font-size: 1.375rem;
 }
-.columns a {
+.columns .card {
   display: block;
   border-block-start: 1px solid var(--line);
   padding-block: 1.25rem;
@@ -117,7 +117,7 @@ select {
   padding-block: var(--space);
   justify-content: space-between;
 }
-.columns a:not(.lead) {
+.columns .card:not(.lead) {
   padding-block: var(--space);
 }
 .columns .lead {

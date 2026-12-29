@@ -4,7 +4,11 @@
 } @else if (home.value(); as data) {
   <div class="edition">
     <h1>{{ reader.label('Today') }}</h1>
-    <select aria-label="Edition in Karachi time" #picker (change)="select(picker.value)">
+    <select
+      [attr.aria-label]="reader.text('Edition in Karachi time', 'کراچی کے وقت کے مطابق شمارہ')"
+      #picker
+      (change)="select(picker.value)"
+    >
       @for (e of data.editions; track e.id) {
         <option [value]="$first ? '' : e.id" [selected]="e.id === data.edition?.id">
           {{ editionLabel(e.date, e.slot) }}
@@ -12,9 +16,10 @@
       }
     </select>
   </div>
+  <brief-tools [items]="data.stories" />
   <div class="columns">
-    @if (data.stories[0]; as lead) {
-      <a class="lead" [routerLink]="['/story', lead.story_id]" queryParamsHandling="preserve">
+    @if (visible()[0]; as lead) {
+      <div class="lead card">
         <div class="kicker">
           @if (reader.mode() === 'ur') {
             <bdi dir="rtl" lang="ur">{{ leadSection() }} · اہم خبر</bdi>
@@ -22,7 +27,7 @@
             {{ lead.category }} <span>· Lead story</span>
           }
         </div>
-        <brief-spread [item]="lead" />
+        <brief-spread [order]="order()" [item]="lead" />
         <span class="link">
           @if (reader.mode() === 'ur') {
             <bdi dir="rtl" lang="ur">پوری خبر پڑھیں ←</bdi>
@@ -30,7 +35,7 @@
             Read full story →
           }
         </span>
-      </a>
+      </div>
     } @else {
       <p>{{ reader.text('No stories in this edition.', 'اس شمارے میں خبریں نہیں ہیں۔') }}</p>
     }
@@ -49,9 +54,14 @@
                 }
               </h2>
               @for (s of group.items; track s.story_id) {
-                <a [routerLink]="['/story', s.story_id]" queryParamsHandling="preserve"
-                  ><brief-spread [item]="s" [compact]="true" [featured]="primary && $first"
-                /></a>
+                <div class="card">
+                  <brief-spread
+                    [order]="order()"
+                    [item]="s"
+                    [compact]="true"
+                    [featured]="primary && $first"
+                  />
+                </div>
               }
             </section>
           }
@@ -59,16 +69,6 @@
       </div>
     }
   </div>
-  <nav class="bottom" aria-label="Sections">
-    @for (name of ['Today', 'Pakistan', 'World', 'More']; track name) {
-      <a
-        routerLink="/"
-        queryParamsHandling="preserve"
-        [fragment]="name === 'Today' ? 'top' : name === 'More' ? 'Business' : name"
-        >{{ reader.label(name) }}</a
-      >
-    }
-  </nav>
 } @else {
-  <div class="loading" aria-label="Loading news" role="status"></div>
+  <div class="loading" role="status"></div>
 }

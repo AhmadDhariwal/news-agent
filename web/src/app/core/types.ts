@@ -14,8 +14,10 @@ export interface Source {
   label?: string;
 }
 export interface Story {
+  created_at?: string;
   story_id: number;
   category: string;
+  world_region: string | null;
   country: string | null;
   published_at: string;
   video?: { youtube_id: string; title: string; channel: string } | null;
@@ -41,4 +43,23 @@ export interface Home {
   editions: Edition[];
   edition: Edition | null;
   stories: Story[];
+}
+
+export interface Headline {
+  id: number;
+  title: string;
+  source: string;
+  url: string;
+  region: string;
+  language: string;
+  summary: string | null;
+  label: string | null;
+}
+export interface PageResult {
+  stories?: Story[];
+  headlines?: Headline[];
+  total?: number;
+  editions?: Edition[];
+  date?: string;
+  slot?: string;
 }

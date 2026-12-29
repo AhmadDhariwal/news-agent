@@ -5,7 +5,19 @@
   {{ reader.text('The news could not be loaded.', 'خبر لوڈ نہیں ہو سکی۔') }}
   <button (click)="story.reload()">{{ reader.text('Try again', 'دوبارہ کوشش کریں') }}</button>
 } @else if (story.value(); as s) {
-  <article>
+  <article [attr.data-detail]="s.story_id">
+    <div class="controls actions">
+      <button (click)="state.save(s.story_id)">
+        {{
+          state.saved().includes(s.story_id)
+            ? reader.text('Remove saved', 'ہٹائیں')
+            : reader.text('Save', 'محفوظ کریں')
+        }}
+      </button>
+      <button (click)="copy()">{{ reader.text('Copy link', 'لنک کاپی کریں') }}</button>
+      <button (click)="print()">{{ reader.text('Print or PDF', 'پرنٹ') }}</button>
+      <span role="status">{{ state.message() }}</span>
+    </div>
     <div class="kicker">
       {{ reader.label(s.category) }}
       @if (s.country && s.country.toLowerCase() !== s.category) {
@@ -48,9 +60,7 @@
         <h2>{{ reader.text('Related stories', 'متعلقہ خبریں') }}</h2>
       }
       @for (item of s.related; track item.story_id) {
-        <a [routerLink]="['/story', item.story_id]" queryParamsHandling="preserve"
-          ><brief-spread [item]="item" [compact]="true"
-        /></a>
+        <div class="card"><brief-spread [item]="item" [compact]="true" /></div>
       }
       @if (s.earlier.length) {
         <h2>{{ reader.text('Earlier versions', 'پہلے کی خبریں') }}</h2>
@@ -59,6 +69,11 @@
         <brief-spread [item]="item" [compact]="true" />
       }
     </footer>
+    @if (state.next(s.story_id); as next) {
+      <a class="link next" [routerLink]="['/story', next]" queryParamsHandling="preserve">{{
+        reader.text('Next story →', 'اگلی خبر ←')
+      }}</a>
+    }
   </article>
 } @else {
   <div class="loading" aria-label="Loading story" role="status"></div>

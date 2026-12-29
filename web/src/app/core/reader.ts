@@ -27,7 +27,9 @@ export class Reader {
     { id: 'ur', name: 'Urdu' },
     { id: 'both', name: 'Both' },
   ] as const;
+  printing = signal(false);
   readonly mode = computed(() => {
+    if (this.printing()) return 'both';
     const value = this.query()?.get('lang') ?? read('language');
     return this.options.find((o) => o.id === value)?.id ?? 'both';
   });
@@ -52,14 +54,29 @@ export class Reader {
       archive: 'گزشتہ شمارے',
       search: 'تلاش',
       saved: 'محفوظ خبریں',
+      edition: 'شمارہ',
+      national: 'قومی',
+      provincial: 'صوبائی',
+      economy: 'معیشت',
+      security: 'سلامتی',
+      courts: 'عدالتیں',
+      other: 'دیگر',
       settings: 'ترتیبات',
     };
     return this.ur() ? (words[name.toLowerCase()] ?? name) : name;
   }
-  readonly dark = signal(
-    (read('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) ===
-      'dark',
-  );
+  demo = signal(false);
+  theme = signal(read('theme') ?? 'system');
+  private media = matchMedia('(prefers-color-scheme: dark)');
+  private system = signal(this.media.matches);
+  constructor() {
+    this.media.addEventListener?.('change', (e) => this.system.set(e.matches));
+  }
+  dark = computed(() => (this.theme() === 'system' ? this.system() : this.theme() === 'dark'));
+  setTheme(value: string) {
+    this.theme.set(value);
+    remember('theme', value);
+  }
   choose(lang: Mode) {
     remember('language', lang);
     this.router.navigate([], {
@@ -69,8 +86,7 @@ export class Reader {
     });
   }
   toggle() {
-    this.dark.update((d) => !d);
-    remember('theme', this.dark() ? 'dark' : 'light');
+    this.setTheme(this.dark() ? 'light' : 'dark');
   }
 }
 

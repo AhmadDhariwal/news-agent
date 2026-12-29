@@ -3,10 +3,12 @@
 @let u = ur();
 @let d = detail();
 @let list = compact();
-@let short = list && !featured();
+@let short = list && !featured() && !reader.printing();
 @let pic = picture();
 @let clip = video();
 <section
+  [class.read]="!d && state.seen().includes(s.story_id)"
+  [class.quick]="!d && state.quick() && !expanded()"
   [class.pair]="e && u"
   [class.compact]="list"
   [class.featured]="featured()"
@@ -24,16 +26,50 @@
   }
   <div class="copy">
     @if ((!s.content_en && reader.mode() !== 'ur') || (!s.content_ur && reader.mode() !== 'en')) {
-      <small>{{ e ? 'English' : 'Urdu' }} only</small>
+      <small>{{
+        e ? reader.text('English only', 'صرف انگریزی') : reader.text('Urdu only', 'صرف اردو')
+      }}</small>
     }
-    <div class="row titles" role="heading" [attr.aria-level]="d ? 1 : list ? 3 : 2">
+
+    <ng-template #words>
       @if (e) {
         <bdi lang="en" dir="ltr">{{ e.headline }}</bdi>
       }
       @if (u) {
         <bdi lang="ur" dir="rtl">{{ u.headline }}</bdi>
       }
-    </div>
+    </ng-template>
+    <ng-template #link>
+      <a
+        class="headline"
+        [routerLink]="['/story', s.story_id]"
+        [attr.data-story]="s.story_id"
+        (click)="remember()"
+        [queryParams]="{ lang: reader.mode() }"
+      >
+        <span class="row titles"><ng-container *ngTemplateOutlet="words" /></span
+      ></a>
+    </ng-template>
+    @if (d) {
+      <h1 class="row titles"><ng-container *ngTemplateOutlet="words" /></h1>
+    } @else if (list && level() === 3) {
+      <h3><ng-container *ngTemplateOutlet="link" /></h3>
+    } @else {
+      <h2><ng-container *ngTemplateOutlet="link" /></h2>
+    }
+    @if (!d && state.quick()) {
+      <button class="expand" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+        {{
+          expanded()
+            ? reader.text('Hide summary', 'خلاصہ چھپائیں')
+            : reader.text('Summary', 'خلاصہ')
+        }}
+      </button>
+    }
+    @if (!d && state.isNew(s)) {
+      <strong class="new">{{ reader.text('New', 'نئی') }}</strong>
+    }
+
     @if (d) {
       <small>
         @if (s.is_update) {
@@ -79,7 +115,7 @@
       @if (e) {
         <p lang="en" dir="ltr">{{ short ? excerpt(e.what_happened, 'en') : e.what_happened }}</p>
       }
-      @if (u && (!list || !e)) {
+      @if (u && (!list || !e || reader.printing())) {
         <p lang="ur" dir="rtl">{{ short ? excerpt(u.what_happened, 'ur') : u.what_happened }}</p>
       }
     </div>

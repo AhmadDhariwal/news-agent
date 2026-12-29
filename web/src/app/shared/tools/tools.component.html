@@ -1,0 +1,18 @@
+<div class="controls">
+  <button [attr.aria-pressed]="!state.quick()" (click)="state.quick.set(true); state.toggle()">
+    {{ reader.text('Full', 'تفصیل') }}
+  </button>
+  <button [attr.aria-pressed]="state.quick()" (click)="state.quick.set(false); state.toggle()">
+    {{ reader.text('Quick', 'مختصر') }}
+  </button>
+  @if (count() || state.onlyNew()) {
+    <button [attr.aria-pressed]="state.onlyNew()" (click)="state.onlyNew.set(!state.onlyNew())">
+      {{
+        state.onlyNew()
+          ? reader.text('Show all', 'تمام خبریں')
+          : reader.text('Show only new', 'صرف نئی خبریں')
+      }}
+      ({{ count() }})
+    </button>
+  }
+</div>

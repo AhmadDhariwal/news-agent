@@ -1,3 +1,6 @@
+import { ReadingState } from '../../core/reading-state';
+import { RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { excerpt, pictureUrl, videoUrl } from '../../core/media';
 import {
   signal,
@@ -14,12 +17,21 @@ import { Reader, time } from '../../core/reader';
 import { Detail, Story } from '../../core/types';
 
 @Component({
+  imports: [RouterLink, NgTemplateOutlet],
   selector: 'brief-spread',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './story-spread.component.html',
   styleUrl: './story-spread.component.scss',
 })
 export class StorySpreadComponent {
+  state = inject(ReadingState);
+  expanded = signal(false);
+  order = input<number[]>([]);
+  remember() {
+    this.state.returnPosition = { url: location.pathname + location.search, y: window.scrollY };
+    if (this.order().length) this.state.order.set(this.order());
+  }
+  level = input(3);
   item = input.required<Story>();
   detail = input<Detail>();
   compact = input(false);
