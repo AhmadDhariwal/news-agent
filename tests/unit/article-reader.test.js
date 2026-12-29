@@ -158,7 +158,7 @@ test('one retry after an error, no request after the deadline, and one request a
   reset({ '/robots.txt': { status: 404 }, '/p1': { body: page(long('Page')) }, '/p2': { body: page(long('Page')) } });
   const pauses = [];
   await readArticles([1, 2].map((id) => job(id, { url: `http://pub.example/p${id}`, feed_url: 'http://feeds.example/x' })), {
-    download: (url, site) => local()(url.replace('http://pub.example', base), site), deadlineMs: Date.now() + 60000, pauseMs: 700, sleep: async (ms) => { pauses.push(ms); },
+    download: (url, site) => local({ timeoutMs: 10000 })(url.replace('http://pub.example', base), site), deadlineMs: Date.now() + 60000, pauseMs: 700, sleep: async (ms) => { pauses.push(ms); },
   });
   assert.equal(most, 1);
   assert.deepEqual(pauses, [700, 700]);

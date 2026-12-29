@@ -2,6 +2,31 @@
 
 Read this first when you continue the work. State on 29 December 2026.
 
+## Next phase, Part A: built and tested on this computer, not deployed
+
+The brief is `NEXT-PHASE.md`. Part B has not started. The code was not deployed, and no new source is on. The commits up to `42e683a` are on GitHub: they were pushed on 29 December between 16:59 and 17:12, not by the coding agent. Render then started to run every hour (first at 17:01), still with the old code and its old limits.
+
+| Step | State | Proof |
+| --- | --- | --- |
+| A1 problems of the 15:00 edition | Done | Cause of the missing texts: Gemini answered 503, and one wrong entry threw away a whole answer. Now a backup model, single checks and a second try. "Why it matters" was left out by Gemini, not by the code: 0 of 8 before, 27 of 27 in the best test |
+| A2 more text | Done | 11 pages and 14 full feed texts in one email of 27 stories. Agency reports are not opened |
+| A3 two lengths | Done | 53 of 56 stories had both lengths in both languages |
+| A4 collect every hour, two main sections | Done | 145 of 145 articles sorted, 56 stories written, 27 sent |
+| A5 sources | Table in `docs/sources.md` | Checked from here. The check on Render is still open. All new sources are off |
+| A6 limits | Measured | 263 to 323 s, at most 557 MiB. The free Gemini limits are not known, see below |
+| A7 | Partly | 129 unit and integration tests, 4 container tests, three real TEST emails. **`npm run cloud-test` was not run with this version** |
+
+Estimates: Render $1 a month (about 1,370 minutes, below the minimum price). Gemini 75 to 80 requests a day, limit 100. Database growth about 180 MB for articles, which then stays level because they are deleted after 90 days, and about 190 MB a year for stories.
+
+Known weak points:
+
+- The last test email had 7 of 29 stories with original text, because the tests of that day had used the local limit of 100 requests. The last changes in the writing rules (main event first, old events with their date, totals and parts) have therefore been tried only partly with the real Gemini.
+- The satellite story of TechJuice still has the headline "Pakistan launches", although the launch was in February.
+- One longer version (saved, not in the email) divided five deaths wrongly between two places. The code checks that numbers exist in the source, not that they are used correctly.
+- Geo and Global Voices cannot be read from this computer (certificate error), so the tests had fewer World stories than Render will have.
+
+Before the deployment: `cloud-test` changes the live database (migration 004, only additions). It uses about 25 Gemini requests, and the live version stops at 40 a day. Run it soon after 13:00 in Karachi, not close to an edition.
+
 | Milestone | State |
 | --- | --- |
 | 1 Foundation | **Done.** `n8n execute` proof in a clean 2 GB container: exit code 0, 55.4 s, 409 MiB |
@@ -16,8 +41,9 @@ Read this first when you continue the work. State on 29 December 2026.
 
 ## Next steps
 
-1. Review the results and approve pushing to `origin/main` (then **Manual Deploy** in Render).
-2. On Render, run the one-time feed check (`--check-feeds` or `CHECK_FEEDS_ONLY=1`) for Al Jazeera, The Hindu, The Indian Express and the extra Indian sources before turning any of them on.
+1. The owner checks the free Gemini limits, allows `cloud-test`, and approves the deployment. Then **Manual Deploy** in Render.
+2. On Render, run the one-time feed check (`--check-feeds` or `CHECK_FEEDS_ONLY=1`), and choose sources from the table.
+3. Part B only after several good live emails and a new approval.
 
 ## Not verified
 

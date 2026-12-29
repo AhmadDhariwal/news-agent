@@ -48,6 +48,7 @@ Write each story in simple English and in simple Urdu, for a reader who is not a
 
 - A story often has one main event, such as an attack, a decision or an accident, and later reactions to it. The headline and the first sentence are about the event itself: who did what, where and when. Reactions, protests and comments come after it, and never replace it.
 - News is what is new now. If an article mentions something that happened weeks or months ago, say when it happened, and never present it as today's news in the headline.
+- Keep a total and its parts apart. If five people died, two in one place and three in another, never write five in one place and three in another.
 - headline: one clear line, at most 100 characters, with the main fact: who did what, or what happened. If people died, the deaths come first, before damage, closed roads or delays. Do not copy the headline of an article.
 - what_happened: the short version. 2 to 3 short sentences, never more characters than short_max_characters in either language. The most important fact comes first. It must be clear without the reading version.
 - reading: the reading version, as a list of short paragraphs. What happened, then the key facts, then the background, then what happens next if the text says so. Write 150 to 350 words when the text has enough facts, but never more than reading_max_words. When the text is short, write only one or two short paragraphs. Never repeat a fact or add general sentences to make it longer.
