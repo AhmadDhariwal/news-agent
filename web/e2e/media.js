@@ -1,6 +1,8 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
+if (!(await (await fetch('http://localhost:4200/api/home')).json()).demo)
+  throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });

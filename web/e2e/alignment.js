@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+if (!(await (await fetch('http://localhost:4200/api/home')).json()).demo)
+  throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
 try {
   for (const width of [360, 768, 1024, 1280, 1440, 1680, 1920, 2560]) {
@@ -58,7 +60,7 @@ try {
       if (mode === 'both' || mode === 'ur')
         await page.screenshot({ path: 'shots/grid-' + width + '-' + mode + '.png' });
       assert.deepEqual(issues, [], width + ' ' + mode + ' ' + issues);
-      await page.locator('.lead .titles').click();
+      await page.locator('.lead .headline').press('Enter');
       await page.waitForSelector('footer');
       const bounds = await page.evaluate(() =>
         ['header', 'article', 'footer'].map((q) => {

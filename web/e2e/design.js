@@ -1,6 +1,8 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
+if (!(await (await fetch('http://localhost:4200/api/home')).json()).demo)
+  throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
 try {
   for (const width of [360, 768, 1440]) {
@@ -24,12 +26,12 @@ try {
     await page.getByRole('button', { name: 'Urdu', exact: true }).click();
     await page.waitForSelector('article [lang=en]', { state: 'detached' });
     await shot('urdu');
-    await page.getByRole('button', { name: 'English' }).click();
+    await page.getByRole('button', { name: 'انگریزی' }).click();
     await page.waitForSelector('article [lang=ur]', { state: 'detached' });
     await page.getByRole('button', { name: 'Dark theme' }).click();
     await shot('dark');
     await page.locator('.back').click();
-    await page.locator('select').selectOption('1');
+    await page.locator('.edition select').selectOption('1');
     await page
       .getByText(/Mehrabad/)
       .first()
