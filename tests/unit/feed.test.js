@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanFeed, parseFeed } from '../../src/feed.js';
+import { cleanFeed, feedTexts, parseFeed } from '../../src/feed.js';
 
 const NOW = Date.parse('2026-12-29T10:00:00Z');
 const options = { nowMs: NOW, maxAgeHours: 48 };
@@ -12,7 +12,7 @@ test('RSS items give title, link, text, image and date', () => {
     <pubDate>Tue, 29 Dec 2026 14:00:00 +0500</pubDate>`), { language: 'en' }, options);
   assert.deepEqual(row, {
     original_url: 'https://x.example/a/?utm_source=rss', canonical_url: 'https://x.example/a', title: 'Rates & prices', title_norm: 'rates prices',
-    snippet: 'First line .', language: 'en', image_url: 'https://x.example/p.jpg', published_at: '2026-12-29T09:00:00.000Z',
+    snippet: 'First line .', agency: null, language: 'en', image_url: 'https://x.example/p.jpg', published_at: '2026-12-29T09:00:00.000Z',
   });
 });
 
@@ -43,4 +43,15 @@ test('the WordPress footer is removed, and a page that is no feed is an error', 
   const [row] = cleanFeed(rss('<title>T</title><link>https://x.example/a</link><description>Real text. The post T appeared first on Example.</description>'), { language: 'en' }, options);
   assert.equal(row.snippet, 'Real text.');
   assert.throws(() => cleanFeed('<html>Log in</html>', { language: 'en' }, options), /No news items/);
+});
+
+test('the longest field is used for AI sources, the own summary for restricted ones and agency reports', () => {
+  const full = 'Long article text. '.repeat(40).trim();
+  const xml = (author) => rss(`<title>T</title><link>https://x.example/a</link><dc:creator>${author}</dc:creator><description>Short.</description><content:encoded><![CDATA[<p>${full}</p>]]></content:encoded>`);
+  const snippet = (author, ai_mode) => cleanFeed(xml(author), { language: 'en', ai_mode }, options)[0];
+  assert.ok(snippet('Staff', 'full').snippet.startsWith('Long article text.'));
+  assert.ok(Array.from(snippet('Staff', 'full').snippet).length <= 500);
+  assert.equal(snippet('Staff', 'headline_only').snippet, 'Short.');
+  assert.deepEqual([snippet('Web Desk, Reuters', 'full').snippet, snippet('Web Desk, Reuters', 'full').agency], ['Short.', 'Reuters']);
+  assert.equal(feedTexts(xml('Staff')).get('https://x.example/a').text, full);
 });

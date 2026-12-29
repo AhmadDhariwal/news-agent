@@ -15,10 +15,10 @@ export async function listStories(db, { category, search, page }) {
   // % and _ are wildcards in LIKE, so they are escaped.
   const pattern = search === null ? null : `%${search.replace(/[\\%_]/g, '\\$&')}%`;
   const { rows } = await db.query(
-    `SELECT story_id::int, version, category, importance, is_ai, what_changed, content_en, content_ur, image_url, published_at, sources,
+    `SELECT story_id::int, version, category, country, world_region, importance, is_ai, what_changed, content_en, content_ur, image_url, published_at, sources,
             count(*) OVER ()::int AS total
      FROM story_details d
-     WHERE version = (SELECT max(v.version) FROM story_versions v WHERE v.story_id = d.story_id)
+     WHERE d.status = 'active' AND version = (SELECT max(v.version) FROM story_versions v WHERE v.story_id = d.story_id)
        AND ($1::text IS NULL OR category = $1)
        AND ($2::text IS NULL OR concat_ws(' ', content_en->>'headline', content_en->>'what_happened', content_ur->>'headline', content_ur->>'what_happened') ILIKE $2)
      ORDER BY published_at DESC, story_id DESC LIMIT $3 OFFSET $4`,

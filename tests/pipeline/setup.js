@@ -29,18 +29,19 @@ const FEEDS = {
 const source = (id, over = {}) => ({ id, name: `Source ${id}`, language: 'en', region: 'world', category_hint: 'world', trust_weight: 1, ai_mode: 'full', enabled: true, ...over });
 const SOURCES = [source('alpha'), source('beta'), source('urdu', { language: 'ur', region: 'pakistan' }), source('closed', { ai_mode: 'headline_only' }), source('notafeed'), source('broken')];
 
-const urduText = { headline: 'چلی میں زلزلہ', what_happened: 'چلی میں زلزلہ آیا۔', why_it_matters: 'یہ اہم ہے۔', background: null, conflicting_reports: null };
+const urduText = { reading: ['چلی میں زلزلہ آیا۔'], headline: 'چلی میں زلزلہ', what_happened: 'چلی میں زلزلہ آیا۔', why_it_matters: 'یہ اہم ہے۔', background: null, conflicting_reports: null };
 
 /** Answers like Gemini: earthquake articles become one story, all others stay separate. */
 function answer(data) {
+  if (!data.articles && data.stories.every((story) => !story.articles)) return { groups: [{ relation: 'same', story_ids: data.stories.filter((story) => /earthquake|زلزلہ/.test(story.headline)).map((story) => story.id) }] };
   if (data.articles) {
     const isQuake = (article) => /earthquake|زلزلہ/.test(article.title);
     const groups = [data.articles.filter(isQuake), ...data.articles.filter((article) => !isQuake(article)).map((article) => [article])].filter((group) => group.length > 0);
-    return { stories: groups.map((group) => ({ article_ids: group.map((article) => article.id), existing_story_id: null, category: 'world', importance: isQuake(group[0]) ? 9 : 5, status: 'new' })) };
+    return { stories: groups.map((group) => ({ article_ids: group.map((article) => article.id), existing_story_id: null, category: 'world', importance: isQuake(group[0]) ? 9 : 5, status: 'new', country: 'Chile', world_region: 'americas', topic: 'other' })) };
   }
   return { stories: data.stories.map((story) => ({
     story_ref: story.story_ref, what_changed: null, urdu: urduText,
-    english: { headline: `AI headline ${story.articles[0].title.slice(0, 30)}`, what_happened: 'AI explanation.', why_it_matters: 'AI reason.', background: null, conflicting_reports: null },
+    english: { headline: `AI headline ${(story.articles.find((article) => article.language === 'en')?.title ?? '').slice(0, 30)}`, what_happened: 'AI explanation.', why_it_matters: 'AI reason.', reading: ['AI reading version.'], background: null, conflicting_reports: null },
   })) };
 }
 
@@ -56,22 +57,23 @@ export async function createScenario(name) {
     let body = '';
     for await (const chunk of request) body += chunk;
     web.aiRequests.push(body);
+    if (web.ai === 'main model down' && !request.url.includes(settings.ai_fallback_model)) { response.writeHead(503).end('{}'); return; }
     if (web.ai === 'down') { response.writeHead(503).end('{"error":{"status":"UNAVAILABLE"}}'); return; }
-    const text = web.ai === 'invalid once' && web.aiRequests.length === 1 ? '{"stories": "wrong"}' : JSON.stringify(answer(JSON.parse(JSON.parse(body).contents[0].parts[0].text)));
+    const text = web.ai === 'invalid once' && web.aiRequests.length === 1 ? '{"stories": "wrong"}' : JSON.stringify(web.change?.(answer(JSON.parse(JSON.parse(body).contents[0].parts[0].text)), web.aiRequests.length) ?? answer(JSON.parse(JSON.parse(body).contents[0].parts[0].text)));
     response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] }));
   });
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+  const settings = JSON.parse(await readFile(path.join(ROOT, 'config', 'settings.json'), 'utf8'));
   const base = `http://host.docker.internal:${server.address().port}`;
   const mail = await startMailServer();
 
   const config = await mkdtemp(path.join(tmpdir(), 'news-agent-config-'));
   await cp(path.join(ROOT, 'config'), config, { recursive: true });
-  const settings = JSON.parse(await readFile(path.join(config, 'settings.json'), 'utf8'));
   const slot = karachiTime(Date.now()).time;
   await writeFile(path.join(config, 'settings.json'), JSON.stringify({
-    ...settings, slots: [slot], poem_slot: slot, ai_base_url: `${base}/ai`, ai_seconds_between_requests: 0, ai_seconds_before_retry: 1,
+    ...settings, slots: [slot], poem_slot: slot, ai_base_url: `${base}/ai`, ai_seconds_between_requests: 0, ai_seconds_before_retry: 1, article_max_seconds: 20,
   }));
-  await writeFile(path.join(config, 'sources.json'), JSON.stringify(SOURCES.map((s) => ({ ...s, feed_url: `${base}/feed/${s.id}` }))));
+  await writeFile(path.join(config, 'sources.json'), JSON.stringify(SOURCES.map((s) => ({ ...s, feed_url: `${base}/feed/${s.id}`, site: 'host.docker.internal', fetch_article: s.ai_mode === 'full' }))));
 
   const database = `news_test_${name}`;
   const admin = await connect(localDatabaseUrl());

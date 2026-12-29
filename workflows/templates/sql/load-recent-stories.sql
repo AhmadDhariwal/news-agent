@@ -5,8 +5,8 @@ SELECT jsonb_build_object(
   'stories', COALESCE((
     SELECT jsonb_agg(jsonb_build_object('id', id, 'headline', headline) ORDER BY id DESC) FROM (
       SELECT s.id, s.headline FROM stories s, settings w
-      WHERE w.key = 'duplicate_window_hours' AND s.updated_at > now() - make_interval(hours => w.value::int)
-      ORDER BY s.updated_at DESC, s.id DESC LIMIT 120
+      WHERE w.key = 'duplicate_window_hours' AND s.status = 'active' AND s.updated_at > now() - make_interval(hours => w.value::int)
+      ORDER BY s.updated_at DESC, s.id DESC LIMIT 200
     ) recent
   ), '[]'::jsonb)
 ) AS context

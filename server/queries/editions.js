@@ -27,7 +27,7 @@ export async function getEdition(db, id) {
   );
   if (!edition) return null;
   const { rows: stories } = await db.query(
-    `SELECT d.story_id::int, d.version, d.category, d.importance, d.is_update, d.what_changed, d.is_ai, d.content_en, d.content_ur, d.image_url, d.published_at, d.sources
+    `SELECT d.story_id::int, d.version, d.category, d.country, d.world_region, d.importance, d.is_update, d.what_changed, d.is_ai, d.content_en, d.content_ur, d.image_url, d.published_at, d.sources, d.text_source, i.read_also
      FROM edition_items i JOIN story_details d ON d.version_id = i.story_version_id
      WHERE i.edition_id = $1 ORDER BY i.position`,
     [id],

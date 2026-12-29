@@ -4,10 +4,20 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Asia/Karachi"
+    "timezone": "Asia/Karachi",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
   "nodes": [
     {
+      "parameters": {
+        "content": "## 1. Count first\nEvery request is counted in the table ai_usage before it is made. When the daily limit or the time is used up, Gemini is not called.",
+        "width": 820,
+        "height": 330,
+        "color": 7
+      },
       "id": "gemini-01",
       "name": "Note: 1. Count first",
       "type": "n8n-nodes-base.stickyNote",
@@ -15,76 +25,90 @@
       "position": [
         -40,
         -150
-      ],
-      "parameters": {
-        "content": "## 1. Count first\nEvery request is counted in the table ai_usage before it is made, also a second try. When the daily limit is reached, Gemini is not called.",
-        "width": 640,
-        "height": 530,
-        "color": 7
-      }
+      ]
     },
     {
+      "parameters": {
+        "content": "## 2. Ask and check\nSeveral questions run at the same time, started a few seconds apart to stay under the limit per minute. Every answer is checked before anything is used.",
+        "width": 880,
+        "height": 330,
+        "color": 5
+      },
       "id": "gemini-02",
       "name": "Note: 2. Ask and check",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        800,
         -150
-      ],
-      "parameters": {
-        "content": "## 2. Ask and check\nThe answer must be valid JSON with only known ids. A wrong answer gets one second try. The wait keeps us under the limit per minute.",
-        "width": 1300,
-        "height": 530,
-        "color": 5
-      }
+      ]
     },
     {
+      "parameters": {
+        "content": "## 3. Backup model\nA question that got no answer at all (for example 503) goes to the second model once. Each model has its own free limit.",
+        "width": 880,
+        "height": 330,
+        "color": 4
+      },
       "id": "gemini-03",
+      "name": "Note: 3. Backup model",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        800,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "gemini-04",
       "name": "When asked by another workflow",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.3,
       "position": [
         0,
         0
-      ],
-      "parameters": {
-        "inputSource": "passthrough"
-      }
+      ]
     },
     {
-      "id": "gemini-04",
-      "name": "Reserve a request",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.9,
-      "position": [
-        220,
-        0
-      ],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/reserve-request.sql",
         "options": {
-          "queryReplacement": "={{ [$('When asked by another workflow').first().json.purpose, $('When asked by another workflow').first().json.ai.ai_model, $('When asked by another workflow').first().json.ai.ai_daily_cap, $runIndex === 0] }}"
+          "queryReplacement": "={{ [$json.index, $json.purpose, $json.model ?? $json.ai.ai_model, $json.ai.ai_daily_cap, $json.deadline, $json.model ? null : ($json.ai.ai_fallback_model ?? null)] }}"
         }
       },
+      "id": "gemini-05",
+      "name": "Reserve a request",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        200,
+        0
+      ],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
           "name": "News database"
         }
-      },
-      "executeOnce": true
+      }
     },
     {
-      "id": "gemini-05",
-      "name": "May we ask?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.4,
+      "parameters": {
+        "jsCode": "@code/keep-allowed.js"
+      },
+      "id": "gemini-06",
+      "name": "Keep the allowed questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        440,
+        400,
         0
-      ],
+      ]
+    },
+    {
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -96,8 +120,8 @@
           },
           "conditions": [
             {
-              "id": "gemini-c5",
-              "leftValue": "={{ $json.usage_id !== null }}",
+              "id": "gemini-c7",
+              "leftValue": "={{ !$json.nothing }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -108,42 +132,48 @@
           ]
         },
         "options": {}
-      }
+      },
+      "id": "gemini-07",
+      "name": "May we ask?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        600,
+        0
+      ]
     },
     {
-      "id": "gemini-06",
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": "={{ $runIndex === 0 ? $json.ai.ai_seconds_between_requests : $json.ai.ai_seconds_before_retry }}",
+        "unit": "seconds"
+      },
+      "id": "gemini-08",
       "name": "Wait a moment",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.3,
       "position": [
-        660,
+        840,
         0
-      ],
-      "parameters": {
-        "resume": "timeInterval",
-        "amount": "={{ $runIndex === 0 ? $('When asked by another workflow').first().json.ai.ai_seconds_between_requests : $('When asked by another workflow').first().json.ai.ai_seconds_before_retry }}",
-        "unit": "seconds"
-      }
+      ]
     },
     {
-      "id": "gemini-07",
-      "name": "Call Gemini",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        880,
-        0
-      ],
       "parameters": {
         "method": "POST",
-        "url": "={{ $('When asked by another workflow').first().json.ai.ai_base_url }}/{{ $('When asked by another workflow').first().json.ai.ai_model }}:generateContent",
+        "url": "={{ $json.ai.ai_base_url }}/{{ $json.model }}:generateContent",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($('When asked by another workflow').first().json.request) }}",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
         "options": {
-          "timeout": 60000,
+          "timeout": 75000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": "={{ $json.ai.ai_seconds_between_requests * 1000 }}"
+            }
+          },
           "response": {
             "response": {
               "fullResponse": true,
@@ -153,6 +183,14 @@
           }
         }
       },
+      "id": "gemini-09",
+      "name": "Call Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1060,
+        0
+      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "newsGemini000001",
@@ -162,34 +200,34 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "gemini-08",
-      "name": "Check the answer",
+      "parameters": {
+        "jsCode": "@code/check-answers.js"
+      },
+      "id": "gemini-10",
+      "name": "Check the answers",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1100,
+        1280,
         0
-      ],
-      "parameters": {
-        "jsCode": "@code/check-answer.js"
-      }
+      ]
     },
     {
-      "id": "gemini-09",
-      "name": "Save the result",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.9,
-      "position": [
-        1320,
-        0
-      ],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/record-answer.sql",
         "options": {
-          "queryReplacement": "={{ [$json.usage_id, $json.ok, $json.error, JSON.stringify($json.stories)] }}"
+          "queryReplacement": "={{ [$json.usage_id, $json.ok, $json.error] }}"
         }
       },
+      "id": "gemini-11",
+      "name": "Save the results",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1500,
+        0
+      ],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -198,14 +236,19 @@
       }
     },
     {
-      "id": "gemini-10",
-      "name": "Finished?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.4,
+      "parameters": {
+        "jsCode": "@code/backup-questions.js"
+      },
+      "id": "gemini-12",
+      "name": "Questions for the backup model",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        1540,
-        0
-      ],
+        840,
+        350
+      ]
+    },
+    {
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -217,8 +260,8 @@
           },
           "conditions": [
             {
-              "id": "gemini-c10",
-              "leftValue": "={{ $json.ok || $runIndex >= 1 }}",
+              "id": "gemini-c13",
+              "leftValue": "={{ !$json.nothing }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -229,20 +272,28 @@
           ]
         },
         "options": {}
-      }
+      },
+      "id": "gemini-13",
+      "name": "Try the backup model?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1060,
+        350
+      ]
     },
     {
-      "id": "gemini-11",
-      "name": "Return the answer",
+      "parameters": {
+        "jsCode": "@code/return-answers.js"
+      },
+      "id": "gemini-14",
+      "name": "Return the answers",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
-        0
-      ],
-      "parameters": {
-        "jsCode": "@code/return-answer.js"
-      }
+        1500,
+        350
+      ]
     }
   ],
   "connections": {
@@ -258,6 +309,17 @@
       ]
     },
     "Reserve a request": {
+      "main": [
+        [
+          {
+            "node": "Keep the allowed questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep the allowed questions": {
       "main": [
         [
           {
@@ -279,7 +341,7 @@
         ],
         [
           {
-            "node": "Return the answer",
+            "node": "Return the answers",
             "type": "main",
             "index": 0
           }
@@ -301,47 +363,58 @@
       "main": [
         [
           {
-            "node": "Check the answer",
+            "node": "Check the answers",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Check the answer": {
+    "Check the answers": {
       "main": [
         [
           {
-            "node": "Save the result",
+            "node": "Save the results",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save the result": {
+    "Save the results": {
       "main": [
         [
           {
-            "node": "Finished?",
+            "node": "Questions for the backup model",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Finished?": {
+    "Questions for the backup model": {
       "main": [
         [
           {
-            "node": "Return the answer",
+            "node": "Try the backup model?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Try the backup model?": {
+      "main": [
+        [
+          {
+            "node": "Reserve a request",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Reserve a request",
+            "node": "Return the answers",
             "type": "main",
             "index": 0
           }

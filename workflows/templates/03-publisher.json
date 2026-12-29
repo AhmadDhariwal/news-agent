@@ -33,7 +33,7 @@
         -150
       ],
       "parameters": {
-        "content": "## 2. Build\nChooses fresh, important stories not sent before (at most 12), adds fresh headlines (with unchanged RSS summaries only where terms allow) and at 21:00 a poem, and builds the email.",
+        "content": "## 2. Build\nPlans the sections: a lead, Pakistan, World by region, and four smaller ones, up to 30 stories. Restricted headlines about the same event become \"Read also\" links, matched in code only. At 21:00 a poem is added.",
         "width": 420,
         "height": 330,
         "color": 7
@@ -238,7 +238,7 @@
         "operation": "executeQuery",
         "query": "@sql/mark-sent.sql",
         "options": {
-          "queryReplacement": "={{ [$('Claim the edition').first().json.edition_id, JSON.stringify($('Build the email').first().json.version_ids), JSON.stringify($('Build the email').first().json.headlines), $('Build the email').first().json.poem_id] }}"
+          "queryReplacement": "={{ [$('Claim the edition').first().json.edition_id, JSON.stringify($('Build the email').first().json.items), JSON.stringify($('Build the email').first().json.headlines), $('Build the email').first().json.poem_id, JSON.stringify($('Build the email').first().json.numbers)] }}"
         }
       },
       "credentials": {

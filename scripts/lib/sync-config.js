@@ -30,14 +30,22 @@ export async function syncConfig(db, dir) {
        ON CONFLICT (id) DO UPDATE SET name_en = EXCLUDED.name_en, name_ur = EXCLUDED.name_ur, sort_order = EXCLUDED.sort_order`,
       [categories],
     );
+    // "Region" was a section until December 2026. It is part of World now, also for older stories.
+    if (!JSON.parse(categories).some((/** @type {any} */ category) => category.id === 'region')) {
+      await db.query(`UPDATE stories SET category = 'world' WHERE category = 'region'`);
+      await db.query(`UPDATE sources SET category_hint = 'world' WHERE category_hint = 'region'`);
+      await db.query(`DELETE FROM categories WHERE id = 'region'`);
+    }
     await db.query('UPDATE sources SET enabled = false WHERE id NOT IN (SELECT value->>\'id\' FROM jsonb_array_elements($1::jsonb))', [sources]);
     await db.query(
-      `INSERT INTO sources (id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled, publisher, show_summary)
-       SELECT id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled, publisher, COALESCE(show_summary, false)
+      `INSERT INTO sources (id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled, publisher, show_summary, fetch_article, site, is_major, ownership)
+       SELECT id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled, publisher, COALESCE(show_summary, false),
+              COALESCE(fetch_article, false), site, COALESCE(is_major, false), ownership
        FROM jsonb_populate_recordset(NULL::sources, $1::jsonb)
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, feed_url = EXCLUDED.feed_url, language = EXCLUDED.language,
          region = EXCLUDED.region, category_hint = EXCLUDED.category_hint, trust_weight = EXCLUDED.trust_weight,
-         ai_mode = EXCLUDED.ai_mode, enabled = EXCLUDED.enabled, publisher = EXCLUDED.publisher, show_summary = EXCLUDED.show_summary`,
+         ai_mode = EXCLUDED.ai_mode, enabled = EXCLUDED.enabled, publisher = EXCLUDED.publisher, show_summary = EXCLUDED.show_summary,
+         fetch_article = EXCLUDED.fetch_article, site = EXCLUDED.site, is_major = EXCLUDED.is_major, ownership = EXCLUDED.ownership`,
       [sources],
     );
     await db.query(

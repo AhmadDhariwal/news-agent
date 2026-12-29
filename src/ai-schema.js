@@ -1,5 +1,7 @@
 // What may be sent to Gemini, and what may be accepted from it.
+import { cleanScript, countLongQuotes, fitBoth, inventedNumbers, longestCopiedRun, numbersIn } from './check-text.js';
 import { normalizeTitle } from './normalize.js';
+import { TOPICS, WORLD_REGIONS } from './regions.js';
 
 /**
  * The last gate before every AI request. Only sources marked "full" pass.
@@ -26,8 +28,11 @@ export function triageSchema(categories) {
             category: { type: 'string', enum: categories },
             importance: { type: 'integer', minimum: 1, maximum: 10 },
             status: { type: 'string', enum: ['new', 'development', 'repeat'] },
+            country: { type: 'string' },
+            world_region: { type: 'string', enum: WORLD_REGIONS.map(({ id }) => id) },
+            topic: { type: 'string', enum: TOPICS },
           },
-          required: ['article_ids', 'existing_story_id', 'category', 'importance', 'status'],
+          required: ['article_ids', 'existing_story_id', 'category', 'importance', 'status', 'country', 'world_region', 'topic'],
         },
       },
     },
@@ -35,9 +40,29 @@ export function triageSchema(categories) {
   };
 }
 
+export const JOINING_SCHEMA = {
+  type: 'object',
+  properties: {
+    groups: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          relation: { type: 'string', enum: ['same', 'related'] },
+          story_ids: { type: 'array', items: { type: 'integer' } },
+        },
+        required: ['relation', 'story_ids'],
+      },
+    },
+  },
+  required: ['groups'],
+};
+
 const TEXT_FIELDS = ['headline', 'what_happened', 'why_it_matters', 'background', 'conflicting_reports'];
 const REQUIRED_TEXT = ['headline', 'what_happened'];
-const MAX_LENGTH = { headline: 160, what_happened: 900, why_it_matters: 350, background: 500, conflicting_reports: 500 };
+const MAX_LENGTH = { headline: 160, what_happened: 1200, why_it_matters: 300, background: 400, conflicting_reports: 400 };
+const NOTHING = /^(?:null|none|nil|n\/a|no (?:new |major |significant )?(?:change|changes|update|updates)\b.*|کوئی نہیں|نہیں)\.?$/i;
+const ATTRIBUTION = /\b(?:sa(?:id|ys|ying)|according to|claim(?:s|ed)?|announce[sd]?|state[sd]|statement|report(?:s|ed)|accus(?:es|ed)|call(?:s|ed)|describe[sd]?|argue[sd]?|den(?:y|ies|ied)|told|warn(?:s|ed)|insist(?:s|ed)?)\b/i;
 
 const STOP_WORDS = new Set([
   'the', 'a', 'an', 'in', 'on', 'of', 'to', 'for', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
@@ -52,8 +77,9 @@ const languageSchema = {
   properties: Object.fromEntries(
     TEXT_FIELDS.map((field) => [field, { type: REQUIRED_TEXT.includes(field) ? 'string' : ['string', 'null'] }]),
   ),
-  required: REQUIRED_TEXT,
+  required: [...REQUIRED_TEXT, 'reading'],
 };
+/** @type {any} */ (languageSchema.properties).reading = { type: 'array', items: { type: 'string' } };
 
 export const WRITING_SCHEMA = {
   type: 'object',
@@ -75,42 +101,66 @@ export const WRITING_SCHEMA = {
   required: ['stories'],
 };
 
-/** @param {string} text @returns {any} */
-function parseStories(text) {
+/** @param {string} text @param {string} list @returns {any[]} */
+function parseList(text, list) {
   let data;
   try {
     data = JSON.parse(text);
   } catch {
     throw new Error('The answer is not valid JSON');
   }
-  if (!Array.isArray(data?.stories)) throw new Error('The answer has no stories list');
-  return data.stories;
+  if (!Array.isArray(data?.[list])) throw new Error(`The answer has no ${list} list`);
+  return data[list];
 }
 
 /**
- * Checks the sorting answer. Every article must be used exactly once, with known IDs only.
+ * Checks the sorting answer. Only known IDs pass, and each article is used once. One wrong entry does not spoil the
+ * others: its articles are returned as missing, so they can be asked again.
  * @param {string} text
  * @param {{ articleIds: number[], storyIds: number[], categories: string[] }} known
- * @param {{ allowMissing?: boolean }} [options] allowMissing: articles without an answer wait for the next edition.
+ * @returns {{ stories: any[], missing: number[] }}
  */
-export function validateTriage(text, { articleIds, storyIds, categories }, { allowMissing = false } = {}) {
-  const stories = parseStories(text);
+export function validateTriage(text, { articleIds, storyIds, categories }) {
   const open = new Set(articleIds);
-  for (const story of stories) {
-    if (!Array.isArray(story?.article_ids) || story.article_ids.length === 0) throw new Error('A story has no articles');
-    for (const id of story.article_ids) {
-      if (!open.delete(id)) throw new Error(`Article ${id} is unknown or used twice`);
-    }
-    if (story.existing_story_id !== null && !storyIds.includes(story.existing_story_id)) {
-      throw new Error(`Story ${story.existing_story_id} is unknown`);
-    }
-    if (!categories.includes(story.category)) throw new Error('Unknown category');
-    if (!Number.isInteger(story.importance) || story.importance < 1 || story.importance > 10) throw new Error('Importance must be 1 to 10');
-    if (!['new', 'development', 'repeat'].includes(story.status)) throw new Error('Unknown status');
-    if ((story.status === 'new') !== (story.existing_story_id === null)) throw new Error('Status and existing story do not match');
-  }
-  if (open.size > 0 && !(allowMissing && stories.length > 0)) throw new Error(`Articles missing from the answer: ${[...open].join(', ')}`);
-  return stories;
+  const stories = parseList(text, 'stories').flatMap((story) => {
+    if (!Array.isArray(story?.article_ids) || !categories.includes(story.category)) return [];
+    if (!Number.isInteger(story.importance) || story.importance < 1 || story.importance > 10) return [];
+    if (!['new', 'development', 'repeat'].includes(story.status)) return [];
+    const isKnownStory = storyIds.includes(story.existing_story_id);
+    // A repeat of an unknown story cannot be saved. The articles are asked again.
+    if (story.status !== 'new' && !isKnownStory) return [];
+    const ids = story.article_ids.filter((/** @type {number} */ id) => open.delete(id));
+    if (ids.length === 0) return [];
+    const country = typeof story.country === 'string' ? story.country.replace(/[^\p{L}\p{M} .'’()-]/gu, '').trim().slice(0, 40) : '';
+    return [{
+      article_ids: ids,
+      existing_story_id: story.status === 'new' ? null : story.existing_story_id,
+      category: story.category,
+      importance: story.importance,
+      status: story.status,
+      country: country || null,
+      world_region: WORLD_REGIONS.some(({ id }) => id === story.world_region) ? story.world_region : 'other',
+      topic: TOPICS.includes(story.topic) ? story.topic : 'other',
+    }];
+  });
+  if (stories.length === 0) throw new Error('The answer has no usable story');
+  return { stories, missing: [...open] };
+}
+
+/**
+ * Checks which stories belong together. Unknown and repeated IDs are left out.
+ * @param {string} text
+ * @param {number[]} storyIds
+ * @returns {Array<{ relation: 'same' | 'related', story_ids: number[] }>}
+ */
+export function validateJoining(text, storyIds) {
+  /** @type {Record<string, Set<number>>} */
+  const open = { same: new Set(storyIds), related: new Set(storyIds) };
+  return parseList(text, 'groups').flatMap((group) => {
+    if (!open[group?.relation] || !Array.isArray(group.story_ids)) return [];
+    const ids = group.story_ids.filter((/** @type {number} */ id) => open[group.relation].delete(id));
+    return ids.length > 1 ? [{ relation: group.relation, story_ids: ids }] : [];
+  });
 }
 
 /**
@@ -133,56 +183,113 @@ export function isRedundantWhyItMatters(why, headline, whatHappened) {
 }
 
 /**
+ * @typedef {object} StoryRequest What is known about a story that Gemini writes.
+ * @property {number} story_ref
+ * @property {number} short_max Characters of the short version.
+ * @property {number} reading_max_words
+ * @property {string} source_text Titles and texts that were sent. It is only compared, never saved.
+ * @property {boolean} has_previous An earlier version was already sent to the reader.
+ * @property {boolean} needs_attribution Only government or state-controlled sources report it.
+ */
+
+const isUrduText = (/** @type {string} */ text) => (text.match(/\p{Script=Arabic}/gu) ?? []).length > (text.match(/\p{Script=Latin}/gu) ?? []).length;
+
+/**
  * @param {any} content
  * @param {'english' | 'urdu'} language
+ * @param {number[]} knownNumbers
+ * @param {boolean} isLastTry
  */
-function checkContent(content, language) {
+function checkContent(content, language, knownNumbers, isLastTry) {
   /** @type {Record<string, string | null>} */
   const clean = {};
   for (const field of TEXT_FIELDS) {
-    const value = content?.[field];
-    const text = typeof value === 'string' ? value.trim() : '';
-    if (!text && REQUIRED_TEXT.includes(field)) throw new Error(`${language} ${field} is missing`);
-    if (text.length > MAX_LENGTH[/** @type {keyof typeof MAX_LENGTH} */ (field)]) throw new Error(`${language} ${field} is too long`);
-    if (/https?:|www\./i.test(text)) throw new Error(`${language} ${field} contains a link`);
-    clean[field] = text || null;
+    const isRequired = REQUIRED_TEXT.includes(field);
+    try {
+      const raw = typeof content?.[field] === 'string' ? content[field].trim() : '';
+      const text = NOTHING.test(raw) ? '' : cleanScript(raw, language, isLastTry);
+      if (!text && isRequired) throw new Error('is missing');
+      if (text.length > MAX_LENGTH[/** @type {keyof typeof MAX_LENGTH} */ (field)]) throw new Error('is too long');
+      if (text && isUrduText(text) !== (language === 'urdu')) throw new Error('is in the wrong language');
+      if (inventedNumbers(text, knownNumbers).length > 0) throw new Error('has a number that is not in the source');
+      clean[field] = text || null;
+    } catch (error) {
+      // The story is complete without the optional parts, so a faulty one is only left out.
+      if (isRequired) throw new Error(`${language} ${field} ${/** @type {Error} */ (error).message}`);
+      clean[field] = null;
+    }
   }
-  const isUrdu = /[\u0600-\u06ff]/.test(clean.headline ?? '') && /[\u0600-\u06ff]/.test(clean.what_happened ?? '');
-  if (isUrdu !== (language === 'urdu')) throw new Error(`${language} text is in the wrong language`);
-  const foreign = language === 'urdu' ? /[^\p{Script=Arabic}\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u : /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
-  if (foreign.test(Object.values(clean).join(' '))) throw new Error(`${language} text contains letters of another script`);
-  if (clean.why_it_matters && isRedundantWhyItMatters(clean.why_it_matters, clean.headline, clean.what_happened)) {
-    clean.why_it_matters = null;
-  }
+  if (clean.why_it_matters && isRedundantWhyItMatters(clean.why_it_matters, clean.headline, clean.what_happened)) clean.why_it_matters = null;
   return clean;
 }
 
+const wordCount = (/** @type {string[]} */ paragraphs) => paragraphs.join(' ').split(/\s+/).filter(Boolean).length;
+
+/** @param {any} story @param {StoryRequest} request @param {number[]} knownNumbers @param {boolean} isLastTry */
+function checkReading(story, request, knownNumbers, isLastTry) {
+  const [english, urdu] = /** @type {Array<'english' | 'urdu'>} */ (['english', 'urdu']).map((language) => {
+    const paragraphs = Array.isArray(story[language]?.reading) ? story[language].reading : [];
+    const clean = paragraphs.filter((/** @type {any} */ part) => typeof part === 'string').map((/** @type {string} */ part) => cleanScript(part.trim(), language, isLastTry)).filter(Boolean);
+    const text = clean.join('\n');
+    if (!text) throw new Error(`${language} reading version is missing`);
+    if (isUrduText(text) !== (language === 'urdu')) throw new Error(`${language} reading version is in the wrong language`);
+    if (inventedNumbers(text, knownNumbers).length > 0) throw new Error(`${language} reading version has a number that is not in the source`);
+    if (countLongQuotes(text) > 1) throw new Error(`${language} reading version has more than one quotation`);
+    return clean;
+  });
+  // Both languages lose their last paragraphs together, so they keep the same meaning.
+  while ((wordCount(english) > request.reading_max_words * 1.15 || wordCount(urdu) > request.reading_max_words * 1.4) && english.length > 1 && english.length === urdu.length) {
+    english.pop();
+    urdu.pop();
+  }
+  if (wordCount(english) > request.reading_max_words * 1.3) throw new Error('reading version is longer than the source allows');
+  if (longestCopiedRun(english.join(' '), request.source_text) >= 20) throw new Error('reading version copies the source');
+  return { english, urdu };
+}
+
 /**
- * Checks the written stories. Each requested story must come back exactly once.
+ * Checks the written stories one by one, so a fault in one story does not stop the others.
+ * In the last try a faulty reading version is left out, because the short version is still good.
  * @param {string} text
- * @param {number[]} storyRefs
- * @param {{ keepValid?: boolean }} [options] keepValid: leave out wrong stories instead of refusing the whole answer.
+ * @param {StoryRequest[]} requests
+ * @param {{ isLastTry?: boolean }} [options]
+ * @returns {{ stories: any[], refused: Array<{ story_ref: number, reason: string }> }}
  */
-export function validateWriting(text, storyRefs, { keepValid = false } = {}) {
-  const open = new Set(storyRefs);
-  const check = (/** @type {any} */ story) => {
-    if (!open.delete(story?.story_ref)) throw new Error(`Story ${story?.story_ref} is unknown or used twice`);
-    return {
-      story_ref: story.story_ref,
-      what_changed: typeof story.what_changed === 'string' ? story.what_changed.trim() || null : null,
-      english: checkContent(story.english, 'english'),
-      urdu: checkContent(story.urdu, 'urdu'),
-    };
-  };
-  const stories = parseStories(text).flatMap((/** @type {any} */ story) => {
+export function validateWriting(text, requests, { isLastTry = false } = {}) {
+  const answers = new Map(parseList(text, 'stories').map((story) => [story?.story_ref, story]));
+  /** @type {Array<{ story_ref: number, reason: string }>} */
+  const refused = [];
+  const stories = requests.flatMap((request) => {
+    const story = answers.get(request.story_ref);
     try {
-      return [check(story)];
+      if (!story) throw new Error('missing from the answer');
+      const knownNumbers = numbersIn(request.source_text);
+      const english = checkContent(story.english, 'english', knownNumbers, isLastTry);
+      const urdu = checkContent(story.urdu, 'urdu', knownNumbers, isLastTry);
+      const short = fitBoth(english.what_happened ?? '', urdu.what_happened ?? '', request.short_max);
+      if (Math.max(short.english.length, short.urdu.length) > request.short_max * 1.1) throw new Error('short version is too long');
+      if (request.needs_attribution && !ATTRIBUTION.test(`${english.headline} ${short.english}`)) throw new Error('does not say whose claim it is');
+      /** @type {{ english: string[] | null, urdu: string[] | null }} */
+      let reading = { english: null, urdu: null };
+      let note = null;
+      try {
+        reading = checkReading(story, request, knownNumbers, isLastTry);
+      } catch (error) {
+        if (!isLastTry) throw error;
+        note = /** @type {Error} */ (error).message;
+      }
+      const changed = typeof story.what_changed === 'string' && !NOTHING.test(story.what_changed.trim()) ? story.what_changed.trim().slice(0, 300) : '';
+      return [{
+        story_ref: request.story_ref,
+        what_changed: request.has_previous && changed && inventedNumbers(changed, knownNumbers).length === 0 ? changed : null,
+        english: { ...english, what_happened: short.english, reading: reading.english },
+        urdu: { ...urdu, what_happened: short.urdu, reading: reading.urdu },
+        note,
+      }];
     } catch (error) {
-      if (keepValid) return [];
-      throw error;
+      refused.push({ story_ref: request.story_ref, reason: /** @type {Error} */ (error).message });
+      return [];
     }
   });
-  if (keepValid && stories.length === 0) throw new Error('No story in the answer is correct');
-  if (!keepValid && open.size > 0) throw new Error(`Stories missing from the answer: ${[...open].join(', ')}`);
-  return stories;
+  return { stories, refused };
 }

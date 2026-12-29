@@ -33,7 +33,7 @@
         -150
       ],
       "parameters": {
-        "content": "## 2. Clean and save\nRemoves HTML, reads dates, and keeps 500 characters of text at most. The database ignores articles it already knows.",
+        "content": "## 2. Clean and save\nRemoves HTML, reads dates and agency credits, and keeps 500 characters of text at most. The database ignores articles it already knows.",
         "width": 640,
         "height": 530,
         "color": 7

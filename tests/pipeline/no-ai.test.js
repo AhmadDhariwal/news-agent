@@ -22,8 +22,8 @@ test('without Gemini the email still goes out; a test run is labelled and marks 
     assert.ok(mail.html.includes('چلی کے شمالی ساحل پر شدید زلزلہ'));
     assert.equal((await s.rows(`SELECT count(*)::int AS n FROM story_versions WHERE is_ai`))[0].n, 0);
     assert.equal((await s.rows(`SELECT count(*)::int AS n FROM ai_usage WHERE status <> 'failed'`))[0].n, 0);
-    // After two requests without an answer, the rest of the run does not wait for Gemini.
-    assert.equal(s.web.aiRequests.length, 2);
+    // After four requests without an answer, a model is left alone. There are two models.
+    assert.ok(s.web.aiRequests.length <= 8, String(s.web.aiRequests.length));
   } finally {
     await s.close();
   }

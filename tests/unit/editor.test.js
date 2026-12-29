@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { answerText, sortingRequest, writingRequest } from '../../src/ai-request.js';
-import { chooseCandidates, chooseHeadlines, chooseStoriesToWrite, sortedStories, storyVersions } from '../../src/editor.js';
+import { answerText, sortingRequest, storyRequests, writingRequest } from '../../src/ai-request.js';
+import { buildEdition, chooseCandidates, chooseHeadlines, chooseStoriesToWrite, originalVersions, planJoins, sortedStories, writtenVersions } from '../../src/editor.js';
 
 const NOW = Date.parse('2026-12-29T10:00:00Z');
 const prompt = readFileSync(new URL('../../prompts/editor.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -29,6 +29,7 @@ test('restricted articles strengthen an almost-identical group, never appear in 
   assert.deepEqual(repeat.article_ids, [2]);
 
   // Even when restricted articles with show_summary=true are passed in by mistake, they are stripped before Gemini.
+  assert.ok(!storyRequests([{ story_id: 9, previous: null, articles }])[0].source_text.includes('CLOSED'));
   const sorting = JSON.stringify(sortingRequest(prompt, { articles: articles.map((a) => ({ ...a, linked_story_id: null })), recentStories: [], categories: ['world'] }));
   const writing = JSON.stringify(writingRequest(prompt, [{ story_id: 9, previous: null, articles }]));
   for (const request of [sorting, writing]) {
@@ -90,25 +91,64 @@ test('sorting: the answer covers whole groups, fallback marks auto-linked storie
   assert.equal(fallback[2].importance, 2);
 });
 
-test('finished stories take their places before new ones are written, respecting freshness and minimum importance', () => {
-  const story = (story_id, importance, ageHours = 1) => ({
-    story_id, importance, category: `c${story_id}`, published_ms: NOW - ageHours * 3600000, headline: `Story ${story_id}`,
-  });
+test('all good and fresh stories are written; finished ones take their places in the email first', () => {
+  const story = (story_id, importance, ageHours = 1) => ({ story_id, importance, category: 'pakistan', published_ms: NOW - ageHours * 3600000, headline: `Story ${story_id}`, articles: [article(story_id)] });
   const chosen = chooseStoriesToWrite({
-    waiting: [story(1, 9, 1), story(2, 3, 1), story(4, 6, 12)],
-    ready: [story(3, 5, 1)],
-    nowMs: NOW,
-    slot: '15:00',
-    settings: { ...settings, max_stories: 2, max_stories_per_category: 3 },
+    waiting: [story(1, 9), story(2, 3), story(4, 6, 12), story(5, 4)], ready: [story(3, 5)], nowMs: NOW, slot: '15:00', settings: { ...settings, max_stories: 2 },
   });
-  assert.deepEqual(chosen.map((s) => s.story_id), [1]);
+  assert.deepEqual(chosen.map((s) => [s.story_id, s.is_selected, s.is_lead]), [[1, true, true], [5, false, false]]);
 });
 
-test('versions use AI text with links from the database, or the original text', () => {
-  const stories = [{ story_id: 1, previous: null, articles: [article(1), article(2, { source_name: 'S1' })] }, { story_id: 2, previous: null, articles: [article(3, { language: 'ur', title: 'سرخی' })] }];
-  const [ai, original] = storyVersions(stories, [{ story_ref: 1, what_changed: 'ignored for new stories', english: { headline: 'E' }, urdu: { headline: 'U' } }]);
-  assert.deepEqual([ai.is_ai, ai.content_en.headline, ai.what_changed, ai.sources.length], [true, 'E', null, 1]);
-  assert.deepEqual([original.is_ai, original.content_en, original.content_ur.headline], [false, null, 'سرخی']);
+test('AI versions take links from the database; a version without AI uses one article in one language', () => {
+  const stories = [{ story_id: 1, previous: null, articles: [article(1), article(2, { source_name: 'S1', ownership: 'state', text_source: 'page' })] }];
+  const [ai] = writtenVersions(stories, [{ story_ref: 1, what_changed: 'ignored for new stories', english: { headline: 'E' }, urdu: { headline: 'U' } }]);
+  assert.deepEqual([ai.is_ai, ai.content_en.headline, ai.what_changed, ai.sources.length, ai.text_source], [true, 'E', null, 1, 'page']);
+  assert.ok(!JSON.stringify(ai).includes('Text 1'), 'text of the source is never saved');
+
+  // The mistake of 29 December: one tanker in English, two tankers in Urdu, joined as if they were one report.
+  const mixed = { story_id: 2, previous: null, articles: [
+    article(3, { title: 'Qatari LNG tanker hit near Hormuz', snippet: 'One Qatari tanker was hit.', text: 'LONG FETCHED TEXT '.repeat(9) }),
+    article(4, { language: 'ur', title: 'دو آئل ٹینکروں پر حملہ', snippet: 'دو ٹینکر' }),
+  ] };
+  const [original] = originalVersions([mixed]);
+  assert.deepEqual([original.is_ai, original.content_en.headline, original.content_ur, original.sources.map((s) => s.url)], [false, 'Qatari LNG tanker hit near Hormuz', null, ['https://x.example/3']]);
+  assert.ok(!JSON.stringify(original).includes('FETCHED'));
+  assert.equal(originalVersions([{ story_id: 3, articles: [article(5, { agency: 'AFP', snippet: 'x'.repeat(400) }), article(6)] }])[0].sources[0].url, 'https://x.example/6', 'the own report comes before an agency copy');
+});
+
+test('stories about one event are joined into the one the reader knows, and an older report causes no update', () => {
+  const stories = [
+    { story_id: 1, state: 'sent', importance: 8, published_ms: 100 }, { story_id: 2, state: 'waiting', importance: 9, published_ms: 50 },
+    { story_id: 3, state: 'waiting', importance: 5, published_ms: 200 }, { story_id: 4, state: 'waiting', importance: 6, published_ms: 200 }, { story_id: 5, state: 'ready', importance: 6, published_ms: 200 },
+  ];
+  const { joins, events } = planJoins([{ relation: 'same', story_ids: [2, 1] }, { relation: 'same', story_ids: [3, 4] }, { relation: 'related', story_ids: [2, 5] }], stories);
+  assert.deepEqual(joins, [{ keep: 1, drop: [2], importance: 9, rewrite: false }, { keep: 4, drop: [3], importance: 6, rewrite: false }]);
+  assert.deepEqual(events, [{ event_id: 1, story_ids: [1, 5] }]);
+  assert.equal(planJoins([{ relation: 'same', story_ids: [1, 3] }], stories).joins[0].rewrite, true, 'a newer report is written as an update');
+});
+
+test('"Read also" links come from code, one per publisher, and leave "More headlines"', () => {
+  const story = { story_id: 1, category: 'world', importance: 8, published_ms: NOW - 3600000, content_en: { headline: 'Seven people shot dead in Manipur ambush', what_happened: 'Gunmen killed seven Naga men in Manipur, India.' }, source_titles: ['Seven Naga men shot dead in Manipur'], coverage: [] };
+  const closed = (id, title, over = {}) => article(id, { ai_mode: 'headline_only', is_major: true, title, ...over });
+  const headlines = [closed(1, "Seven killed by gunmen in India's Manipur", { publisher: 'bbc' }), closed(2, 'Seven Naga men killed in Manipur shooting', { publisher: 'bbc' }), closed(3, 'Three killed in Lahore road accident'), closed(4, 'Gold price rises in Karachi')];
+  const { chosen, used_headline_ids } = buildEdition({ stories: [story], headlines, nowMs: NOW, slot: '15:00', settings });
+  assert.equal(chosen[0].read_also.length, 1);
+  assert.match(chosen[0].read_also[0].title, /Manipur/);
+  assert.deepEqual(used_headline_ids.sort(), [1, 2]);
+  const rest = chooseHeadlines({ articles: headlines, pairs: [], shownBeforeMs: NOW - 5000, nowMs: NOW, slot: '15:00', settings, usedIds: used_headline_ids });
+  assert.deepEqual(rest.map((h) => h.title).sort(), ['Gold price rises in Karachi', 'Three killed in Lahore road accident']);
+});
+
+test('a story the reader knows comes again only when something new can be named', () => {
+  const story = { story_id: 1, category: 'world', importance: 8, published_ms: NOW, content_en: { headline: 'Talks go on' }, was_sent: true, what_changed: null };
+  const build = (over) => buildEdition({ stories: [{ ...story, ...over }], headlines: [], nowMs: NOW, slot: '15:00', settings });
+  assert.deepEqual(build({}).left_out.map((x) => x.reason), ['nothing new since the last email']);
+  assert.equal(build({ what_changed: 'A deal was signed.' }).chosen.length, 1);
+});
+
+test('gadget specifications score 3 or lower, also when Gemini gives more', () => {
+  const candidate = { ...article(1, { title: 'Samsung Galaxy A57 specs leaked ahead of launch' }), article_ids: [1], full_article_ids: [1], source_count: 1, linked_story_id: null };
+  assert.equal(sortedStories([candidate], [{ article_ids: [1], existing_story_id: null, category: 'technology', importance: 7, status: 'new' }])[0].importance, 3);
 });
 
 test('headlines: auto-merge only matching events, apply freshness, and show RSS summary only when allowed up to 300 chars', () => {

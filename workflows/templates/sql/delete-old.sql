@@ -8,8 +8,10 @@ WITH cfg AS (
   DELETE FROM run_log USING cfg WHERE started_at < now() - cfg.logs RETURNING 1
 ), old_usage AS (
   DELETE FROM ai_usage USING cfg WHERE requested_at < now() - cfg.logs RETURNING 1
+), old_refusals AS (
+  DELETE FROM story_refusals USING cfg WHERE created_at < now() - cfg.logs RETURNING 1
 ), old_alerts AS (
   DELETE FROM alerts USING cfg WHERE created_at < now() - cfg.logs RETURNING 1
 )
 SELECT (SELECT count(*) FROM old_articles)::int AS articles,
-  ((SELECT count(*) FROM old_runs) + (SELECT count(*) FROM old_usage) + (SELECT count(*) FROM old_alerts))::int AS log_rows
+  ((SELECT count(*) FROM old_runs) + (SELECT count(*) FROM old_usage) + (SELECT count(*) FROM old_refusals) + (SELECT count(*) FROM old_alerts))::int AS log_rows

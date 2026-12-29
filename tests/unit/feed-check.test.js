@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { checkSourcesReport, isAllowed, parseRobots, selectRenderCandidates } from '../../scripts/lib/feed-check.js';
+import { checkSourcesReport, selectRenderCandidates } from '../../scripts/lib/feed-check.js';
+import { isAllowed, parseRobots } from '../../src/robots.js';
 
 const robots = parseRobots(`User-agent: *
 Disallow: /private

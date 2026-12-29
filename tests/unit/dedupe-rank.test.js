@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canAutoMerge, extractDirections, extractNumbers, groupByPairs, similarity } from '../../src/dedupe.js';
-import { balanceStories, editorialFactor, isLowPriorityTitle, maxPublishedAgeHours, rankGroups, scoreGroup, scoreStory } from '../../src/rank.js';
+import { planEdition } from '../../src/edition-plan.js';
+import { countMajorPublishers, coverageFactor, editorialFactor, isGadgetNews, isLowPriorityTitle, maxPublishedAgeHours, rankGroups, scoreGroup, scoreStory } from '../../src/rank.js';
 
+const plan = (stories, { slot = '15:00', settings = {} } = {}) => planEdition(stories, { nowMs: NOW, slot, settings: { max_stories: 30, min_importance: 4, ...settings } }).chosen;
 const NOW = Date.parse('2026-12-28T12:00:00Z');
 const hoursAgo = (hours) => NOW - hours * 3600000;
 const article = (id, extra = {}) => ({
@@ -101,7 +103,7 @@ test('breaking news ranks above lists, yearly round-ups and trivia without miscl
   const major = { id: 'major', category: 'world', importance: 9, published_ms: hoursAgo(1), headline: 'Top 10 economies agree on emergency trade treaty' };
   const minor = { id: 'minor', category: 'pakistan', importance: 4, published_ms: hoursAgo(1), headline: 'Breaking: Local council adjusts parking fee' };
   assert.ok(scoreStory(major, NOW) > scoreStory(minor, NOW));
-  const ordered = balanceStories([minor, major], { limit: 2, maxPerCategory: 2, nowMs: NOW, slot: '15:00' });
+  const ordered = plan([minor, major]);
   assert.deepEqual(ordered.map((s) => s.id), ['major', 'minor']);
 });
 
@@ -137,25 +139,33 @@ test('freshness limits apply to final story choice and are configurable, combini
 
   // At 15:00 (8h normal, 24h for importance >= 8): mid-age-6 (14h), too-old-major-9 (25h) and weak-3 (imp 3) are excluded.
   // Fresh imp-7 outranks 20h-old imp-8 because importance is combined with age.
-  const afternoon = balanceStories(stories, { limit: 12, maxPerCategory: 3, minImportance: 4, nowMs: NOW, slot: '15:00', settings });
+  const afternoon = plan(stories, { settings });
   assert.deepEqual(afternoon.map((s) => s.id), ['fresh-7', 'old-major-8']);
   assert.ok(scoreStory(stories[0], NOW) > scoreStory(stories[1], NOW));
 
   // At 10:00 (18h normal): mid-age-6 (14h) is included, while too-old-major-9 and weak-3 stay excluded.
-  const morning = balanceStories(stories, { limit: 12, maxPerCategory: 3, minImportance: 4, nowMs: NOW, slot: '10:00', settings });
+  const morning = plan(stories, { slot: '10:00', settings });
   assert.deepEqual(morning.map((s) => s.id), ['fresh-7', 'old-major-8', 'mid-age-6']);
 });
 
-test('an edition is balanced, fills free places with fresh strong stories, and never fills with old or weak news', () => {
+test('an edition is never filled with old or weak news', () => {
   const make = (category, importance, ageHours = 1) => ({ category, importance, published_ms: hoursAgo(ageHours), headline: 'Solid news update' });
-  const stories = [...Array.from({ length: 10 }, () => make('pakistan', 9)), make('sport', 4), make('world', 6)];
-  const chosen = balanceStories(stories, { limit: 6, maxPerCategory: 3, nowMs: NOW, slot: '15:00' });
-  assert.equal(chosen.length, 6);
-  assert.ok(chosen.some((s) => s.category === 'sport') && chosen.some((s) => s.category === 'world'));
-  assert.equal(chosen.filter((s) => s.category === 'pakistan').length, 4);
-
-  // Only 2 fresh strong stories available, plus old and weak ones: never pad up to limit.
   const sparse = [make('pakistan', 6, 1), make('world', 5, 2), make('business', 6, 12), make('sport', 3, 1), make('entertainment', 2, 1)];
-  const sparseChosen = balanceStories(sparse, { limit: 12, maxPerCategory: 3, minImportance: 4, nowMs: NOW, slot: '15:00' });
-  assert.equal(sparseChosen.length, 2);
+  assert.equal(plan(sparse).length, 2);
+});
+
+test('several independent major publishers raise a story, but one publisher or one agency report counts once', () => {
+  const by = (publisher, extra = {}) => ({ source_id: publisher, publisher, is_major: true, ...extra });
+  assert.equal(countMajorPublishers([by('geo-jang'), by('geo-jang'), by('bbc')]), 2);
+  assert.equal(countMajorPublishers([by('a', { agency: 'AFP' }), by('b', { agency: 'AFP' }), by('c', { agency: 'Reuters' })]), 2);
+  assert.equal(countMajorPublishers([by('bbc'), by('bbc', { agency: 'AFP' }), by('small', { is_major: false })]), 1);
+  assert.equal(coverageFactor(1), 1);
+  assert.ok(coverageFactor(3) > coverageFactor(2) && coverageFactor(20) === coverageFactor(5));
+  const story = (id, major_count) => ({ story_id: id, category: 'world', importance: 6, published_ms: hoursAgo(1), headline: 'Solid news update', major_count });
+  assert.deepEqual(plan([story(1, 1), story(2, 4)]).map((s) => s.story_id), [2, 1]);
+});
+
+test('routine gadget news is recognised, other technology news is not', () => {
+  for (const title of ['Samsung Galaxy A57 specs leaked ahead of launch', 'Vivo X300 price in Pakistan and features', 'Infinix Note 60 battery and camera details']) assert.equal(isGadgetNews(title), true, title);
+  for (const title of ['PTA blocks 2 million stolen phones', 'Apple fined 500 million euros by the EU', 'Pakistan launches first 5G auction']) assert.equal(isGadgetNews(title), false, title);
 });

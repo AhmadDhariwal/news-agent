@@ -1,0 +1,90 @@
+// Decides which stories are in an email, in which section, and why the others are left out.
+import { coverageFactor, isFreshEnough, publishedMsOf, scoreStory } from './rank.js';
+
+const DEFAULT_SECTIONS = {
+  pakistan: { min: 8, max: 10 }, world: { min: 8, max: 10 }, business: { min: 2, max: 4 }, technology: { min: 2, max: 4 }, sport: { min: 2, max: 4 }, entertainment: { min: 2, max: 4 },
+};
+const LEAD_CATEGORIES = ['pakistan', 'world', 'business'];
+const MAX_PER_EVENT = 2;
+
+/** @param {any} story */
+const idOf = (story) => story.story_id ?? story.id;
+
+/**
+ * @template {{ category: string, importance: number, major_count?: number, world_region?: string | null, country?: string | null, topic?: string | null, event_id?: number | null, was_sent?: boolean, what_changed?: string | null, is_waiting?: boolean }} T
+ * @param {T[]} stories
+ * @param {{ settings: any, nowMs: number, slot?: string | null }} options
+ * @returns {{ chosen: T[], left_out: Array<{ story: T, reason: string }> }} chosen: in the order of the email, the lead first.
+ */
+export function planEdition(stories, { settings, nowMs, slot = null }) {
+  const limit = settings.max_stories;
+  const sections = settings.sections ?? DEFAULT_SECTIONS;
+  /** @type {Map<T, string>} */
+  const reasons = new Map();
+  const score = new Map(stories.map((story) => [story, scoreStory(story, nowMs) * coverageFactor(story.major_count ?? 0)]));
+  const ranked = [...stories].sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || b.importance - a.importance).filter((story) => {
+    if (story.importance < (settings.min_importance ?? 4)) reasons.set(story, 'not important enough');
+    else if (!isFreshEnough(publishedMsOf(story), { nowMs, slot, importance: story.importance, settings })) reasons.set(story, 'too old');
+    // The reader already has this story, and nothing new can be named.
+    else if (story.was_sent && !story.is_waiting && !story.what_changed) reasons.set(story, 'nothing new since the last email');
+    return !reasons.has(story);
+  });
+
+  /** @type {T[]} */
+  const chosen = [];
+  const inSection = (/** @type {string} */ category) => chosen.slice(1).filter((story) => story.category === category);
+  const count = (/** @type {(story: T) => boolean} */ test) => chosen.filter(test).length;
+
+  /** @param {T} story @param {'min' | 'max'} bound @param {boolean} isStrict With the soft limit per subject. */
+  const obstacle = (story, bound, isStrict) => {
+    const section = sections[story.category] ?? { min: 2, max: 4 };
+    if (inSection(story.category).length >= section[bound]) return 'section is full';
+    if (story.event_id && count((other) => other.event_id === story.event_id) >= MAX_PER_EVENT) return 'enough stories about this event';
+    if (story.category === 'world') {
+      if (count((other) => other.category === 'world' && other.world_region === story.world_region) >= (settings.max_world_per_region ?? 4)) return 'enough stories from this region';
+      if (story.country && story.country !== 'International' && count((other) => other.category === 'world' && other.country === story.country) >= (settings.max_world_per_country ?? 3)) return 'enough stories from this country';
+    }
+    if (isStrict && story.category === 'pakistan' && inSection('pakistan').filter((other) => other.topic === story.topic).length >= (settings.max_pakistan_per_topic ?? 3)) return 'enough stories on this subject';
+    return null;
+  };
+  const fill = (/** @type {'min' | 'max'} */ bound, /** @type {boolean} */ isStrict, /** @type {(story: T) => boolean} */ test = () => true) => {
+    for (const story of ranked) {
+      if (chosen.includes(story) || !test(story)) continue;
+      const reason = chosen.length >= limit ? 'email is full' : obstacle(story, bound, isStrict);
+      if (reason) reasons.set(story, reason);
+      else { chosen.push(story); reasons.delete(story); }
+    }
+  };
+
+  const lead = ranked.find((story) => LEAD_CATEGORIES.includes(story.category)) ?? ranked[0];
+  if (lead) {
+    chosen.push(lead);
+    // Every section gets its minimum first. Pakistan is balanced by subject, unless too few stories would be left.
+    fill('min', true);
+    fill('min', false, (story) => story.category === 'pakistan');
+    fill('max', true);
+  }
+
+  const rest = chosen.slice(1).sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0));
+  const regionOrder = [...new Set(rest.filter((story) => story.category === 'world').map((story) => story.world_region ?? 'other'))];
+  const sectionOrder = [...new Set([...Object.keys(sections), ...rest.map((story) => story.category)])];
+  const ordered = sectionOrder.flatMap((category) => {
+    const own = rest.filter((story) => story.category === category);
+    return category === 'world' ? regionOrder.flatMap((region) => own.filter((story) => (story.world_region ?? 'other') === region)) : own;
+  });
+  return {
+    chosen: lead ? [lead, ...ordered] : [],
+    left_out: [...reasons].filter(([story]) => !chosen.includes(story)).map(([story, reason]) => ({ story, reason })),
+  };
+}
+
+/** Counts by reason or by any other field. @param {string[]} values @returns {Record<string, number>} */
+export function countBy(values) {
+  /** @type {Record<string, number>} */
+  const counts = {};
+  for (const value of values) counts[value] = (counts[value] ?? 0) + 1;
+  return counts;
+}
+
+/** @param {any[]} stories */
+export const storyIds = (stories) => stories.map(idOf);

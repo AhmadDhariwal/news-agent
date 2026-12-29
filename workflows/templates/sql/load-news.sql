@@ -17,13 +17,13 @@ WITH cfg AS (
 )
 SELECT jsonb_build_object(
   'settings', (SELECT jsonb_object_agg(key, value) FROM settings WHERE key IN (
-    'max_candidates', 'min_candidates_per_region', 'category_weights', 'ai_batch_size', 'auto_merge_similarity'
+    'max_candidates', 'min_candidates_per_region', 'category_weights', 'ai_batch_size', 'auto_merge_similarity', 'editor_max_seconds'
   )),
   'pairs', COALESCE((SELECT jsonb_agg(jsonb_build_object('a', a, 'b', b, 'similarity', similarity)) FROM pairs), '[]'::jsonb),
   'articles', COALESCE((
     SELECT jsonb_agg(jsonb_build_object('id', a.id, 'story_id', a.story_id, 'source_id', a.source_id, 'source_name', s.name,
       'publisher', COALESCE(s.publisher, s.id), 'ai_mode', s.ai_mode, 'region', s.region, 'category_hint', s.category_hint,
-      'trust_weight', s.trust_weight, 'language', a.language, 'title', a.title, 'title_norm', a.title_norm, 'snippet', a.snippet,
+      'trust_weight', s.trust_weight, 'ownership', s.ownership, 'language', a.language, 'title', a.title, 'title_norm', a.title_norm, 'snippet', a.snippet,
       'published_ms', floor(extract(epoch FROM a.published_at) * 1000)) ORDER BY a.id)
     FROM used JOIN articles a USING (id) JOIN sources s ON s.id = a.source_id
   ), '[]'::jsonb)

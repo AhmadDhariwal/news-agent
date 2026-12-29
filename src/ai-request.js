@@ -1,8 +1,12 @@
-// Builds the two Gemini requests: sorting and writing.
-import { onlyAiAllowed, triageSchema, WRITING_SCHEMA } from './ai-schema.js';
+// Builds the Gemini requests: sorting, joining and writing.
+import { JOINING_SCHEMA, onlyAiAllowed, triageSchema, WRITING_SCHEMA } from './ai-schema.js';
+
+const MAX_SORTING_TEXT = 300;
+const MAX_STORY_TEXT = 9000;
+const WORDS_FOR_FULL_READING = 350;
 
 /**
- * @typedef {{ id: number, ai_mode: string, source_name: string, language: string, title: string, snippet: string }} AiArticle
+ * @typedef {{ id: number, ai_mode: string, source_name: string, ownership?: string | null, language: string, title: string, snippet: string, text?: string }} AiArticle
  */
 
 /** @param {string} prompt The text of prompts/editor.md. @param {string} heading */
@@ -17,12 +21,14 @@ function geminiRequest(prompt, task, data, schema) {
   return {
     systemInstruction: { parts: [{ text: `${section(prompt, 'Rules')}\n\n${section(prompt, task)}` }] },
     contents: [{ role: 'user', parts: [{ text: JSON.stringify(data) }] }],
-    generationConfig: { temperature: 0.3, maxOutputTokens: 16384, responseMimeType: 'application/json', responseJsonSchema: schema },
+    generationConfig: { temperature: 0.3, maxOutputTokens: 32768, responseMimeType: 'application/json', responseJsonSchema: schema },
   };
 }
 
-/** @param {AiArticle} article */
-const forAi = ({ id, source_name, language, title, snippet }) => ({ id, source: source_name, language, title, text: snippet });
+/** @param {AiArticle} article @param {string} text */
+const forAi = ({ id, source_name, ownership, language, title }, text) => ({
+  id, source: source_name, ...(ownership ? { source_type: ownership === 'state' ? 'state-controlled media' : 'government source' } : {}), language, title, text,
+});
 
 /**
  * @param {string} prompt
@@ -36,7 +42,7 @@ export function sortingRequest(prompt, { articles, recentStories, categories }) 
     articles: allowed.map((article) => {
       const similar = (article.similar_article_ids ?? []).filter((id) => batchIds.has(id) && id !== article.id);
       return {
-        ...forAi(article),
+        ...forAi(article, article.snippet.slice(0, MAX_SORTING_TEXT)),
         probably_same_as_story: article.linked_story_id ?? article.hint_story_id ?? null,
         ...(similar.length > 0 ? { similar_articles: similar } : {}),
       };
@@ -47,14 +53,61 @@ export function sortingRequest(prompt, { articles, recentStories, categories }) 
 
 /**
  * @param {string} prompt
- * @param {Array<{ story_id: number, previous: { headline: string, what_happened: string } | null, articles: AiArticle[] }>} stories
+ * @param {Array<{ story_id: number, headline: string, state: string, summary?: string | null }>} stories
+ */
+export function joiningRequest(prompt, stories) {
+  const data = { stories: stories.map(({ story_id, headline, state, summary }) => ({ id: story_id, headline, ...(summary ? { summary: summary.slice(0, 200) } : {}), already_sent: state === 'sent' })) };
+  return geminiRequest(prompt, 'Joining', data, JOINING_SCHEMA);
+}
+
+/**
+ * The texts of one story, together at most MAX_STORY_TEXT characters. The first article has the most room.
+ * @param {AiArticle[]} articles
+ */
+function storyTexts(articles) {
+  let room = MAX_STORY_TEXT;
+  return onlyAiAllowed(articles).map((article) => {
+    const text = (article.text ?? article.snippet).slice(0, Math.max(room, 500));
+    room -= text.length;
+    return forAi(article, text);
+  });
+}
+
+/**
+ * What the answer for each story may contain. A short source allows only a short reading version.
+ * @param {Array<{ story_id: number, is_lead?: boolean, previous: any, articles: AiArticle[] }>} stories
+ * @returns {import('./ai-schema.js').StoryRequest[]}
+ */
+export function storyRequests(stories) {
+  return stories.map((story) => {
+    const articles = storyTexts(story.articles);
+    const allowed = onlyAiAllowed(story.articles);
+    const longest = Math.max(0, ...articles.map(({ text }) => text.split(/\s+/).length));
+    return {
+      story_ref: story.story_id,
+      short_max: story.is_lead ? 600 : 400,
+      reading_max_words: Math.max(40, Math.min(WORDS_FOR_FULL_READING, Math.round(longest * 0.9))),
+      source_text: articles.map(({ title, text }) => `${title}\n${text}`).join('\n') + (story.previous ? `\n${story.previous.headline}\n${story.previous.what_happened}` : ''),
+      has_previous: Boolean(story.previous),
+      needs_attribution: allowed.length > 0 && allowed.every(({ ownership }) => Boolean(ownership)),
+    };
+  });
+}
+
+/**
+ * @param {string} prompt
+ * @param {Array<{ story_id: number, is_lead?: boolean, previous: { headline: string, what_happened: string } | null, articles: AiArticle[], refused_because?: string }>} stories
  */
 export function writingRequest(prompt, stories) {
+  const limits = new Map(storyRequests(stories).map((request) => [request.story_ref, request]));
   const data = {
     stories: stories.map((story) => ({
       story_ref: story.story_id,
+      short_max_characters: (limits.get(story.story_id)?.short_max ?? 400) - 20,
+      reading_max_words: limits.get(story.story_id)?.reading_max_words,
       already_published: story.previous,
-      articles: onlyAiAllowed(story.articles).map(forAi),
+      ...(story.refused_because ? { fix_this_mistake: story.refused_because } : {}),
+      articles: storyTexts(story.articles),
     })),
   };
   return geminiRequest(prompt, 'Writing', data, WRITING_SCHEMA);

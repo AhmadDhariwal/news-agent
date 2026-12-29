@@ -4,10 +4,20 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Asia/Karachi"
+    "timezone": "Asia/Karachi",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
   "nodes": [
     {
+      "parameters": {
+        "content": "## 1. Group without AI\nTitles are compared inside the database (pg_trgm). Only almost identical titles whose numbers and direction words agree merge automatically. All others go to Gemini with a hint. Every fresh article is in the queue, up to a safety limit.",
+        "width": 620,
+        "height": 330,
+        "color": 7
+      },
       "id": "editor-01",
       "name": "Note: 1. Group without AI",
       "type": "n8n-nodes-base.stickyNote",
@@ -15,73 +25,99 @@
       "position": [
         -40,
         -150
-      ],
-      "parameters": {
-        "content": "## 1. Group without AI\nTitles are compared inside the database (pg_trgm). Only almost identical titles whose numbers and direction words agree merge automatically. Other similar pairs go to Gemini separately with a hint, and restricted headlines are never hidden as repeats.",
-        "width": 640,
-        "height": 330,
-        "color": 7
-      }
+      ]
     },
     {
+      "parameters": {
+        "content": "## 2. Sort with AI\nThe queue gives one batch after the other. Gemini joins the same event across English and Urdu and gives a category, a place and an importance. Articles it forgot go back into the queue once.",
+        "width": 1720,
+        "height": 530,
+        "color": 5
+      },
       "id": "editor-02",
       "name": "Note: 2. Sort with AI",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        840,
+        600,
         -150
-      ],
-      "parameters": {
-        "content": "## 2. Sort with AI\nGemini gets the articles in batches. It joins the same event across English and Urdu, and gives a category and an importance. Every batch sees the stories of the batch before it, so one event cannot become two stories.",
-        "width": 1520,
-        "height": 530,
-        "color": 5
-      }
+      ]
     },
     {
+      "parameters": {
+        "content": "## 3. Join stories about one event\nOne more question about all stories of this email, because separate batches cannot see everything.",
+        "width": 1320,
+        "height": 330,
+        "color": 5
+      },
       "id": "editor-03",
-      "name": "Note: 3. Write with AI",
+      "name": "Note: 3. Join stories about one event",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         -40,
-        650
-      ],
-      "parameters": {
-        "content": "## 3. Write with AI\nOnly the chosen stories are written, in English and Urdu. If Gemini does not answer correctly, the original headline and summary are used.",
-        "width": 1740,
-        "height": 530,
-        "color": 4
-      }
+        450
+      ]
     },
     {
+      "parameters": {
+        "content": "## 4. Read and write\nMore text is read from the feed, or from the article page where that is allowed. It stays in memory and is never saved. All stories are written in two lengths, in English and Urdu.",
+        "width": 1760,
+        "height": 330,
+        "color": 4
+      },
       "id": "editor-04",
+      "name": "Note: 4. Read and write",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        850
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Second try\nOnly refused stories are asked again, in smaller batches. After that, a story for this email gets the original text of one article.",
+        "width": 1760,
+        "height": 330,
+        "color": 3
+      },
+      "id": "editor-05",
+      "name": "Note: 5. Second try",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        1250
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "editor-06",
       "name": "When called by Main",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.3,
       "position": [
         0,
         0
-      ],
-      "parameters": {
-        "inputSource": "passthrough"
-      }
+      ]
     },
     {
-      "id": "editor-05",
-      "name": "Load new articles",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.9,
-      "position": [
-        220,
-        0
-      ],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/load-news.sql",
         "options": {}
       },
+      "id": "editor-07",
+      "name": "Load new articles",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        200,
+        0
+      ],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -90,27 +126,32 @@
       }
     },
     {
-      "id": "editor-06",
+      "parameters": {
+        "jsCode": "@code/group-and-rank.js"
+      },
+      "id": "editor-08",
       "name": "Group and rank",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
+        400,
         0
-      ],
-      "parameters": {
-        "jsCode": "@code/group-and-rank.js"
-      }
+      ]
     },
     {
-      "id": "editor-08",
-      "name": "Anything to sort?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.4,
+      "parameters": {
+        "jsCode": "@code/take-batch.js"
+      },
+      "id": "editor-09",
+      "name": "Take the next batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
-        880,
+        660,
         0
-      ],
+      ]
+    },
+    {
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -122,8 +163,8 @@
           },
           "conditions": [
             {
-              "id": "editor-c8",
-              "leftValue": "={{ $('Group and rank').first().json.batches.length > 0 }}",
+              "id": "editor-c10",
+              "leftValue": "={{ $json.batch !== null }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -134,49 +175,30 @@
           ]
         },
         "options": {}
-      }
-    },
-    {
-      "id": "editor-09",
-      "name": "Split into batches",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1100,
-        0
-      ],
-      "parameters": {
-        "jsCode": "@code/split-batches.js"
-      }
-    },
-    {
+      },
       "id": "editor-10",
-      "name": "For each batch of articles",
-      "type": "n8n-nodes-base.splitInBatches",
-      "typeVersion": 3,
+      "name": "Anything to sort?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
       "position": [
-        1320,
+        860,
         0
-      ],
-      "parameters": {
-        "batchSize": 1,
-        "options": {}
-      }
+      ]
     },
     {
-      "id": "editor-11",
-      "name": "Load recent stories",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.9,
-      "position": [
-        1540,
-        200
-      ],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/load-recent-stories.sql",
         "options": {}
       },
+      "id": "editor-11",
+      "name": "Load recent stories",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1060,
+        200
+      ],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -185,27 +207,19 @@
       }
     },
     {
+      "parameters": {
+        "jsCode": "@code/prepare-sorting.js"
+      },
       "id": "editor-12",
       "name": "Prepare the sorting question",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
+        1280,
         200
-      ],
-      "parameters": {
-        "jsCode": "@code/prepare-sorting.js"
-      }
+      ]
     },
     {
-      "id": "editor-13",
-      "name": "Ask Gemini to sort",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.4,
-      "position": [
-        1980,
-        200
-      ],
       "parameters": {
         "source": "database",
         "workflowId": {
@@ -219,31 +233,31 @@
           "waitForSubWorkflow": true
         }
       },
+      "id": "editor-13",
+      "name": "Ask Gemini to sort",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1500,
+        200
+      ],
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
     {
+      "parameters": {
+        "jsCode": "@code/accept-sorting.js"
+      },
       "id": "editor-14",
       "name": "Use the answer or a simple rule",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2200,
+        1720,
         200
-      ],
-      "parameters": {
-        "jsCode": "@code/accept-sorting.js"
-      }
+      ]
     },
     {
-      "id": "editor-15",
-      "name": "Save the stories",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.9,
-      "position": [
-        2420,
-        200
-      ],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/save-sorted.sql",
@@ -251,6 +265,14 @@
           "queryReplacement": "={{ [JSON.stringify($json.stories)] }}"
         }
       },
+      "id": "editor-15",
+      "name": "Save the stories",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1940,
+        200
+      ],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -259,19 +281,19 @@
       }
     },
     {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/load-stories-to-join.sql",
+        "options": {}
+      },
       "id": "editor-16",
-      "name": "Load the stories that need text",
+      "name": "Load the stories to join",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
       "position": [
         0,
-        800
+        600
       ],
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "@sql/load-stories-to-write.sql",
-        "options": {}
-      },
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -281,27 +303,19 @@
       "executeOnce": true
     },
     {
+      "parameters": {
+        "jsCode": "@code/prepare-joining.js"
+      },
       "id": "editor-17",
-      "name": "Choose the stories",
+      "name": "Prepare the joining question",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        220,
-        800
-      ],
-      "parameters": {
-        "jsCode": "@code/choose-stories.js"
-      }
+        200,
+        600
+      ]
     },
     {
-      "id": "editor-18",
-      "name": "Anything to write?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.4,
-      "position": [
-        440,
-        800
-      ],
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -314,7 +328,7 @@
           "conditions": [
             {
               "id": "editor-c18",
-              "leftValue": "={{ $json.batches.length > 0 }}",
+              "leftValue": "={{ !$json.nothing }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -325,57 +339,17 @@
           ]
         },
         "options": {}
-      }
+      },
+      "id": "editor-18",
+      "name": "Anything to join?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        400,
+        600
+      ]
     },
     {
-      "id": "editor-19",
-      "name": "Split into writing batches",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        660,
-        800
-      ],
-      "parameters": {
-        "jsCode": "@code/split-writing.js"
-      }
-    },
-    {
-      "id": "editor-20",
-      "name": "For each batch of stories",
-      "type": "n8n-nodes-base.splitInBatches",
-      "typeVersion": 3,
-      "position": [
-        880,
-        800
-      ],
-      "parameters": {
-        "batchSize": 1,
-        "options": {}
-      }
-    },
-    {
-      "id": "editor-21",
-      "name": "Prepare the writing question",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1100,
-        1000
-      ],
-      "parameters": {
-        "jsCode": "@code/prepare-writing.js"
-      }
-    },
-    {
-      "id": "editor-22",
-      "name": "Ask Gemini to write",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.4,
-      "position": [
-        1320,
-        1000
-      ],
       "parameters": {
         "source": "database",
         "workflowId": {
@@ -389,38 +363,46 @@
           "waitForSubWorkflow": true
         }
       },
+      "id": "editor-19",
+      "name": "Ask Gemini to join",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        620,
+        600
+      ],
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
     {
-      "id": "editor-23",
-      "name": "Use the text or the original",
+      "parameters": {
+        "jsCode": "@code/plan-joins.js"
+      },
+      "id": "editor-20",
+      "name": "Plan the joins",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        1000
-      ],
-      "parameters": {
-        "jsCode": "@code/accept-writing.js"
-      }
+        840,
+        600
+      ]
     },
     {
-      "id": "editor-24",
-      "name": "Save the texts",
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/save-joins.sql",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.plan)] }}"
+        }
+      },
+      "id": "editor-21",
+      "name": "Save the joins",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
       "position": [
-        1760,
-        1000
+        1060,
+        600
       ],
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "@sql/save-versions.sql",
-        "options": {
-          "queryReplacement": "={{ [JSON.stringify($json.versions)] }}"
-        }
-      },
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -429,21 +411,19 @@
       }
     },
     {
-      "id": "editor-25",
-      "name": "Summarize",
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/load-stories-to-write.sql",
+        "options": {}
+      },
+      "id": "editor-22",
+      "name": "Load the stories that need text",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
       "position": [
-        1100,
-        800
+        0,
+        1000
       ],
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "@sql/summarize-editor.sql",
-        "options": {
-          "queryReplacement": "={{ [$('Group and rank').first().json.started_at] }}"
-        }
-      },
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -451,6 +431,285 @@
         }
       },
       "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "@code/choose-stories.js"
+      },
+      "id": "editor-23",
+      "name": "Choose the stories",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "editor-c24",
+              "leftValue": "={{ $json.stories.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "editor-24",
+      "name": "Anything to write?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        400,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "@code/read-articles.js"
+      },
+      "id": "editor-25",
+      "name": "Read the articles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "@code/prepare-writing.js"
+      },
+      "id": "editor-26",
+      "name": "Prepare the writing questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "newsAskGemini001",
+          "cachedResultName": "05 Ask Gemini"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "editor-27",
+      "name": "Ask Gemini to write",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1060,
+        1000
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "@code/accept-writing.js"
+      },
+      "id": "editor-28",
+      "name": "Use the good texts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/save-versions.sql",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.versions), JSON.stringify($json.refused)] }}"
+        }
+      },
+      "id": "editor-29",
+      "name": "Save the good texts",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1500,
+        1000
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "editor-c30",
+              "leftValue": "={{ $('Use the good texts').first().json.again.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "editor-30",
+      "name": "Any refused stories?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        0,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "@code/prepare-second-try.js"
+      },
+      "id": "editor-31",
+      "name": "Prepare the second try",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "newsAskGemini001",
+          "cachedResultName": "05 Ask Gemini"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "editor-32",
+      "name": "Ask Gemini once more",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        1400
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "@code/accept-second-try.js"
+      },
+      "id": "editor-33",
+      "name": "Use the text or the original",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/save-versions.sql",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.versions), JSON.stringify($json.refused)] }}"
+        }
+      },
+      "id": "editor-34",
+      "name": "Save the last texts",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        880,
+        1400
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/count-requests.sql",
+        "options": {
+          "queryReplacement": "={{ [$('Group and rank').first().json.started_at] }}"
+        }
+      },
+      "id": "editor-35",
+      "name": "Count the requests",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        1100,
+        1400
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "@code/summarize-editor.js"
+      },
+      "id": "editor-36",
+      "name": "Summarize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        1400
+      ]
     }
   ],
   "connections": {
@@ -480,6 +739,17 @@
       "main": [
         [
           {
+            "node": "Take the next batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take the next batch": {
+      "main": [
+        [
+          {
             "node": "Anything to sort?",
             "type": "main",
             "index": 0
@@ -491,43 +761,14 @@
       "main": [
         [
           {
-            "node": "Split into batches",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Load the stories that need text",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Split into batches": {
-      "main": [
-        [
-          {
-            "node": "For each batch of articles",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "For each batch of articles": {
-      "main": [
-        [
-          {
-            "node": "Load the stories that need text",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
             "node": "Load recent stories",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load the stories to join",
             "type": "main",
             "index": 0
           }
@@ -582,7 +823,80 @@
       "main": [
         [
           {
-            "node": "For each batch of articles",
+            "node": "Take the next batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load the stories to join": {
+      "main": [
+        [
+          {
+            "node": "Prepare the joining question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the joining question": {
+      "main": [
+        [
+          {
+            "node": "Anything to join?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to join?": {
+      "main": [
+        [
+          {
+            "node": "Ask Gemini to join",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Load the stories that need text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Gemini to join": {
+      "main": [
+        [
+          {
+            "node": "Plan the joins",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the joins": {
+      "main": [
+        [
+          {
+            "node": "Save the joins",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the joins": {
+      "main": [
+        [
+          {
+            "node": "Load the stories that need text",
             "type": "main",
             "index": 0
           }
@@ -615,50 +929,32 @@
       "main": [
         [
           {
-            "node": "Split into writing batches",
+            "node": "Read the articles",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Summarize",
+            "node": "Count the requests",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Split into writing batches": {
+    "Read the articles": {
       "main": [
         [
           {
-            "node": "For each batch of stories",
+            "node": "Prepare the writing questions",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "For each batch of stories": {
-      "main": [
-        [
-          {
-            "node": "Summarize",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Prepare the writing question",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare the writing question": {
+    "Prepare the writing questions": {
       "main": [
         [
           {
@@ -673,6 +969,68 @@
       "main": [
         [
           {
+            "node": "Use the good texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use the good texts": {
+      "main": [
+        [
+          {
+            "node": "Save the good texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the good texts": {
+      "main": [
+        [
+          {
+            "node": "Any refused stories?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any refused stories?": {
+      "main": [
+        [
+          {
+            "node": "Prepare the second try",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Count the requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the second try": {
+      "main": [
+        [
+          {
+            "node": "Ask Gemini once more",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Gemini once more": {
+      "main": [
+        [
+          {
             "node": "Use the text or the original",
             "type": "main",
             "index": 0
@@ -684,18 +1042,29 @@
       "main": [
         [
           {
-            "node": "Save the texts",
+            "node": "Save the last texts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save the texts": {
+    "Save the last texts": {
       "main": [
         [
           {
-            "node": "For each batch of stories",
+            "node": "Count the requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count the requests": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
             "type": "main",
             "index": 0
           }

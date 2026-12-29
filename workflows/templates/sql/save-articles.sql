@@ -1,9 +1,9 @@
 -- $1 source, $2 articles, $3 error text or NULL. Known articles are ignored.
 WITH saved AS (
-  INSERT INTO articles (source_id, original_url, canonical_url, title, title_norm, snippet, language, image_url, published_at)
-  SELECT $1, x.original_url, x.canonical_url, x.title, x.title_norm, x.snippet, x.language, x.image_url, x.published_at
+  INSERT INTO articles (source_id, original_url, canonical_url, title, title_norm, snippet, language, image_url, published_at, agency)
+  SELECT $1, x.original_url, x.canonical_url, x.title, x.title_norm, x.snippet, x.language, x.image_url, x.published_at, x.agency
   FROM jsonb_to_recordset($2::jsonb) AS x(original_url text, canonical_url text, title text, title_norm text,
-       snippet text, language text, image_url text, published_at timestamptz)
+       snippet text, language text, image_url text, published_at timestamptz, agency text)
   ON CONFLICT (canonical_url) DO NOTHING
   RETURNING 1
 ), health AS (

@@ -25,20 +25,20 @@ test('a healthy system has no alerts', async () => {
 
 test('each problem is reported once', async () => {
   await db.exec(`
-    UPDATE sources SET consecutive_failures = 5, last_error = '403' WHERE id = 'geo';
+    UPDATE sources SET consecutive_failures = 12, last_error = '403' WHERE id = 'geo';
     INSERT INTO editions (edition_date, slot, status) VALUES ((now() AT TIME ZONE 'Asia/Karachi')::date, '10:00', 'failed'), ((now() AT TIME ZONE 'Asia/Karachi')::date, '11:00', 'skipped');
-    INSERT INTO ai_usage (usage_date, purpose, model) SELECT (now() AT TIME ZONE 'America/Los_Angeles')::date, 'x', 'm' FROM generate_series(1, 40);`);
+    INSERT INTO ai_usage (usage_date, purpose, model) SELECT (now() AT TIME ZONE 'America/Los_Angeles')::date, 'x', 'm' FROM generate_series(1, 100);`);
   assert.equal((await run('find-problems')).new_alerts, 4);
   assert.equal((await run('find-problems')).new_alerts, 0);
   assert.deepEqual((await problems()).map((p) => p.replace(/\d{4}-\d\d-\d\d/, 'DATE')), ['ai-cap', 'edition-DATE-10:00', 'edition-DATE-11:00', 'source-geo']);
 });
 
 test('alerts wait until the email was accepted', async () => {
-  await db.exec(`UPDATE sources SET consecutive_failures = 5 WHERE id = 'geo'`);
+  await db.exec(`UPDATE sources SET consecutive_failures = 12 WHERE id = 'geo'`);
   await run('find-problems');
   const { ids, waiting, text } = await run('load-alerts');
   assert.equal(waiting, 1);
-  assert.match(text, /Geo News failed 5 times/);
+  assert.match(text, /Geo News failed 12 times/);
   await run('mark-alerts', [JSON.stringify(ids), false]);
   assert.equal((await run('load-alerts')).waiting, 1);
   await run('mark-alerts', [JSON.stringify(ids), true]);
@@ -71,7 +71,7 @@ test('a new version is an update only after an older one was sent', async () => 
   const second = await latest();
   assert.deepEqual([second.version, second.is_update], [2, false]);
   await db.exec(`INSERT INTO editions (id, edition_date, slot, status) OVERRIDING SYSTEM VALUE VALUES (77, '2026-12-28', '10:00', 'sending')`);
-  assert.equal((await run('mark-sent', [77, JSON.stringify([second.version_id]), '[]', null])).stories, 1);
+  assert.equal((await run('mark-sent', [77, JSON.stringify([{ version_id: second.version_id, read_also: [{ name: 'BBC', url: 'https://bbc.example/1' }] }]), '[]', null, '{"size_kb": 1}'])).stories, 1);
   await db.query('SELECT save_story_versions($1::jsonb)', [version]);
   assert.equal((await latest()).is_update, true);
   await db.exec('DELETE FROM edition_items');

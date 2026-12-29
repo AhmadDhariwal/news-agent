@@ -70,7 +70,12 @@ export function n8nEnvironment(home, key) {
     DB_TYPE: 'sqlite',
     N8N_RUNNERS_MODE: 'internal',
     N8N_RUNNERS_TASK_TIMEOUT: '120',
-    NODE_FUNCTION_ALLOW_BUILTIN: 'url',
+    // The article reader needs the network modules. It checks every address itself, see src/article-reader.js.
+    NODE_FUNCTION_ALLOW_BUILTIN: 'url,http,https,dns',
+    // Texts of articles must not stay in the execution history.
+    EXECUTIONS_DATA_SAVE_ON_SUCCESS: 'none',
+    EXECUTIONS_DATA_SAVE_ON_ERROR: 'none',
+    EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: 'false',
     N8N_BLOCK_ENV_ACCESS_IN_NODE: 'true',
     N8N_DIAGNOSTICS_ENABLED: 'false',
     N8N_VERSION_NOTIFICATIONS_ENABLED: 'false',

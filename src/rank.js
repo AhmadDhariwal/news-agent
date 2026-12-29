@@ -30,6 +30,9 @@ const BREAKING_PATTERNS = [
   /(?:^\s*(?:فوری|بریکنگ|تازہ ترین)\s*[:\-—]|بریکنگ نیوز|فوری خبر)/,
 ];
 
+const DEVICE = /\b(?:phones?|smartphones?|tablets?|smartwatch(?:es)?|earbuds|laptops?|foldables?|iphone|ipad|galaxy [a-z]?\d+\w*|redmi|vivo|oppo|xiaomi|infinix|tecno|realme|oneplus|honor \w*\d+|pixel \d+\w*|poco|itel|motorola|nothing phone|pad (?:fe|pro|air|\d+))\b|(?:اسمارٹ ?فون|موبائل فون|ٹیبلٹ|آئی فون|سام سنگ گلیکسی)/i;
+const DEVICE_DETAILS = /\b(?:specs?|specifications?|leaks?|leaked|renders?|teas(?:es|ed|er)|launch(?:es|ed)? (?:in|with)|unveils?|price in|prices? and|features?|mah|chipset|battery|camera|megapixel|display|benchmark|geekbench|google play console|certification|colou?r options|hands[- ]on|review)\b|(?:فیچرز|قیمت سامنے|لیک|متعارف)/i;
+
 const DEFAULT_EDITION_MAX_AGE = { '10:00': 18, default: 8 };
 
 /** Counts feeds from one publisher as one source. @param {{ publisher?: string | null, source_id: string }} article */
@@ -41,6 +44,31 @@ export function publisherOf(article) {
 export function isLowPriorityTitle(title) {
   const text = String(title ?? '');
   return LOW_PRIORITY_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+/** True for routine news about phones and gadgets: specifications, leaks, launches and prices. @param {string} [title] */
+export function isGadgetNews(title) {
+  const text = String(title ?? '');
+  return DEVICE.test(text) && DEVICE_DETAILS.test(text);
+}
+
+/**
+ * Raises a story that several independent major publishers report. The first one changes nothing.
+ * @param {number} majorPublishers
+ */
+export function coverageFactor(majorPublishers) {
+  return 1 + 0.08 * Math.min(Math.max(majorPublishers - 1, 0), 4);
+}
+
+/**
+ * Counts independent major publishers. Feeds of one publisher count once, and so do copies of one agency report.
+ * @param {Array<{ publisher?: string | null, source_id: string, is_major?: boolean, agency?: string | null }>} articles
+ */
+export function countMajorPublishers(articles) {
+  const major = articles.filter((article) => article.is_major);
+  const own = new Set(major.filter((article) => !article.agency).map(publisherOf));
+  const agencies = new Set(major.filter((article) => article.agency && !own.has(publisherOf(article))).map((article) => `agency ${article.agency}`));
+  return own.size + agencies.size;
 }
 
 /**
@@ -159,32 +187,4 @@ export function scoreStory(story, nowMs = null) {
   if (nowMs === null || publishedMs === null) return story.importance * quality;
   const ageHours = Math.max(0, (nowMs - publishedMs) / 3600000);
   return story.importance * quality * 0.5 ** (ageHours / 24);
-}
-
-/**
- * Fills an edition with fresh, important stories first, with a limit per category.
- * Old or weak stories are excluded and never used to fill free places.
- * @template {{ category: string, importance: number, published_ms?: number, published_at?: string }} T
- * @param {T[]} stories
- * @param {{ limit: number, maxPerCategory: number, minImportance?: number, nowMs?: number | null, slot?: string | null, settings?: any }} options
- * @returns {T[]}
- */
-export function balanceStories(stories, { limit, maxPerCategory, minImportance = 4, nowMs = null, slot = null, settings = {} }) {
-  const eligible = stories.filter((story) => {
-    if (story.importance < minImportance) return false;
-    if (nowMs !== null) {
-      const publishedMs = publishedMsOf(story);
-      if (publishedMs !== null && !isFreshEnough(publishedMs, { nowMs, slot, importance: story.importance, settings })) return false;
-    }
-    return true;
-  });
-  const sorted = [...eligible].sort((a, b) => scoreStory(b, nowMs) - scoreStory(a, nowMs) || b.importance - a.importance);
-  /** @type {Record<string, number>} */
-  const counts = {};
-  const first = sorted.filter((story) => {
-    counts[story.category] = (counts[story.category] ?? 0) + 1;
-    return counts[story.category] <= maxPerCategory;
-  });
-  const chosen = new Set([...first, ...sorted.filter((story) => !first.includes(story))].slice(0, limit));
-  return sorted.filter((story) => chosen.has(story));
 }

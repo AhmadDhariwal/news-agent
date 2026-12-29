@@ -1,7 +1,10 @@
 // The decisions of the AI Editor that do not need AI, and the fallback when AI is not available.
 import { canAutoMerge, groupByPairs } from './dedupe.js';
 import { truncate } from './normalize.js';
-import { balanceStories, isFreshEnough, isLowPriorityTitle, publisherOf, rankGroups } from './rank.js';
+import { planEdition } from './edition-plan.js';
+import { matchHeadlines, removeRepeatedEvents } from './match.js';
+import { countMajorPublishers, isFreshEnough, isGadgetNews, isLowPriorityTitle, publisherOf, rankGroups } from './rank.js';
+import { regionOfSource } from './regions.js';
 
 /**
  * Keeps only pairs whose titles are almost identical and agree in numbers and direction words.
@@ -87,6 +90,14 @@ export function chooseCandidates({ articles, pairs, nowMs, settings }) {
   return { candidates };
 }
 
+const MAX_GADGET_IMPORTANCE = 3;
+
+/** The place and subject of a story that Gemini did not sort. @param {any} candidate */
+const guessPlace = (candidate) => {
+  const isPakistan = candidate.region === 'pakistan' && candidate.category_hint !== 'world';
+  return { country: isPakistan ? 'Pakistan' : null, world_region: isPakistan ? 'south-asia' : regionOfSource(candidate.region), topic: 'other' };
+};
+
 /**
  * Turns the sorting answer into rows. Without an answer every candidate becomes its own story,
  * using only auto-merged links as repeats and scoring low-priority list/trivia titles as weak.
@@ -102,81 +113,182 @@ export function sortedStories(candidates, answer) {
     category: candidate.category_hint,
     importance: isLowPriorityTitle(candidate.title) ? 2 : Math.min(8, 4 + candidate.source_count),
     status: candidate.linked_story_id === null ? 'new' : 'repeat',
+    ...guessPlace(candidate),
   }));
-  return stories.map((story) => ({
-    ...story,
-    headline: byId.get(story.article_ids[0]).title,
-    article_ids: story.article_ids.flatMap((/** @type {number} */ id) => {
-      const candidate = byId.get(id);
-      return story.status === 'repeat' && candidate.full_article_ids ? candidate.full_article_ids : candidate.article_ids;
-    }),
-  }));
-}
-
-/**
- * Picks the stories that need text, so that finished and new stories together fill one edition.
- * Applies freshness, minimum importance, and importance+age ordering.
- * @param {{ waiting: any[], ready: any[], nowMs?: number | null, slot?: string | null, settings: any }} input
- */
-export function chooseStoriesToWrite({ waiting, ready, nowMs = null, slot = null, settings }) {
-  const all = [...ready.map((story) => ({ ...story, isReady: true })), ...waiting];
-  return balanceStories(all, {
-    limit: settings.max_stories,
-    maxPerCategory: settings.max_stories_per_category,
-    minImportance: settings.min_importance ?? 4,
-    nowMs,
-    slot,
-    settings,
-  }).filter((story) => !story.isReady);
-}
-
-/** @param {any} article */
-const originalText = (article) => ({ headline: article.title, what_happened: article.snippet, why_it_matters: null, background: null, conflicting_reports: null });
-
-/**
- * Builds the rows for story_versions, with AI text or with the original headline and summary.
- * Names and links always come from the database, never from the answer.
- * @param {any[]} stories
- * @param {any[] | null} answer
- */
-export function storyVersions(stories, answer) {
   return stories.map((story) => {
-    const text = answer?.find((item) => item.story_ref === story.story_id);
-    const allowed = story.articles.filter((/** @type {any} */ article) => article.ai_mode === 'full');
-    const usable = allowed.length > 0 ? allowed : story.articles;
-    const english = usable.find((/** @type {any} */ article) => article.language === 'en');
-    const urdu = usable.find((/** @type {any} */ article) => article.language === 'ur');
-    const bySource = new Map([...story.articles].reverse().map((/** @type {any} */ article) => [article.source_name, article]));
+    const titles = story.article_ids.map((/** @type {number} */ id) => byId.get(id).title);
     return {
-      story_id: story.story_id,
-      what_changed: story.previous ? text?.what_changed ?? null : null,
-      content_en: text?.english ?? (english ? originalText(english) : null),
-      content_ur: text?.urdu ?? (urdu ? originalText(urdu) : null),
-      is_ai: Boolean(text),
-      image_url: usable.find((/** @type {any} */ article) => article.image_url)?.image_url ?? null,
-      published_at: new Date(Math.max(...story.articles.map((/** @type {any} */ article) => article.published_ms))).toISOString(),
-      sources: [...bySource.values()].map((article) => ({ url: article.url, source_name: article.source_name, title: article.title })),
+      ...story,
+      importance: titles.every(isGadgetNews) ? Math.min(MAX_GADGET_IMPORTANCE, story.importance) : story.importance,
+      headline: titles[0],
+      article_ids: story.article_ids.flatMap((/** @type {number} */ id) => {
+        const candidate = byId.get(id);
+        return story.status === 'repeat' && candidate.full_article_ids ? candidate.full_article_ids : candidate.article_ids;
+      }),
     };
   });
 }
 
 /**
- * Chooses "More headlines": sources that must not go to AI, fresh for this edition,
- * one line per event (auto-merged only when titles safely agree), nothing shown before.
- * Shows the publisher's own RSS summary unchanged (up to 300 chars) only when terms allow it.
- * @param {{ articles: any[], pairs: Array<{ a: number, b: number }>, shownBeforeMs: number, nowMs: number, slot?: string | null, settings: any }} input
+ * Turns the joining answer into changes. Of several stories about one event, one that the reader already got stays
+ * the main one, so an older report can never come after its update.
+ * @param {Array<{ relation: 'same' | 'related', story_ids: number[] }>} groups
+ * @param {Array<{ story_id: number, state: 'sent' | 'ready' | 'waiting', importance: number, published_ms: number }>} stories
  */
-export function chooseHeadlines({ articles, pairs, shownBeforeMs, nowMs, slot = null, settings }) {
+export function planJoins(groups, stories) {
+  const byId = new Map(stories.map((story) => [story.story_id, story]));
+  const order = { sent: 0, ready: 1, waiting: 2 };
+  /** @type {Map<number, number>} */
+  const joinedInto = new Map();
+  const joins = groups.filter(({ relation }) => relation === 'same').map(({ story_ids }) => {
+    const members = story_ids.map((id) => byId.get(id)).filter((story) => story !== undefined)
+      .sort((a, b) => order[a.state] - order[b.state] || b.importance - a.importance || b.published_ms - a.published_ms || a.story_id - b.story_id);
+    const [keep, ...others] = members;
+    for (const other of others) joinedInto.set(other.story_id, keep.story_id);
+    return {
+      keep: keep.story_id,
+      drop: others.map((story) => story.story_id),
+      importance: Math.max(...members.map((story) => story.importance)),
+      // The finished text is written again only when a newer report was added.
+      rewrite: keep.state !== 'waiting' && others.some((story) => story.state === 'waiting' && story.published_ms > keep.published_ms),
+    };
+  });
+  const events = groups.filter(({ relation }) => relation === 'related').map(({ story_ids }) => {
+    const ids = [...new Set(story_ids.map((id) => joinedInto.get(id) ?? id))];
+    return { event_id: Math.min(...ids), story_ids: ids };
+  }).filter(({ story_ids }) => story_ids.length > 1);
+  return { joins, events };
+}
+
+/** Counts the publishers of a story and of the restricted headlines about it. @param {any} story @param {any[]} matched */
+const majorCount = (story, matched) => countMajorPublishers([...(story.articles ?? story.coverage ?? []), ...matched]);
+
+/**
+ * Picks the stories that need text: first those for this email, then every other good and fresh one.
+ * Restricted headlines are only counted here.
+ * @param {{ waiting: any[], ready: any[], headlines?: any[], nowMs: number, slot?: string | null, settings: any }} input
+ * @returns {any[]} With is_selected and is_lead.
+ */
+export function chooseStoriesToWrite({ waiting, ready, headlines = [], nowMs, slot = null, settings }) {
+  const all = [...ready, ...waiting.map((story) => ({ ...story, is_waiting: true, source_titles: story.articles?.map((/** @type {any} */ article) => article.title) }))];
+  const matches = matchHeadlines(all, headlines);
+  for (const story of all) story.major_count = majorCount(story, matches.get(story) ?? []);
+  const { chosen, left_out } = planEdition(all, { settings, nowMs, slot });
+  const isUseful = (/** @type {string} */ reason) => !['not important enough', 'too old'].includes(reason);
+  return [
+    ...chosen.map((story, index) => ({ ...story, is_selected: true, is_lead: index === 0 })),
+    ...left_out.filter(({ reason }) => isUseful(reason)).map(({ story }) => ({ ...story, is_selected: false, is_lead: false })),
+  ].filter((story) => story.is_waiting).slice(0, settings.max_written ?? 60);
+}
+
+/** The publisher's own reports first, then agency copies. The most trusted and longest text leads. @param {any[]} articles */
+export function orderArticles(articles) {
+  return [...articles].sort((a, b) => Number(Boolean(a.agency)) - Number(Boolean(b.agency)) || Number(Boolean(a.ownership)) - Number(Boolean(b.ownership))
+    || (b.text ?? b.snippet).length - (a.text ?? a.snippet).length || b.published_ms - a.published_ms);
+}
+
+/** @param {any} article */
+const originalText = (article) => ({ headline: article.title, what_happened: article.snippet, why_it_matters: null, background: null, conflicting_reports: null, reading: null });
+
+const SOURCE_ORDER = ['page', 'feed_full', 'feed_summary'];
+const sourceRow = (/** @type {any} */ article) => ({ url: article.url, source_name: article.source_name, title: article.title, label: article.ownership ?? null });
+
+/**
+ * Builds the rows for story_versions from the accepted answers. Names and links always come from the database.
+ * @param {any[]} stories
+ * @param {any[]} answers
+ */
+export function writtenVersions(stories, answers) {
+  return stories.flatMap((story) => {
+    const text = answers.find((item) => item.story_ref === story.story_id);
+    if (!text) return [];
+    const used = orderArticles(story.articles.filter((/** @type {any} */ article) => article.ai_mode === 'full'));
+    const bySource = new Map([...used].reverse().map((article) => [article.source_name, article]));
+    return [{
+      story_id: story.story_id,
+      what_changed: story.previous ? text.what_changed : null,
+      content_en: text.english,
+      content_ur: text.urdu,
+      is_ai: true,
+      image_url: used.find((article) => article.image_url)?.image_url ?? null,
+      published_at: new Date(Math.max(...used.map((article) => article.published_ms))).toISOString(),
+      text_source: SOURCE_ORDER.find((kind) => used.some((article) => (article.text_source ?? 'feed_summary') === kind)),
+      sources: [...bySource.values()].map(sourceRow),
+    }];
+  });
+}
+
+/**
+ * The version of a story without AI. It uses one article only, in its own language, so two reports are never mixed.
+ * @param {any[]} stories
+ */
+export function originalVersions(stories) {
+  return stories.map((story) => {
+    const allowed = story.articles.filter((/** @type {any} */ article) => article.ai_mode === 'full');
+    const [article] = orderArticles((allowed.length > 0 ? allowed : story.articles).map((/** @type {any} */ item) => ({ ...item, text: undefined })));
+    return {
+      story_id: story.story_id,
+      what_changed: null,
+      content_en: article.language === 'en' ? originalText(article) : null,
+      content_ur: article.language === 'ur' ? originalText(article) : null,
+      is_ai: false,
+      image_url: article.image_url ?? null,
+      published_at: new Date(article.published_ms).toISOString(),
+      text_source: 'feed_summary',
+      sources: [sourceRow(article)],
+    };
+  });
+}
+
+const MAX_READ_ALSO = 3;
+
+/**
+ * Chooses the stories of the email and gives them "Read also" links to restricted reports about the same event.
+ * @param {{ stories: any[], headlines: any[], nowMs: number, slot?: string | null, settings: any }} input headlines: restricted articles.
+ */
+export function buildEdition({ stories, headlines, nowMs, slot = null, settings }) {
+  const recent = headlines.filter((headline) => !headline.story_id);
+  const prepared = stories.map((story) => ({ ...story, headline: (story.content_en ?? story.content_ur)?.headline }));
+  const matches = matchHeadlines(prepared, recent);
+  for (const story of prepared) {
+    const attached = headlines.filter((headline) => headline.story_id && headline.story_id === story.story_id);
+    story.restricted = [...attached, ...(matches.get(story) ?? [])];
+    story.major_count = majorCount(story, story.restricted);
+  }
+  const { chosen, left_out } = planEdition(prepared, { settings, nowMs, slot });
+  for (const story of chosen) {
+    /** @type {Map<string, any>} */
+    const byPublisher = new Map();
+    for (const headline of [...story.restricted].sort((a, b) => b.trust_weight - a.trust_weight || b.published_ms - a.published_ms)) {
+      if (!byPublisher.has(publisherOf(headline))) byPublisher.set(publisherOf(headline), { name: headline.source_name, title: headline.title, url: headline.url, label: headline.ownership ?? null });
+    }
+    story.read_also = [...byPublisher.values()].slice(0, MAX_READ_ALSO);
+  }
+  // A headline about a story that did not fit can still be shown as a headline. One the reader already knows cannot.
+  const seen = [...chosen, ...left_out.filter(({ story }) => story.was_sent).map(({ story }) => story)];
+  const usedIds = new Set(seen.flatMap((story) => story.restricted.map((/** @type {any} */ headline) => headline.id)));
+  return { chosen, left_out, used_headline_ids: [...usedIds] };
+}
+
+/**
+ * Chooses "More headlines": sources that must not go to AI, fresh for this edition, one line per event,
+ * nothing that was shown before or that belongs to a story.
+ * Shows the publisher's own RSS summary unchanged (up to 300 chars) only when terms allow it.
+ * @param {{ articles: any[], pairs: Array<{ a: number, b: number }>, shownBeforeMs: number, nowMs: number, slot?: string | null, settings: any, usedIds?: number[], knownTitles?: string[] }} input
+ */
+export function chooseHeadlines({ articles, pairs, shownBeforeMs, nowMs, slot = null, settings, usedIds = [], knownTitles = [] }) {
   const { auto } = splitPairs(articles, pairs, settings?.auto_merge_similarity ?? 0.78);
   const groups = groupByPairs(articles, auto)
-    .filter((group) => group.every((article) => article.fetched_ms > shownBeforeMs))
+    .filter((group) => group.every((article) => article.fetched_ms > shownBeforeMs && !article.story_id && !usedIds.includes(article.id)))
     .filter((group) => {
       const newest = Math.max(...group.map((article) => article.published_ms));
       return isFreshEnough(newest, { nowMs, slot, importance: null, settings });
     });
-  return rankGroups(groups, { nowMs, limit: settings.max_headlines, minPerRegion: 2, categoryWeights: settings.category_weights })
-    .map((group) => [...group].sort((a, b) => b.trust_weight - a.trust_weight || b.published_ms - a.published_ms)[0])
-    .map(({ source_name, title, url, language, snippet, show_summary }) => {
+  const ranked = rankGroups(groups, { nowMs, limit: groups.length, minPerRegion: 2, categoryWeights: settings.category_weights });
+  // Every region keeps its two best lines, and repeated events are removed before the list is cut.
+  const best = removeRepeatedEvents(ranked.map((group) => [...group].sort((a, b) => b.trust_weight - a.trust_weight || b.published_ms - a.published_ms)[0]), knownTitles);
+  return rankGroups(best.map((article) => [article]), { nowMs, limit: settings.max_headlines, minPerRegion: 2, categoryWeights: settings.category_weights })
+    .map(([{ source_name, title, url, language, snippet, show_summary }]) => {
       const raw = show_summary && typeof snippet === 'string' ? snippet.trim() : '';
       const summary = raw && raw !== title.trim() ? truncate(raw, 300) : null;
       return { source: source_name, title, url, language, ...(summary ? { summary } : {}) };
