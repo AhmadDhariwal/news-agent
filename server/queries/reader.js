@@ -1,4 +1,4 @@
-const summary = `d.story_id::int, d.category, d.country, d.world_region, d.published_at,
+const summary = `d.story_id::int, d.category, d.country, d.world_region, d.published_at,d.created_at,
   d.is_update, d.image_url, d.sources, d.is_ai,
   d.content_en - 'reading' AS content_en, d.content_ur - 'reading' AS content_ur`;
 
@@ -32,7 +32,7 @@ export async function story(db, id) {
     rows: [item],
   } = await db.query(
     `
-    SELECT d.story_id::int, d.category, d.country, d.world_region, d.published_at,
+    SELECT d.story_id::int, d.category, d.country, d.world_region, d.published_at,d.created_at,
       d.is_update, d.image_url, d.sources, d.is_ai, d.content_en, d.content_ur,
       d.what_changed, coalesce(i.read_also,'[]') AS read_also
     FROM story_details d LEFT JOIN edition_items i ON i.story_version_id=d.version_id
@@ -53,4 +53,24 @@ export async function story(db, id) {
     [item.story_id],
   );
   return { ...item, earlier, related };
+}
+
+export async function headlines(db, { category, region, date, search, page }) {
+  const { rows } = await db.query(
+    `
+ WITH restricted AS (
+ SELECT a.id::int,a.original_url AS url,a.title,a.language,a.published_at,s.name AS source,s.ownership AS label,
+ CASE WHEN s.show_summary THEN left(a.snippet,300) END AS summary,
+ CASE WHEN s.region IN ('pakistan','india') THEN 'south-asia' WHEN s.region='china' THEN 'china-east-asia'
+ WHEN s.region IN ('russia','ukraine') THEN 'russia-ukraine' WHEN s.region='america' THEN 'americas'
+ WHEN s.region IN ('middle-east','europe','africa') THEN s.region ELSE 'other' END AS region
+ FROM articles a JOIN sources s ON a.source_id=s.id WHERE s.ai_mode='headline_only'
+ AND ($1::text IS NULL OR s.category_hint=$1)
+ AND ($2::date IS NULL OR (a.published_at AT TIME ZONE 'Asia/Karachi')::date=$2)
+ AND ($3::text IS NULL OR strpos(lower(a.title),lower($3))>0))
+ SELECT *,count(*) over()::int AS total FROM restricted WHERE ($4::text IS NULL OR region=$4)
+ ORDER BY published_at DESC,id DESC LIMIT 20 OFFSET $5`,
+    [category, date, search, region, (page - 1) * 20],
+  );
+  return { total: rows[0]?.total ?? 0, headlines: rows.map(({ total, ...item }) => item) };
 }

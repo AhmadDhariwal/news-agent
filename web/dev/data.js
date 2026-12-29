@@ -106,10 +106,7 @@ function report(i, day, lang) {
 
 export async function seed(db) {
   for (const c of categories)
-    await db.query(
-      'INSERT INTO categories VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING',
-      Object.values(c),
-    );
+    await db.query('INSERT INTO categories VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', Object.values(c));
   await db.exec(`INSERT INTO poems(poet,title,body,language,source_url)
     VALUES ('Mira Nahr','Dawn','A sparrow stitches morning to the sky.','en','https://example.org/poem')`);
   const date = new Date(Date.now() + 5 * 3600000);
@@ -177,10 +174,24 @@ export async function seed(db) {
           },
         ]),
       ]);
-      await db.query(
-        'INSERT INTO edition_items(edition_id,story_version_id,position) VALUES ($1,$2,$3)',
-        [day + 1, id, i + 1],
-      );
+      await db.query('INSERT INTO edition_items(edition_id,story_version_id,position) VALUES ($1,$2,$3)', [
+        day + 1,
+        id,
+        i + 1,
+      ]);
     }
   }
+
+  await db.exec(`
+ UPDATE stories SET topic=CASE WHEN id%2=0 THEN 'provincial' ELSE 'national' END;
+ UPDATE stories SET country='Sundara',world_region='south-asia' WHERE category='world' AND id%10=5;
+ INSERT INTO sources(id,name,feed_url,language,region,category_hint,ai_mode,enabled,show_summary)
+ VALUES ('bay','Bay Dispatch','https://example.org/bay','en','europe','world','headline_only',true,true),
+ ('hill','Hill Post','https://example.org/hill','ur','pakistan','pakistan','headline_only',true,false);
+ INSERT INTO articles(source_id,original_url,canonical_url,title,title_norm,snippet,language,published_at)
+ SELECT source,url,url,title,title,'The gates open at noon on Saturday.',lang,now() FROM (VALUES
+ ('bay','https://example.org/garden','Garden gate reopens after repairs','en'),
+ ('hill','https://example.org/river','دریا کے کنارے نیا راستہ کھل گیا','ur'),
+ ('bay','https://example.org/library','Harbour library opens a new reading room','en'),
+ ('hill','https://example.org/market','ہفتہ وار بازار کی نئی جگہ کا اعلان','ur')) t(source,url,title,lang);`);
 }

@@ -1,10 +1,8 @@
-import { illustration, illustrated } from './illustrations.js';
 import express from 'express';
 import { createMigratedDatabase } from '../../tests/integration/database.js';
 import { createApp } from '../../server/app.js';
-import { readId } from '../../server/validate.js';
 import { seed } from './data.js';
-import { home, story } from './reader.js';
+import { illustration, illustrated } from './illustrations.js';
 
 export async function demo() {
   const db = await createMigratedDatabase();
@@ -16,22 +14,20 @@ export async function demo() {
     if (!svg) return res.sendStatus(404);
     res.type('svg').send(svg);
   });
-  app.get('/api/home', async (req, res) => {
-    const data = await home(db, req.query.edition === undefined ? null : readId(req.query.edition));
-    if (!data) return res.sendStatus(404);
-    res.json({ ...data, stories: data.stories.map(illustrated), demo: true });
-  });
-  app.get('/api/stories/:id', async (req, res) => {
-    const data = await story(db, readId(req.params.id));
-    if (!data) return res.sendStatus(404);
-    res.json({
-      ...illustrated(data),
-      related: data.related.map(illustrated),
-      earlier: data.earlier.map(illustrated),
-      demo: true,
-    });
+  // Only the local demo decorates the shared API responses with invented illustrations.
+  app.use((req, res, next) => {
+    const send = res.json.bind(res);
+    res.json = (data) => {
+      if (data && !data.error) {
+        if (data.story_id) data = illustrated(data);
+        for (const key of ['stories', 'related', 'earlier'])
+          if (Array.isArray(data[key])) data[key] = data[key].map(illustrated);
+        data.demo = true;
+      }
+      return send(data);
+    };
+    next();
   });
   app.use(createApp(db));
-  app.use((err, req, res, next) => res.sendStatus(err.status === 400 ? 400 : 500));
   return { app, db };
 }
