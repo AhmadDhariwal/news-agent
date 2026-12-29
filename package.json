@@ -17,7 +17,7 @@
     "check-feeds:render": "node scripts/check-feeds.js --render-candidates",
     "run-now": "node scripts/run-container.js",
     "send-test": "node scripts/run-container.js --mode=test",
-    "cloud-test": "node scripts/run-container.js --database=neon --mode=test --no-email",
+    "cloud-test": "node scripts/run-container.js --database=cloud-test --mode=test --no-email",
     "test": "node --test \"tests/unit/*.test.js\" \"tests/integration/*.test.js\"",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "test:integration": "node --test \"tests/integration/*.test.js\"",

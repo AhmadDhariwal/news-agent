@@ -25,7 +25,7 @@ The first time, the n8n editor asks you to create an owner account. It stays on 
 | `npm run doctor` | Checks settings, database, workflows, Gemini key and Gmail login. Sends nothing |
 | `npm run send-test` | Full run with the local database. Sends one email labelled TEST |
 | `npm run run-now` | A real run with the local database. Sends an edition only when one is due |
-| `npm run cloud-test` | Full run in the cloud container with Neon. The email is only recorded in `tmp/` |
+| `npm run cloud-test` | Full run in the cloud container with a separate Neon branch (`CLOUD_TEST_DATABASE_URL`) and at most 15 Gemini requests. The email is only recorded in `tmp/` |
 | `npm run preview` | Saves the newest sent local edition as `tmp/preview.html` |
 | `npm run build` | Builds `workflows/dist/` after a change in `workflows/templates/`, `src/`, `prompts/` or `templates/` |
 | `npm run export-check` | Shows differences between the editor and the repository |

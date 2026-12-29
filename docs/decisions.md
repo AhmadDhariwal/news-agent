@@ -52,3 +52,4 @@ Newest last. Each entry says what was chosen and why.
 45. **Coverage by major publishers raises the rank.** `major: true` marks them. Feeds of one group count once, and copies of the same agency report count once.
 46. **Hourly runs: a source alert needs 12 failures in a row**, about half a day. Five was about 17 hours with seven runs a day, but would be 5 hours now.
 47. **Fallback stories use one article only**, in its own language, with only its link and picture.
+48. **`npm run cloud-test` uses a separate Neon branch only** (`CLOUD_TEST_DATABASE_URL`). It stops when that is missing or has the same host as the live database, also when only one of them has "-pooler". The live database can no longer be chosen from this computer. It writes at most 16 stories with at most 15 Gemini requests, because the live version uses the same Gemini account. This changes entry 22.

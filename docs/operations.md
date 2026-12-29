@@ -47,6 +47,37 @@ You can also run the same script locally with `npm run check-feeds:render` (expe
 
 `.github/workflows/test.yml` runs `npm test` on every push to `main` and pull request, with read-only permissions (`contents: read`), `persist-credentials: false`, and no secrets.
 
+## Deploying a new version between two editions
+
+Migrations and the configuration are applied by the **first run** of the new version, not by the deployment itself. The best time is **11:10 in Karachi**, after the 11:00 edition: the runs at 12:00, 13:00 and 14:00 only collect, so there are almost four hours to look before the 15:00 edition.
+
+1. The morning before: `npm test`, `npm run test:pipeline` and `npm run cloud-test` must pass. `cloud-test` uses the separate Neon branch in `CLOUD_TEST_DATABASE_URL`. Do not add that name in Render.
+2. Check that the 11:00 edition has arrived and that its run in Render has ended.
+3. In Neon, create a branch from the live branch and call it `before-deploy`. It is the safety copy. The free plan can only go back 6 hours without it.
+4. Push. In Render, open the cron job and press **Manual Deploy**. Check that it shows the right commit. Wait until the build has succeeded, before 11:55. If the build fails, the old version stays.
+5. Do not press **Trigger Run**: it stops an active run. Wait for 12:00.
+6. After the 12:00 run, the log must show `New migrations: 1` and `Success:`. The runs at 13:00 and 14:00 must show `New migrations: 0` and `Success:`.
+7. If one of them fails, go back before 14:50. Then look at the 15:00 email.
+
+A deployment does not touch an active run, and Render never runs two at once.
+
+### Going back
+
+Render's rollback does not support cron jobs (API documentation), so go back with Git. This keeps the history and also restores the old schedule in `render.yaml`:
+
+```bash
+git restore --source=d5996d0 --staged --worktree .
+git commit -m "Go back to the version before the next phase"
+git push origin main
+```
+
+Then press **Manual Deploy**, not in the last ten minutes before an edition. To return to the new version, run `git revert HEAD`, push and deploy again.
+
+- **Leave the database as it is.** The old version was tested on a database with migration 004, the new configuration and stories of the new version. Its first run writes its own settings back.
+- **Do not restore the database only because of the code.** It would forget which editions were sent, and an edition of the last three hours could be sent twice. Use `before-deploy` only when data is damaged. Suspend the cron job first, and wait three hours after the last edition.
+- The old version allows 40 Gemini requests a day. If the new version has already used more, the old one sends original text and one alert until 13:00 in Karachi.
+- The old version does not know joined stories. For one day after going back, one event can appear twice.
+
 ## When something is wrong
 
 | Sign | What to do |
