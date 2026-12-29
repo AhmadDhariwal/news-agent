@@ -31,6 +31,31 @@ export class Reader {
     const value = this.query()?.get('lang') ?? read('language');
     return this.options.find((o) => o.id === value)?.id ?? 'both';
   });
+  ur = computed(() => this.mode() === 'ur');
+  text(en: string, ur: string) {
+    return this.ur() ? ur : en;
+  }
+  label(name: string) {
+    const words: Record<string, string> = {
+      today: 'آج',
+      pakistan: 'پاکستان',
+      world: 'دنیا',
+      business: 'کاروبار',
+      technology: 'ٹیکنالوجی',
+      sport: 'کھیل',
+      entertainment: 'تفریح',
+      more: 'مزید',
+      english: 'انگریزی',
+      urdu: 'اردو',
+      both: 'دونوں',
+      headlines: 'سرخیاں',
+      archive: 'گزشتہ شمارے',
+      search: 'تلاش',
+      saved: 'محفوظ خبریں',
+      settings: 'ترتیبات',
+    };
+    return this.ur() ? (words[name.toLowerCase()] ?? name) : name;
+  }
   readonly dark = signal(
     (read('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) ===
       'dark',
@@ -53,20 +78,20 @@ export function safe(url: string | null) {
   return url && /^https?:\/\//i.test(url) ? url : null;
 }
 
-export function time(item: Story, full = false) {
-  const date = new Date(item.published_at);
-  const zone = { timeZone: 'Asia/Karachi' };
-  const day = new Intl.DateTimeFormat('en-CA', zone);
-  const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
-  if (!full && minutes >= 0 && day.format(date) === day.format(new Date())) {
-    const hours = Math.floor(minutes / 60);
-    return hours ? hours + ' hour' + (hours === 1 ? '' : 's') + ' ago' : minutes + ' min ago';
-  }
-  return (
-    date.toLocaleString('en-GB', {
-      ...zone,
-      dateStyle: full ? 'long' : 'medium',
-      timeStyle: 'short',
-    }) + ' PKT'
-  );
+export function stamp(date: Date, ur = false, full = false) {
+  const timeZone = 'Asia/Karachi';
+  const day = date
+    .toLocaleDateString(ur ? 'ur-PK' : 'en-GB', {
+      timeZone,
+      weekday: full ? undefined : 'short',
+      day: 'numeric',
+      month: full ? 'long' : 'short',
+      year: full ? 'numeric' : undefined,
+    })
+    .replace(',', '');
+  const clock = date.toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
+  return day + (ur ? '، ' + clock.replace('AM', 'صبح').replace('PM', 'شام') : ', ' + clock);
+}
+export function time(item: Story, full = false, ur = false) {
+  return stamp(new Date(item.published_at), ur, full);
 }

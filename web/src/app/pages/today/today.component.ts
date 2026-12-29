@@ -3,7 +3,7 @@ import { httpResource } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Home } from '../../core/types';
-import { Reader } from '../../core/reader';
+import { Reader, stamp } from '../../core/reader';
 import { StorySpreadComponent } from '../../shared/story-spread/story-spread.component';
 
 @Component({
@@ -40,15 +40,7 @@ export class TodayComponent {
   );
   editionLabel(date: string, slot: string) {
     const value = new Date(date + 'T' + slot + ':00+05:00');
-    const timeZone = 'Asia/Karachi';
-    const day = value
-      .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone })
-      .replace(',', '');
-    return (
-      day +
-      ', ' +
-      value.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone })
-    );
+    return stamp(value, this.reader.ur());
   }
   select(edition: string) {
     this.router.navigate([], {

@@ -1,11 +1,21 @@
-<div [attr.data-theme]="reader.dark() ? 'dark' : 'light'">
+<div
+  [attr.dir]="reader.ur() ? 'rtl' : 'ltr'"
+  [attr.lang]="reader.ur() ? 'ur' : 'en'"
+  [attr.data-theme]="reader.dark() ? 'dark' : 'light'"
+>
   <header id="top">
     <div class="toolbar">
-      <small>Demo data</small>
-      <a class="brand" routerLink="/" queryParamsHandling="preserve">The Daily Brief</a>
+      <small>{{ reader.text('Demo data', 'مثالی خبریں') }}</small>
+      <a class="brand" routerLink="/" queryParamsHandling="preserve">{{
+        reader.text('The Daily Brief', 'ڈیلی بریف')
+      }}</a>
       <button
         (click)="reader.toggle()"
-        [attr.aria-label]="reader.dark() ? 'Light theme' : 'Dark theme'"
+        [attr.aria-label]="
+          reader.dark()
+            ? reader.text('Light theme', 'روشن رنگ')
+            : reader.text('Dark theme', 'گہرے رنگ')
+        "
       >
         <svg
           width="21"
@@ -31,7 +41,7 @@
           [attr.aria-pressed]="reader.mode() === option.id"
           (click)="reader.choose(option.id)"
         >
-          {{ option.name }}
+          {{ reader.label(option.name) }}
         </button>
       }
     </nav>
@@ -44,7 +54,7 @@
           routerLink="/"
           queryParamsHandling="preserve"
           [fragment]="name === 'Today' ? 'top' : name"
-          >{{ name }}</a
+          >{{ reader.label(name) }}</a
         >
       }
     </nav>

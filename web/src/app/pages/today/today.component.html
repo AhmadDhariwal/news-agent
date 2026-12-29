@@ -1,8 +1,9 @@
 @if (home.error()) {
-  The news could not be loaded. <button (click)="home.reload()">Try again</button>
+  {{ reader.text('The news could not be loaded.', 'خبریں لوڈ نہیں ہو سکیں۔') }}
+  <button (click)="home.reload()">{{ reader.text('Try again', 'دوبارہ کوشش کریں') }}</button>
 } @else if (home.value(); as data) {
   <div class="edition">
-    <h1>Today</h1>
+    <h1>{{ reader.label('Today') }}</h1>
     <select aria-label="Edition in Karachi time" #picker (change)="select(picker.value)">
       @for (e of data.editions; track e.id) {
         <option [value]="$first ? '' : e.id" [selected]="e.id === data.edition?.id">
@@ -11,28 +12,29 @@
       }
     </select>
   </div>
-  @if (data.stories[0]; as lead) {
-    <a class="lead" [routerLink]="['/story', lead.story_id]" queryParamsHandling="preserve">
-      <div class="kicker">
-        @if (reader.mode() === 'ur') {
-          <bdi dir="rtl" lang="ur">{{ leadSection() }} · اہم خبر</bdi>
-        } @else {
-          {{ lead.category }} <span>· Lead story</span>
-        }
-      </div>
-      <brief-spread [item]="lead" />
-      <span class="link">
-        @if (reader.mode() === 'ur') {
-          <bdi dir="rtl" lang="ur">پوری خبر پڑھیں ←</bdi>
-        } @else {
-          Read full story →
-        }
-      </span>
-    </a>
-  } @else {
-    <p>No stories in this edition.</p>
-  }
   <div class="columns">
+    @if (data.stories[0]; as lead) {
+      <a class="lead" [routerLink]="['/story', lead.story_id]" queryParamsHandling="preserve">
+        <div class="kicker">
+          @if (reader.mode() === 'ur') {
+            <bdi dir="rtl" lang="ur">{{ leadSection() }} · اہم خبر</bdi>
+          } @else {
+            {{ lead.category }} <span>· Lead story</span>
+          }
+        </div>
+        <brief-spread [item]="lead" />
+        <span class="link">
+          @if (reader.mode() === 'ur') {
+            <bdi dir="rtl" lang="ur">پوری خبر پڑھیں ←</bdi>
+          } @else {
+            Read full story →
+          }
+        </span>
+      </a>
+    } @else {
+      <p>{{ reader.text('No stories in this edition.', 'اس شمارے میں خبریں نہیں ہیں۔') }}</p>
+    }
+
     @for (bucket of [groups().slice(0, 2), groups().slice(2)]; track $index; let primary = $first) {
       <div [class]="primary ? 'major' : 'minor'">
         @for (group of bucket; track group.name; let main = $index) {
@@ -40,7 +42,7 @@
             <section [id]="group.name">
               <h2>
                 @if (reader.mode() !== 'ur') {
-                  {{ group.name }}
+                  <span>{{ group.name }}</span>
                 }
                 @if (reader.mode() !== 'en') {
                   <bdi dir="rtl" lang="ur">{{ group.ur }}</bdi>
@@ -63,7 +65,7 @@
         routerLink="/"
         queryParamsHandling="preserve"
         [fragment]="name === 'Today' ? 'top' : name === 'More' ? 'Business' : name"
-        >{{ name }}</a
+        >{{ reader.label(name) }}</a
       >
     }
   </nav>

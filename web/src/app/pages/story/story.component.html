@@ -1,17 +1,20 @@
-<a class="back link" routerLink="/" queryParamsHandling="preserve">← Today</a>
+<a class="back link" routerLink="/" queryParamsHandling="preserve">{{
+  reader.text('← Today', 'آج →')
+}}</a>
 @if (story.error()) {
-  The news could not be loaded. <button (click)="story.reload()">Try again</button>
+  {{ reader.text('The news could not be loaded.', 'خبر لوڈ نہیں ہو سکی۔') }}
+  <button (click)="story.reload()">{{ reader.text('Try again', 'دوبارہ کوشش کریں') }}</button>
 } @else if (story.value(); as s) {
   <article>
     <div class="kicker">
-      {{ s.category }}
+      {{ reader.label(s.category) }}
       @if (s.country && s.country.toLowerCase() !== s.category) {
         · {{ s.country }}
       }
     </div>
     <brief-spread [item]="s" [detail]="s" />
     <footer>
-      <h2>Sources</h2>
+      <h2>{{ reader.text('Sources', 'ذرائع') }}</h2>
       @for (source of s.sources; track source.url) {
         @if (safe(source.url); as url) {
           <a class="link" [href]="url" target="_blank" rel="noopener noreferrer"
@@ -25,11 +28,14 @@
       }
       <small>{{
         s.is_ai
-          ? 'Explained by AI from the linked sources'
+          ? reader.text(
+              'Explained by AI from the linked sources',
+              'درج ذرائع سے مصنوعی ذہانت کی مدد سے وضاحت'
+            )
           : 'Original text from ' + (s.sources[0]?.name ?? 'source') + ', not explained by AI'
       }}</small>
       @if (s.read_also.length) {
-        <h2>Read also</h2>
+        <h2>{{ reader.text('Read also', 'یہ بھی پڑھیں') }}</h2>
       }
       @for (source of s.read_also; track source.url) {
         @if (safe(source.url); as url) {
@@ -39,7 +45,7 @@
         }
       }
       @if (s.related.length) {
-        <h2>Related stories</h2>
+        <h2>{{ reader.text('Related stories', 'متعلقہ خبریں') }}</h2>
       }
       @for (item of s.related; track item.story_id) {
         <a [routerLink]="['/story', item.story_id]" queryParamsHandling="preserve"
@@ -47,7 +53,7 @@
         /></a>
       }
       @if (s.earlier.length) {
-        <h2>Earlier versions</h2>
+        <h2>{{ reader.text('Earlier versions', 'پہلے کی خبریں') }}</h2>
       }
       @for (item of s.earlier; track $index) {
         <brief-spread [item]="item" [compact]="true" />
