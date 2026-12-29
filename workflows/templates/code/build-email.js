@@ -1,4 +1,4 @@
-import { countBy } from '../../../src/edition-plan.js';
+import { countBy, smallPublishersOf } from '../../../src/edition-plan.js';
 import { toEmailStory } from '../../../src/edition.js';
 import { buildEdition, chooseHeadlines } from '../../../src/editor.js';
 import { renderEmail } from '../../../src/email-render.js';
@@ -8,7 +8,7 @@ const { date, slot, is_test } = $('When called by Main').first().json;
 const { settings, mail, categories, stories, headlines, pairs, known_titles, poem, shown_before_ms } = $input.first().json.edition;
 const nowMs = Date.now();
 const { chosen, left_out, used_headline_ids } = buildEdition({ stories, headlines, nowMs, slot, settings });
-const moreHeadlines = chooseHeadlines({ articles: headlines, pairs, shownBeforeMs: shown_before_ms, nowMs, slot, settings, usedIds: used_headline_ids, knownTitles: known_titles });
+const moreHeadlines = chooseHeadlines({ articles: headlines, pairs, shownBeforeMs: shown_before_ms, nowMs, slot, settings, usedIds: used_headline_ids, knownTitles: known_titles, stories: chosen });
 const email = renderEmail({ date, slot, is_test, categories, stories: chosen.map(toEmailStory), headlines: moreHeadlines, poem }, template);
 // If the email was too large, some items were left out. Only what was really sent is recorded.
 const sent = email.storyIndexes.map((index) => chosen[index]);
@@ -26,6 +26,10 @@ return [{ json: {
     sections: countBy(sent.map((story, index) => (index === 0 ? 'lead' : story.category))),
     world_regions: countBy(sent.filter((story) => story.category === 'world').map((story) => story.world_region ?? 'other')),
     text_from: countBy(sent.map((story) => story.text_source ?? 'feed_summary')),
+    // Explained by AI / all, by section.
+    ai_by_section: Object.fromEntries(Object.entries(countBy(sent.map((story, index) => (index === 0 ? 'lead' : story.category)))).map(([section, total]) => [section, `${sent.filter((story, index) => story.is_ai && (index === 0 ? 'lead' : story.category) === section).length}/${total}`])),
+    publishers: countBy(sent.flatMap((story) => [...new Set(story.sources.map((source) => source.name))])),
+    only_small_publishers: countBy(sent.flatMap(smallPublishersOf)),
     without_ai: sent.filter((story) => !story.is_ai).length,
     with_why_it_matters: sent.filter((story) => story.content_en?.why_it_matters).length,
     updates: sent.filter((story) => story.was_sent && story.what_changed).length,

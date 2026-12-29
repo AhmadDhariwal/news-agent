@@ -6,7 +6,7 @@ const MAX_STORY_TEXT = 9000;
 const WORDS_FOR_FULL_READING = 350;
 
 /**
- * @typedef {{ id: number, ai_mode: string, source_name: string, ownership?: string | null, language: string, title: string, snippet: string, text?: string }} AiArticle
+ * @typedef {{ id: number, ai_mode: string, source_name: string, ownership?: string | null, language: string, title: string, snippet: string, text?: string, published_ms?: number }} AiArticle
  */
 
 /** @param {string} prompt The text of prompts/editor.md. @param {string} heading */
@@ -25,9 +25,11 @@ function geminiRequest(prompt, task, data, schema) {
   };
 }
 
+const dayOf = (/** @type {number} */ ms) => new Date(ms + 5 * 3600000).toISOString().slice(0, 10);
+
 /** @param {AiArticle} article @param {string} text */
-const forAi = ({ id, source_name, ownership, language, title }, text) => ({
-  id, source: source_name, ...(ownership ? { source_type: ownership === 'state' ? 'state-controlled media' : 'government source' } : {}), language, title, text,
+const forAi = ({ id, source_name, ownership, language, title, published_ms }, text) => ({
+  id, source: source_name, ...(ownership ? { source_type: ownership === 'state' ? 'state-controlled media' : 'government source' } : {}), language, ...(published_ms ? { published: dayOf(published_ms) } : {}), title, text,
 });
 
 /**
@@ -38,6 +40,7 @@ export function sortingRequest(prompt, { articles, recentStories, categories }) 
   const allowed = onlyAiAllowed(articles);
   const batchIds = new Set(allowed.map((article) => article.id));
   const data = {
+    today: dayOf(Date.now()),
     recent_stories: recentStories.map(({ id, headline }) => ({ id, headline })),
     articles: allowed.map((article) => {
       const similar = (article.similar_article_ids ?? []).filter((id) => batchIds.has(id) && id !== article.id);
@@ -89,6 +92,7 @@ export function storyRequests(stories) {
       reading_max_words: Math.max(40, Math.min(WORDS_FOR_FULL_READING, Math.round(longest * 0.9))),
       source_text: articles.map(({ title, text }) => `${title}\n${text}`).join('\n') + (story.previous ? `\n${story.previous.headline}\n${story.previous.what_happened}` : ''),
       has_previous: Boolean(story.previous),
+      published_ms: Math.max(0, ...allowed.map((article) => article.published_ms ?? 0)) || undefined,
       needs_attribution: allowed.length > 0 && allowed.every(({ ownership }) => Boolean(ownership)),
     };
   });
@@ -101,6 +105,7 @@ export function storyRequests(stories) {
 export function writingRequest(prompt, stories) {
   const limits = new Map(storyRequests(stories).map((request) => [request.story_ref, request]));
   const data = {
+    today: dayOf(Date.now()),
     stories: stories.map((story) => ({
       story_ref: story.story_id,
       short_max_characters: (limits.get(story.story_id)?.short_max ?? 400) - 20,
@@ -111,6 +116,15 @@ export function writingRequest(prompt, stories) {
     })),
   };
   return geminiRequest(prompt, 'Writing', data, WRITING_SCHEMA);
+}
+
+/**
+ * One question for each batch of stories, with everything that is needed to check the answer.
+ * @param {string} prompt @param {any[][]} batches
+ * @param {{ ai: any, budget: { deadline: string, edition_since: string, edition_limit: number }, isLastTry: boolean, mayWait?: boolean }} options
+ */
+export function writingQuestions(prompt, batches, { ai, budget, isLastTry, mayWait = false }) {
+  return batches.map((batch, index) => ({ index, purpose: 'writing', request: writingRequest(prompt, batch), known: { stories: storyRequests(batch), is_last_try: isLastTry, may_wait: mayWait }, ai, ...budget }));
 }
 
 /**

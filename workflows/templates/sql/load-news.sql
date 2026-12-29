@@ -16,9 +16,7 @@ WITH cfg AS (
   SELECT id FROM fresh UNION SELECT b FROM pairs
 )
 SELECT jsonb_build_object(
-  'settings', (SELECT jsonb_object_agg(key, value) FROM settings WHERE key IN (
-    'max_candidates', 'min_candidates_per_region', 'category_weights', 'ai_batch_size', 'auto_merge_similarity', 'editor_max_seconds'
-  )),
+  'settings', (SELECT jsonb_object_agg(key, value) FROM settings),
   'pairs', COALESCE((SELECT jsonb_agg(jsonb_build_object('a', a, 'b', b, 'similarity', similarity)) FROM pairs), '[]'::jsonb),
   'articles', COALESCE((
     SELECT jsonb_agg(jsonb_build_object('id', a.id, 'story_id', a.story_id, 'source_id', a.source_id, 'source_name', s.name,

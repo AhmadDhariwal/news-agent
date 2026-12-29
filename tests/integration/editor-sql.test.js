@@ -59,7 +59,7 @@ test('from sorting to a sent edition: join, write, refuse, read also, update', a
   assert.equal(stories.length, 2);
 
   const [cuba, kenya] = [plan.joins[0].keep, id['Kenya votes']];
-  await run('save-versions', [JSON.stringify([version(cuba, 'Power cut hits Cuba'), version(kenya, 'Kenya elects a new parliament')]), JSON.stringify([{ story_id: kenya, attempt: 1, reason: 'short version is too long' }])]);
+  await run('save-versions', [JSON.stringify([version(cuba, 'Power cut hits Cuba'), version(kenya, 'Kenya elects a new parliament')]), JSON.stringify([{ story_id: kenya, attempt: 1, reason: 'short version is too long' }]), '[]']);
   assert.deepEqual(await rows('SELECT story_id::int, attempt, reason FROM story_refusals'), [{ story_id: kenya, attempt: 1, reason: 'short version is too long' }]);
   assert.equal((await run('load-stories-to-write')).work.waiting.length, 0);
 
@@ -80,12 +80,12 @@ test('from sorting to a sent edition: join, write, refuse, read also, update', a
   await run('save-sorted', [JSON.stringify([sorted([e], 'Cuba restores power', { existing_story_id: plan.joins[0].drop[0], status: 'development' })])]);
   const [again] = (await run('load-stories-to-write')).work.waiting;
   assert.deepEqual([again.story_id, again.previous.headline], [cuba, 'Power cut hits Cuba']);
-  await run('save-versions', [JSON.stringify([version(cuba, 'Power is back in Cuba', { what_changed: 'Power is back.' })]), '[]']);
+  await run('save-versions', [JSON.stringify([version(cuba, 'Power is back in Cuba', { what_changed: 'Power is back.' })]), '[]', '[]']);
   assert.deepEqual((await load()).stories.map((s) => [s.story_id, s.was_sent, s.what_changed]), [[cuba, true, 'Power is back.']]);
 });
 
 test('Gemini is not asked after the deadline, over the limit, or when one model does not answer', async () => {
-  const reserve = async (model, minutes = 5, cap = 50, backup = null) => (await run('reserve-request', [3, 'sorting', model, cap, new Date(Date.now() + minutes * 60000).toISOString(), backup]));
+  const reserve = async (model, minutes = 5, cap = 50, backup = null, since = new Date(Date.now() - 60000), limit = 35) => (await run('reserve-request', [3, 'sorting', model, cap, new Date(Date.now() + minutes * 60000).toISOString(), backup, since.toISOString(), limit]));
   const first = await reserve('main');
   assert.equal(first.index, 3);
   assert.ok(first.usage_id);
@@ -98,4 +98,30 @@ test('Gemini is not asked after the deadline, over the limit, or when one model 
   assert.equal((await reserve('main')).usage_id, null);
   const other = await reserve('main', 5, 50, 'backup');
   assert.ok(other.usage_id && other.model === 'backup', 'the backup model is asked at once');
+  // The limit of one edition counts failed requests too, and the next edition starts again.
+  const used = (await rows('SELECT count(*)::int AS n FROM ai_usage'))[0].n;
+  assert.ok(used >= 5);
+  assert.equal((await reserve('new', 5, 50, null, undefined, used)).usage_id, null, 'limit of this edition');
+  assert.ok((await reserve('new', 5, 50, null, new Date(Date.now() + 1000), used)).usage_id, 'the next edition has its own limit');
+});
+
+test('a story that has only unsent original text is offered to Gemini again', async () => {
+  const id = await add('geo', 'Story without AI text');
+  await run('save-sorted', [JSON.stringify([sorted([id], 'Story without AI text')])]);
+  const [{ story_id }] = await rows(`SELECT id::int AS story_id FROM stories WHERE headline = 'Story without AI text'`);
+  const isWaiting = async () => (await run('load-stories-to-write')).work.waiting.some((s) => s.story_id === story_id);
+  await run('save-versions', [JSON.stringify([version(story_id, 'Original', { is_ai: false })]), '[]', '[]']);
+  assert.ok(await isWaiting());
+  await run('save-versions', [JSON.stringify([version(story_id, 'Explained')]), '[]', '[]']);
+  assert.ok(!await isWaiting());
+});
+
+test('old news without a new fact gets importance 3 and is not written again', async () => {
+  const id = await add('geo', 'Old satellite story');
+  await run('save-sorted', [JSON.stringify([sorted([id], 'Old satellite story', { importance: 7 })])]);
+  const [{ story_id }] = await rows(`SELECT id::int AS story_id FROM stories WHERE headline = 'Old satellite story'`);
+  assert.ok((await run('load-stories-to-write')).work.waiting.some((s) => s.story_id === story_id));
+  await run('save-versions', ['[]', '[]', JSON.stringify([story_id])]);
+  assert.deepEqual(await rows(`SELECT importance FROM stories WHERE id = ${story_id}`), [{ importance: 3 }]);
+  assert.ok(!(await run('load-stories-to-write')).work.waiting.some((s) => s.story_id === story_id));
 });

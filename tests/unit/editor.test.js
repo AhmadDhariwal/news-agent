@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { answerText, sortingRequest, storyRequests, writingRequest } from '../../src/ai-request.js';
-import { buildEdition, chooseCandidates, chooseHeadlines, chooseStoriesToWrite, originalVersions, planJoins, sortedStories, writtenVersions } from '../../src/editor.js';
+import { wholeSentences } from '../../src/check-text.js';
+import { buildEdition, chooseCandidates, chooseHeadlines, chooseStoriesToWrite, collectTexts, originalVersions, planJoins, sortedStories, writtenVersions } from '../../src/editor.js';
 
 const NOW = Date.parse('2026-12-29T10:00:00Z');
 const prompt = readFileSync(new URL('../../prompts/editor.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -183,4 +184,32 @@ test('answers are read, and unavailable and incomplete ones are errors', () => {
   assert.throws(() => answerText({ statusCode: 200, body: body('MAX_TOKENS') }), /^Error: Incomplete/);
   assert.throws(() => answerText({ statusCode: 429, body: { error: { status: 'RESOURCE_EXHAUSTED' } } }), /^Error: No answer: HTTP 429/);
   assert.throws(() => answerText({ error: { message: 'timeout' } }), /^Error: No answer/);
+});
+
+test('original text ends with a complete sentence', () => {
+  assert.equal(wholeSentences('Tests were good. The error was 0.39 metres. Researchers from Space Star […]'), 'Tests were good. The error was 0.39 metres.');
+  assert.equal(wholeSentences('بارش ہوئی۔ سڑکیں بند ہیں۔ حکام کا کہنا ہے کہ…'), 'بارش ہوئی۔ سڑکیں بند ہیں۔');
+  assert.equal(wholeSentences('The first sentence is cut in the mid…'), '', 'nothing is better than half a sentence');
+  assert.equal(wholeSentences('A summary of one line without a full stop'), 'A summary of one line without a full stop');
+  assert.equal(wholeSentences('One is here. Two is here.', 15), 'One is here.');
+  const [original] = originalVersions([{ story_id: 1, articles: [article(1, { snippet: 'It rained. Roads near the…' })] }]);
+  assert.equal(original.content_en.what_happened, 'It rained.');
+});
+
+test('the lead is written first, and one failed answer costs no section completely', () => {
+  const story = (story_id, category, importance = 5) => ({ story_id, importance, category, published_ms: NOW, headline: `Story ${story_id}`, articles: [article(story_id)] });
+  const waiting = ['pakistan', 'business', 'sport', 'technology'].flatMap((category, i) => [1, 2, 3].map((n) => story(i * 10 + n, category)));
+  const order = chooseStoriesToWrite({ waiting: [...waiting, story(99, 'world', 9)], ready: [], nowMs: NOW, slot: '15:00', settings });
+  assert.deepEqual([order[0].story_id, order[0].is_lead], [99, true]);
+  assert.equal(new Set(order.slice(1, 5).map((s) => s.category)).size, 4);
+  assert.ok(order.findLastIndex((s) => s.is_selected) < order.findIndex((s) => !s.is_selected) || order.every((s) => s.is_selected));
+});
+
+test('answers of one round are collected with every reason', () => {
+  const stories = [1, 2, 3, 4].map((story_id) => ({ story_id, previous: null, articles: [article(story_id)] }));
+  const questions = [{ index: 0, known: { stories: [{ story_ref: 1 }, { story_ref: 2 }, { story_ref: 3 }] } }, { index: 1, known: { stories: [{ story_ref: 4 }] } }];
+  const result = { stories: [{ story_ref: 1, english: { headline: 'E' }, urdu: {}, note: 'fault' }], refused: [{ story_ref: 2, reason: 'too long' }], weak: [3] };
+  const { versions, refused, weak } = collectTexts(stories, questions, [{ index: 0, ok: true, result }, { index: 1, ok: false, error: 'No answer: HTTP 503' }], 1);
+  assert.deepEqual([versions.map((v) => v.story_id), weak], [[1], [3]]);
+  assert.deepEqual(refused.map((r) => [r.story_id, r.reason]), [[2, 'too long'], [1, 'accepted with a fault: fault'], [4, 'No answer: HTTP 503']]);
 });

@@ -127,3 +127,39 @@ test('what_changed exists only for a story the reader already knows, and only wi
   assert.equal(write({ what_changed: 'More roads closed.' }, { has_previous: true }).stories[0].what_changed, 'More roads closed.');
   assert.equal(write({ what_changed: 'No new updates.' }, { has_previous: true }).stories[0].what_changed, null);
 });
+
+const NOW = Date.parse('2026-12-29T11:00:00Z');
+const facts = (what, headline, extra, source, options) => write({ english: { ...english, headline, what_happened: what, why_it_matters: null }, ...extra }, { source_text: source, published_ms: NOW }, options);
+
+test('old news: the headline gives the new fact (Pak-SBAS), and without one the story is weak (Google Images)', () => {
+  const sbas = 'Pak-SBAS was launched in February. A 90-day test showed an accuracy of 0.39 metres.';
+  const old = { event_date: '2026-02', old_event: 'Pakistan launched the Pak-SBAS satellite navigation system.', new_fact: 'A 90-day test showed that the system is accurate to 0.39 metres.' };
+  assert.match(facts('The system was tested.', 'Pakistan launches China-backed satellite navigation system', old, sbas).refused[0].reason, /main event is old/);
+  assert.match(facts('The system was tested.', 'Pakistan launches China-backed satellite navigation system', old, sbas, { isLastTry: true }).weak.join(), /7/, 'after the last try it gets a low importance');
+  assert.equal(facts('It was launched in February.', 'Test shows Pak-SBAS satellite system is accurate to 0.39 metres', old, sbas).stories.length, 1);
+
+  const google = facts('Sites lost image traffic.', 'Google Images traffic drops', { event_date: '2026-02-24', old_event: 'Sites lost traffic from Google Images.', new_fact: null }, 'On February 24, 2026 sites lost traffic.');
+  assert.deepEqual([google.stories, google.refused, google.weak], [[], [], [7]]);
+  assert.deepEqual(facts('It rained.', 'Rain in Karachi', { event_date: '2026-12-28', new_fact: null }, 'Rain').weak, [], 'yesterday is not old');
+});
+
+test('a reaction names its event (Sanders)', () => {
+  const sanders = { kind: 'reaction', reaction_to: 'US strikes on Cuba' };
+  const source = 'Bernie Sanders said Trump attacked Cuba.';
+  assert.match(facts('He wants an end to aimless wars.', 'Bernie Sanders calls for end to military funding', sanders, source).refused[0].reason, /which event the reaction is about/);
+  assert.match(facts('He criticized recent US military actions.', 'US Senator Bernie Sanders calls for end to military funding', { kind: 'reaction', reaction_to: 'US military actions' }, source).refused[0].reason, /the source names cuba/);
+  assert.equal(facts('He wants an end to aimless wars.', 'Bernie Sanders calls for end to military funding', sanders, source, { isLastTry: true, mayWait: true }).refused.length, 1, 'a story that is not in this email waits instead');
+  const { stories: [good] } = facts('He spoke after US strikes on Cuba.', 'Bernie Sanders calls for end to military funding', sanders, source);
+  assert.equal(good.english.kind, 'reaction');
+  assert.match(facts('He wants an end to aimless wars.', 'Bernie Sanders calls for end to military funding', sanders, source, { isLastTry: true }).stories[0].note, /reaction/, 'the fault is recorded in the last try');
+});
+
+test('the number of deaths is in both languages (Kashmir snow)', () => {
+  const source = 'Avalanches killed at least 5 people in Ladakh.';
+  const headline = 'Snow blocks roads in Kashmir';
+  assert.match(facts('Avalanches have led to deaths.', headline, { deaths: 5 }, source).refused[0].reason, /number of deaths/);
+  assert.match(facts('Avalanches have led to deaths.', headline, { deaths: null }, source).refused[0].reason, /not how many/);
+  const both = { deaths: 5, urdu: { ...urdu, what_happened: 'برفانی تودوں سے 5 افراد ہلاک ہوئے۔' } };
+  assert.equal(facts('Avalanches killed 5 people.', headline, both, source).stories.length, 1);
+  assert.equal(facts('Avalanches killed 5 people.', headline, { deaths: 5 }, source).refused.length, 1, 'missing in Urdu');
+});

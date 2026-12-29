@@ -61,8 +61,8 @@
     },
     {
       "parameters": {
-        "content": "## 4. Read and write\nMore text is read from the feed, or from the article page where that is allowed. It stays in memory and is never saved. All stories are written in two lengths, in English and Urdu.",
-        "width": 1760,
+        "content": "## 4. Read and write\nMore text is read from the feed, or from the article page where that is allowed. It stays in memory and is never saved. First only the stories of this email are written: the lead, then one from each section in turn.",
+        "width": 1980,
         "height": 330,
         "color": 4
       },
@@ -77,7 +77,7 @@
     },
     {
       "parameters": {
-        "content": "## 5. Second try\nOnly refused stories are asked again, in smaller batches. After that, a story for this email gets the original text of one article.",
+        "content": "## 5. Second try\nOnly refused stories of this email are asked again, in smaller batches, the lead alone. After that, a story gets the original text of one article.",
         "width": 1760,
         "height": 330,
         "color": 3
@@ -524,7 +524,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        1060,
+        1280,
         1000
       ],
       "alwaysOutputData": true,
@@ -539,7 +539,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1280,
+        1500,
         1000
       ]
     },
@@ -548,7 +548,7 @@
         "operation": "executeQuery",
         "query": "@sql/save-versions.sql",
         "options": {
-          "queryReplacement": "={{ [JSON.stringify($json.versions), JSON.stringify($json.refused)] }}"
+          "queryReplacement": "={{ [JSON.stringify($json.versions), JSON.stringify($json.refused), JSON.stringify($json.weak)] }}"
         }
       },
       "id": "editor-29",
@@ -556,7 +556,7 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
       "position": [
-        1500,
+        1720,
         1000
       ],
       "credentials": {
@@ -656,7 +656,7 @@
         "operation": "executeQuery",
         "query": "@sql/save-versions.sql",
         "options": {
-          "queryReplacement": "={{ [JSON.stringify($json.versions), JSON.stringify($json.refused)] }}"
+          "queryReplacement": "={{ [JSON.stringify($json.versions), JSON.stringify($json.refused), JSON.stringify($json.weak)] }}"
         }
       },
       "id": "editor-34",
@@ -688,7 +688,7 @@
       "typeVersion": 2.9,
       "position": [
         1100,
-        1400
+        1800
       ],
       "credentials": {
         "postgres": {
@@ -708,7 +708,165 @@
       "typeVersion": 2,
       "position": [
         1320,
-        1400
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "editor-c37",
+              "leftValue": "={{ !$json.nothing }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "editor-37",
+      "name": "Anything for this email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1060,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "@code/prepare-others.js"
+      },
+      "id": "editor-38",
+      "name": "Prepare the other questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "editor-c39",
+              "leftValue": "={{ !$json.nothing }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "editor-39",
+      "name": "Any other stories?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        220,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "newsAskGemini001",
+          "cachedResultName": "05 Ask Gemini"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "editor-40",
+      "name": "Ask Gemini to write the others",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        440,
+        1800
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "@code/accept-others.js"
+      },
+      "id": "editor-41",
+      "name": "Use the other texts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/save-versions.sql",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.versions), JSON.stringify($json.refused), JSON.stringify($json.weak)] }}"
+        }
+      },
+      "id": "editor-42",
+      "name": "Save the other texts",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        880,
+        1800
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 6. All other stories\nOnly when this email is finished, and only with the requests and the time that are left. A refused story waits for the next edition.",
+        "width": 1760,
+        "height": 330,
+        "color": 4
+      },
+      "id": "editor-43",
+      "name": "Note: 6. All other stories",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        1650
       ]
     }
   ],
@@ -958,7 +1116,7 @@
       "main": [
         [
           {
-            "node": "Ask Gemini to write",
+            "node": "Anything for this email?",
             "type": "main",
             "index": 0
           }
@@ -1009,7 +1167,7 @@
         ],
         [
           {
-            "node": "Count the requests",
+            "node": "Prepare the other questions",
             "type": "main",
             "index": 0
           }
@@ -1053,7 +1211,7 @@
       "main": [
         [
           {
-            "node": "Count the requests",
+            "node": "Prepare the other questions",
             "type": "main",
             "index": 0
           }
@@ -1065,6 +1223,86 @@
         [
           {
             "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything for this email?": {
+      "main": [
+        [
+          {
+            "node": "Ask Gemini to write",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare the other questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the other questions": {
+      "main": [
+        [
+          {
+            "node": "Any other stories?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any other stories?": {
+      "main": [
+        [
+          {
+            "node": "Ask Gemini to write the others",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Count the requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask Gemini to write the others": {
+      "main": [
+        [
+          {
+            "node": "Use the other texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use the other texts": {
+      "main": [
+        [
+          {
+            "node": "Save the other texts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the other texts": {
+      "main": [
+        [
+          {
+            "node": "Count the requests",
             "type": "main",
             "index": 0
           }

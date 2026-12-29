@@ -9,5 +9,5 @@ return [{ json: {
   request: sortingRequest(prompt, { articles: candidates, recentStories: stories, categories }),
   known: { articleIds: candidates.map((candidate) => candidate.id), storyIds: stories.map((story) => story.id), categories },
   ai,
-  deadline: $('Group and rank').first().json.deadline,
+  ...$('Group and rank').first().json.budget,
 } }];

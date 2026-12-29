@@ -1,8 +1,12 @@
 -- Stories without text, finished stories that were not sent yet, and restricted headlines (only counted in code, never sent to AI).
 WITH cfg AS (SELECT (SELECT value::int FROM settings WHERE key = 'min_importance') AS min_importance
 ), waiting AS (
+  -- A story that has only original text and was not sent gets another chance with Gemini.
   SELECT s.* FROM stories s, cfg
-  WHERE s.needs_text AND s.status = 'active' AND s.updated_at > now() - interval '24 hours' AND s.importance >= cfg.min_importance
+  WHERE (s.needs_text OR (
+      SELECT NOT v.is_ai AND NOT EXISTS (SELECT 1 FROM edition_items i WHERE i.story_version_id = v.id)
+      FROM story_versions v WHERE v.story_id = s.id ORDER BY v.version DESC LIMIT 1
+    )) AND s.status = 'active' AND s.updated_at > now() - interval '24 hours' AND s.importance >= cfg.min_importance
 ), ready AS (
   SELECT DISTINCT ON (d.story_id) d.*, COALESCE(d.content_en, d.content_ur)->>'headline' AS headline
   FROM story_details d
@@ -11,10 +15,10 @@ WITH cfg AS (SELECT (SELECT value::int FROM settings WHERE key = 'min_importance
 SELECT jsonb_build_object(
   'settings', (SELECT jsonb_object_agg(key, value) FROM settings WHERE key <> 'mail' AND key <> 'run_request'),
   'ready', COALESCE((
-    SELECT jsonb_agg(jsonb_build_object('story_id', r.story_id, 'category', r.category, 'importance', r.importance, 'headline', r.headline,
+    SELECT jsonb_agg(jsonb_build_object('story_id', r.story_id, 'category', r.category, 'importance', r.importance, 'headline', r.headline, 'is_ai', r.is_ai, 'sources', r.sources,
       'country', r.country, 'world_region', r.world_region, 'topic', r.topic, 'event_id', r.event_id, 'was_sent', r.is_update, 'what_changed', r.what_changed,
       'content_en', r.content_en, 'content_ur', r.content_ur, 'published_ms', floor(extract(epoch FROM r.published_at) * 1000),
-      'coverage', (SELECT jsonb_agg(jsonb_build_object('source_id', c.id, 'publisher', COALESCE(c.publisher, c.id), 'is_major', c.is_major, 'agency', a.agency))
+      'coverage', (SELECT jsonb_agg(jsonb_build_object('source_id', c.id, 'name', c.name, 'publisher', COALESCE(c.publisher, c.id), 'is_major', c.is_major, 'agency', a.agency))
                    FROM articles a JOIN sources c ON c.id = a.source_id WHERE a.story_id = r.story_id)))
     FROM ready r WHERE NOT EXISTS (SELECT 1 FROM edition_items i WHERE i.story_version_id = r.version_id)
       AND NOT EXISTS (SELECT 1 FROM waiting w WHERE w.id = r.story_id)

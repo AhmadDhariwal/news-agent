@@ -1,13 +1,9 @@
-import { storyRequests, writingRequest } from '../../../src/ai-request.js';
+import { writingQuestions } from '../../../src/ai-request.js';
 
-// Smaller batches, with the reason why the first text was refused.
-const prompt = includeText('prompts/editor.md');
+// Smaller batches, with the reason why the first text was refused. The lead is asked alone.
 const { again } = $('Use the good texts').first().json;
 const { settings } = $('Load the stories that need text').first().json.work;
-const size = settings.ai_second_try_batch_size;
-const items = [];
-for (let i = 0; i < again.length; i += size) {
-  const batch = again.slice(i, i + size);
-  items.push({ json: { index: items.length, purpose: 'writing', request: writingRequest(prompt, batch), known: { stories: storyRequests(batch), is_last_try: true }, ai: settings, deadline: $('Group and rank').first().json.deadline } });
-}
-return items;
+const batches = again.filter((story) => story.is_lead).map((story) => [story]);
+const others = again.filter((story) => !story.is_lead);
+for (let i = 0; i < others.length; i += settings.ai_second_try_batch_size) batches.push(others.slice(i, i + settings.ai_second_try_batch_size));
+return writingQuestions(includeText('prompts/editor.md'), batches, { ai: settings, budget: $('Group and rank').first().json.budget, isLastTry: true }).map((json) => ({ json }));

@@ -82,6 +82,20 @@ export function sentencesOf(text) {
   return text.split(/(?<=[۔؟!?])\s+|(?<=[a-z0-9)”"'%]\.["”’)]?)(?<!\b(?:Mr|Mrs|Ms|Dr|Gen|Lt|Col|Maj|Capt|Sen|Rep|Gov|Prof|St|No|Rs|vs)\.)\s+(?=[A-Z“"‘'\d])/u).map((part) => part.trim()).filter(Boolean);
 }
 
+/**
+ * Keeps only complete sentences, at most max characters. A text that was cut in the middle loses its last part.
+ * @param {string} text @param {number} [max]
+ */
+export function wholeSentences(text, max = Infinity) {
+  const parts = sentencesOf(text.trim());
+  const last = parts.at(-1) ?? '';
+  const isCut = /(?:…|\.\.\.)[\])}"'”’]*$/.test(last);
+  // A summary of one line often has no full stop. It is complete when nothing shows that it was cut.
+  if (isCut || (parts.length > 1 && !/[.!?۔؟][\])}"'”’]*$/.test(last))) parts.pop();
+  while (parts.length > 0 && parts.join(' ').length > max) parts.pop();
+  return parts.join(' ');
+}
+
 /** Longer text loses its last sentences, in both languages together when they have the same number. @param {string} english @param {string} urdu @param {number} max */
 export function fitBoth(english, urdu, max) {
   const [en, ur] = [sentencesOf(english), sentencesOf(urdu)];

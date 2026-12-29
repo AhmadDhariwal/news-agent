@@ -40,7 +40,7 @@ function answer(data) {
     return { stories: groups.map((group) => ({ article_ids: group.map((article) => article.id), existing_story_id: null, category: 'world', importance: isQuake(group[0]) ? 9 : 5, status: 'new', country: 'Chile', world_region: 'americas', topic: 'other' })) };
   }
   return { stories: data.stories.map((story) => ({
-    story_ref: story.story_ref, what_changed: null, urdu: urduText,
+    story_ref: story.story_ref, kind: 'event', reaction_to: null, deaths: null, event_date: null, old_event: null, new_fact: null, what_changed: null, urdu: urduText,
     english: { headline: `AI headline ${(story.articles.find((article) => article.language === 'en')?.title ?? '').slice(0, 30)}`, what_happened: 'AI explanation.', why_it_matters: 'AI reason.', reading: ['AI reading version.'], background: null, conflicting_reports: null },
   })) };
 }

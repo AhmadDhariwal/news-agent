@@ -1,12 +1,10 @@
-import { storyRequests, writingRequest } from '../../../src/ai-request.js';
+import { writingQuestions } from '../../../src/ai-request.js';
 
-// All questions are asked at the same time. The stories of this email come first.
-const prompt = includeText('prompts/editor.md');
+// The stories of this email, all at the same time. The lead is first, and the sections take turns.
 const { stories } = $input.first().json;
 const { settings } = $('Load the stories that need text').first().json.work;
-const items = [];
-for (let i = 0; i < stories.length; i += settings.ai_writing_batch_size) {
-  const batch = stories.slice(i, i + settings.ai_writing_batch_size);
-  items.push({ json: { index: items.length, purpose: 'writing', request: writingRequest(prompt, batch), known: { stories: storyRequests(batch), is_last_try: false }, ai: settings, deadline: $('Group and rank').first().json.deadline } });
-}
-return items;
+const batches = [];
+const selected = stories.filter((story) => story.is_selected);
+for (let i = 0; i < selected.length; i += settings.ai_writing_batch_size) batches.push(selected.slice(i, i + settings.ai_writing_batch_size));
+const questions = writingQuestions(includeText('prompts/editor.md'), batches, { ai: settings, budget: $('Group and rank').first().json.budget, isLastTry: false });
+return questions.length > 0 ? questions.map((json) => ({ json })) : [{ json: { nothing: true } }];

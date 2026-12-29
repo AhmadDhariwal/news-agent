@@ -20,7 +20,7 @@ SELECT jsonb_build_object(
   'shown_before_ms', (SELECT floor(extract(epoch FROM shown_before) * 1000) FROM cfg),
   'stories', COALESCE((
     SELECT jsonb_agg(to_jsonb(u) || jsonb_build_object('was_sent', u.is_update, 'published_ms', floor(extract(epoch FROM u.published_at) * 1000),
-      'coverage', (SELECT jsonb_agg(jsonb_build_object('source_id', c.id, 'publisher', COALESCE(c.publisher, c.id), 'is_major', c.is_major, 'agency', a.agency))
+      'coverage', (SELECT jsonb_agg(jsonb_build_object('source_id', c.id, 'name', c.name, 'publisher', COALESCE(c.publisher, c.id), 'is_major', c.is_major, 'agency', a.agency))
                    FROM articles a JOIN sources c ON c.id = a.source_id WHERE a.story_id = u.story_id AND c.ai_mode = 'full'),
       'source_titles', (SELECT jsonb_agg(a.title) FROM articles a WHERE a.story_id = u.story_id)) ORDER BY u.importance DESC, u.published_at DESC)
     FROM unsent u

@@ -6,17 +6,15 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { connectReadOnly } from './lib/database.js';
 import { compose, docker, IMAGE, runCloudContainer } from './lib/docker.js';
-import { cloudTestDatabaseUrl, localDatabaseUrl, readEnvFile, redact, requireVariables, ROOT, SECRET_NAMES } from './lib/env.js';
+import { cloudTestDatabaseUrl, localDatabaseUrl, readEnvFile, requireVariables, ROOT, SECRET_NAMES } from './lib/env.js';
 import { startMailServer } from './lib/mail-server.js';
 
 const { values: options } = parseArgs({
   options: { database: { type: 'string', default: 'local' }, mode: { type: 'string', default: 'scheduled' }, 'no-email': { type: 'boolean', default: false } },
 });
 if (!['local', 'cloud-test'].includes(options.database)) throw new Error('--database must be local or cloud-test');
-const CLOUD_TEST_LIMITS = { max_candidates: 50, max_written: 16, max_stories: 16 };
-const CLOUD_TEST_REQUESTS = 15;
+const CLOUD_TEST_LIMITS = { max_candidates: 50, max_written: 16, max_stories: 16, ai_edition_cap: 15 };
 
 const env = readEnvFile('.env');
 requireVariables(env, SECRET_NAMES);
@@ -24,21 +22,13 @@ requireVariables(env, SECRET_NAMES);
 const secrets = Object.fromEntries(SECRET_NAMES.map((name) => [name, env[name]]));
 secrets.DATABASE_URL = options.database === 'local' ? localDatabaseUrl().replace('127.0.0.1:5433', 'postgres:5432') : cloudTestDatabaseUrl(env);
 
-/** A copy of config/ with smaller limits. The daily cap counts the requests that the test database already knows. */
+/** A copy of config/ with smaller limits. */
 async function createSmallConfig() {
-  const db = connectReadOnly(secrets.DATABASE_URL);
-  try {
-    const { rows: [{ used }] } = await db.query(`SELECT count(*)::int AS used FROM ai_usage WHERE usage_date = (now() AT TIME ZONE 'America/Los_Angeles')::date`);
-    const dir = await mkdtemp(path.join(tmpdir(), 'news-agent-cloud-test-'));
-    await cp(path.join(ROOT, 'config'), dir, { recursive: true });
-    const settings = JSON.parse(await readFile(path.join(dir, 'settings.json'), 'utf8'));
-    await writeFile(path.join(dir, 'settings.json'), JSON.stringify({ ...settings, ...CLOUD_TEST_LIMITS, ai_daily_cap: used + CLOUD_TEST_REQUESTS }));
-    return dir;
-  } catch (error) {
-    throw new Error(`The test database cannot be read: ${redact(/** @type {Error} */ (error).message, env)}`);
-  } finally {
-    await db.close();
-  }
+  const dir = await mkdtemp(path.join(tmpdir(), 'news-agent-cloud-test-'));
+  await cp(path.join(ROOT, 'config'), dir, { recursive: true });
+  const settings = JSON.parse(await readFile(path.join(dir, 'settings.json'), 'utf8'));
+  await writeFile(path.join(dir, 'settings.json'), JSON.stringify({ ...settings, ...CLOUD_TEST_LIMITS }));
+  return dir;
 }
 const smallConfig = options.database === 'cloud-test' ? await createSmallConfig() : null;
 

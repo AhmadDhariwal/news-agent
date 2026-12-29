@@ -77,7 +77,7 @@
         "operation": "executeQuery",
         "query": "@sql/reserve-request.sql",
         "options": {
-          "queryReplacement": "={{ [$json.index, $json.purpose, $json.model ?? $json.ai.ai_model, $json.ai.ai_daily_cap, $json.deadline, $json.model ? null : ($json.ai.ai_fallback_model ?? null)] }}"
+          "queryReplacement": "={{ [$json.index, $json.purpose, $json.model ?? $json.ai.ai_model, $json.ai.ai_daily_cap, $json.deadline, $json.model ? null : ($json.ai.ai_fallback_model ?? null), $json.edition_since, $json.edition_limit] }}"
         }
       },
       "id": "gemini-05",

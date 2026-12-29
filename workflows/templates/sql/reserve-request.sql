@@ -1,4 +1,5 @@
--- $1 number of the question, $2 purpose, $3 model, $4 daily limit, $5 no request after this time, $6 backup model or NULL.
+-- $1 number of the question, $2 purpose, $3 model, $4 daily limit, $5 no request after this time, $6 backup model or NULL,
+-- $7 start of this edition, $8 most requests for one edition, failed ones included.
 -- A model that gave no answer twice in ten minutes is only the second choice. After four times in a row it is left alone.
 -- usage_id NULL means: do not call Gemini. The limit or the time is used up, or no model answers.
 WITH recent AS (
@@ -13,4 +14,5 @@ WITH recent AS (
   ORDER BY (count(*) FILTER (WHERE r.is_silent) >= 2), m.position LIMIT 1
 )
 SELECT $1::int AS index, (SELECT model FROM choice) AS model,
-       CASE WHEN now() <= $5::timestamptz AND EXISTS (SELECT 1 FROM choice) THEN reserve_ai_request($2, (SELECT model FROM choice), $4::int) END::int AS usage_id
+       CASE WHEN now() <= $5::timestamptz AND EXISTS (SELECT 1 FROM choice)
+         AND (SELECT count(*) FROM ai_usage WHERE requested_at >= $7::timestamptz) < $8::int THEN reserve_ai_request($2, (SELECT model FROM choice), $4::int) END::int AS usage_id
