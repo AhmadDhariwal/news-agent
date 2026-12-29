@@ -36,3 +36,19 @@ Newest last. Each entry says what was chosen and why.
 32. **One-time Render feed check uses the existing container.** Passing `--check-feeds` (or `CHECK_FEEDS_ONLY=1`) to `scripts/cloud-run.js`, or running `npm run check-feeds:render`, tests disabled Middle East and Indian candidates (`render_check: true`) without touching Neon, Gemini or Gmail. Candidates stay off until verified.
 33. **GitHub Actions CI (`.github/workflows/test.yml`)** runs `npm test` on push and pull request with top-level `permissions: { contents: read }`, `persist-credentials: false`, and no secrets.
 34. **Dawn, Dawn Images and Independent Urdu are switched off** (`enabled: false`, `render_check: true`) because they return HTTP 403 on Render. We do not work around publisher blocks.
+
+## Next phase, Part A (30 December 2026, decided by the owner in `NEXT-PHASE.md`)
+
+35. **"No page scraping" becomes a limited rule.** One page of a selected story may be read when the source has `ai_mode: "full"` and `fetch_article: true`, and robots.txt allows the address. The text stays in memory. Everything in `NEXT-PHASE.md` A2 applies.
+36. **The Code node may also load `http`, `https`, `dns` and `net`.** This replaces entry 3. n8n's HTTP Request node cannot check the network address behind a name, stop at 2 MB, or check every redirect. `src/article-reader.js` does all of that and has tests. Environment access stays blocked.
+37. **Text for the AI is fetched at writing time, also from feeds.** The hourly collector still stores 500 characters. When stories are written, the feed is read once more and matched by address, so no full text is ever stored. All workflows that see text have execution saving switched off.
+38. **Articles from news agencies use only their short summary.** `src/agency.js` reads the author field and the usual marks, such as "(Reuters)". If the credit is found only after a page was opened, the page text is thrown away.
+39. **The missing explanations came from Gemini, not from our checks.** In the 15:00 edition both sorting requests and, before it, both writing requests ended with HTTP 503. A second model (`ai_fallback_model`) now answers when the first is not available. Each model has its own free quota.
+40. **`05 Ask Gemini` asks each question once and can ask several at the same time.** The second try is now made by `02 AI Editor`, because only the missing or refused items are asked again, in smaller batches. This replaces the second try of entry 20.
+41. **The editor has a deadline (`editor_max_seconds`).** After it no new request starts and the remaining stories use the original text. This replaces the "two unanswered requests" part of entry 19: now four in a row stop the questions for that run.
+42. **One extra request joins stories about the same event** after sorting, because separate batches cannot see everything. Joined stories become one. Related stories with their own news stay, at most two per event in one email.
+43. **The category "region" is part of "world".** Stories have a `country` and a `world_region`. Old rows are moved when the configuration is copied to the database.
+44. **Restricted headlines are matched to our stories in code only** (`src/match.js`). It needs several rare shared words or a rare shared number, and no conflict in numbers, places or directions. When two stories fit equally well, nothing is matched.
+45. **Coverage by major publishers raises the rank.** `major: true` marks them. Feeds of one group count once, and copies of the same agency report count once.
+46. **Hourly runs: a source alert needs 12 failures in a row**, about half a day. Five was about 17 hours with seven runs a day, but would be 5 hours now.
+47. **Fallback stories use one article only**, in its own language, with only its link and picture.

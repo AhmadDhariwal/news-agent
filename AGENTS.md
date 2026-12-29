@@ -1,6 +1,6 @@
 # Notes for coding agents
 
-Read `PROMPT.md`, `docs/progress.md` and `docs/decisions.md` first.
+Read `NEXT-PHASE.md`, `PROMPT.md`, `docs/progress.md` and `docs/decisions.md` first. Fetched article text stays in memory: never save, log or commit it.
 
 - Never print, log or commit values from `.env` or `.env.local`.
 - Tests never touch Neon, call Gemini or send email.
