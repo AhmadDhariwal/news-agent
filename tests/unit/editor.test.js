@@ -221,5 +221,14 @@ test('without a sorting answer, foreign news of a Pakistani website is World new
   };
   for (const title of ["Yemen's Houthis say Saudi airstrike kills 28 in Mocha", 'کیوبا پر امریکی حملوں کی حمایت نہیں کرسکتے، برطانوی وزیر خارجہ']) assert.equal(place(title), 'world null', title);
   for (const title of ['Pakistan urges restraint after US strikes on Cuba', 'Iranian diesel seized in Karachi', 'Ties with Afghanistan reviewed', 'راولپنڈی میں امریکی شہری گرفتار', 'Budget passed']) assert.equal(place(title), 'pakistan Pakistan', title);
+  // A Pakistani leader, party or institution in the title keeps it in Pakistan.
+  for (const title of [
+    'PM Shehbaz arrives in Riyadh', 'Maryam Nawaz visits China', 'CDF Munir meets Turkish president', 'PTI writes to US lawmakers', 'FO condemns Israeli strikes on Gaza', 'PM, Saudi crown prince discuss trade',
+    'وزیراعظم شہباز شریف سعودی عرب پہنچ گئے', 'مریم نواز کا دورہ چین', 'فیلڈ مارشل عاصم منیر کی ترک صدر سے ملاقات، ترکیہ کے ساتھ تعاون پر بات', 'پیپلزپارٹی کی ایران پر حملے کی مذمت', 'آئی ایس پی آر: چین کے ساتھ مشقیں مکمل', 'وزیراعظم کی چینی صدر سے ملاقات',
+  ]) assert.equal(place(title), 'pakistan Pakistan', title);
+  for (const title of [
+    'Britain refuses to support US strikes on Cuba', 'Putin phones Cuban president', 'برطانیہ کا کیوبا پر امریکی حملوں کی حمایت سے انکار', 'پیوٹن کا کیوبا کے صدر کو فون',
+    'PM Modi arrives in Moscow', 'PM of Japan resigns', 'Bangladesh Jamaat-e-Islami wins seats', 'French police nab two suspects', 'اسرائیلی وزیراعظم کا امریکا کا دورہ', 'اسرائیلی آرمی چیف کا بیان',
+  ]) assert.equal(place(title), 'world null', title);
   assert.equal(place('US stocks fall', 'business'), 'business null');
 });

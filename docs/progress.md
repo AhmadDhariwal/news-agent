@@ -1,6 +1,6 @@
 # Progress
 
-Read this first when you continue the work. State on 29 December 2026.
+Read this first when you continue the work. State on 30 December 2026.
 
 ## Corrections after Part A (29 December, not deployed)
 
@@ -21,6 +21,16 @@ The owner approved the 19:42 email. After it: claims name their side, both langu
 Proof: 152 unit and integration tests, 4 container tests. Real Gemini, 10 requests, no email: the Yemen strike, the Cuba strikes and the Rawalpindi shopkeeper. With the final rules all three were accepted in the first try, by the backup model. The main model answered 503 at that time and wrote only with earlier versions of the rules. The section rules were checked with tests and with titles from the feeds, not with Gemini.
 
 Known weak point: the code compares places, names and digits, not every detail. In the Rawalpindi story only the English short version said "with sticks".
+
+### Last test before the deployment (30 December, 01:21, not deployed)
+
+A title that names a Pakistani leader, party or institution now stays in Pakistan (entry 63). 152 unit and integration tests and 4 container tests pass.
+
+Real TEST email: 30 of 30 stories with AI text, 31 Gemini requests (5 failed), 422 s, 555 MiB, 90.1 KB. 22 of the 30 were accepted in the first try and 8 in the second. Of 30 more stories for later, 17 were written and 13 wait for the next edition.
+
+Seen in this test: the story "bank deposits secure following cyberattacks in Pakistan" was in World. Gemini joined it to a story from 28 December that the old version had saved as world news without a country, and a joined story keeps the section of the main one. This can also happen after the deployment, mostly on the first day. Not fixed.
+
+The run was slower than before (263 to 323 s), with two answers 503 and two timeouts. The workflow is stopped after 600 s.
 
 ## Next phase, Part A: built and tested on this computer, not deployed
 
