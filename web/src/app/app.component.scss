@@ -1,11 +1,6 @@
-header,
-main {
-  max-width: 1160px;
-  margin: auto;
-}
 .toolbar {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(44px, 1fr);
   align-items: center;
   padding-block: 22px 14px;
   border-bottom: 3px double;
@@ -33,5 +28,46 @@ main {
   .toolbar small {
     font-size: 12px;
     max-width: 38px;
+  }
+}
+.sections {
+  gap: clamp(1rem, 3vw, 3rem);
+}
+.sections a {
+  display: grid;
+  place-items: center;
+}
+
+@media (max-width: 759px) {
+  .sections {
+    display: none;
+  }
+  .brand {
+    font-size: clamp(1.35rem, 7vw, 2rem);
+  }
+}
+@media (max-height: 499px) and (max-width: 1024px) {
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+  }
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    border: 0;
+    padding: 0;
+  }
+  .brand {
+    font-size: 1.5rem;
+  }
+  .sections {
+    display: none;
+  }
+  nav {
+    border: 0;
+    gap: 0;
   }
 }

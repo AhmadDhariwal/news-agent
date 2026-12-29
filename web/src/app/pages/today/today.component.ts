@@ -32,6 +32,24 @@ export class TodayComponent {
       }),
     );
   });
+  leadSection = computed(
+    () =>
+      this.groups().find(
+        (group) => group.name.toLowerCase() === this.home.value()?.stories[0]?.category,
+      )?.ur,
+  );
+  editionLabel(date: string, slot: string) {
+    const value = new Date(date + 'T' + slot + ':00+05:00');
+    const timeZone = 'Asia/Karachi';
+    const day = value
+      .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone })
+      .replace(',', '');
+    return (
+      day +
+      ', ' +
+      value.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone })
+    );
+  }
   select(edition: string) {
     this.router.navigate([], {
       queryParams: { edition: edition || null },

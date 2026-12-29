@@ -6,42 +6,66 @@
     <select aria-label="Edition in Karachi time" #picker (change)="select(picker.value)">
       @for (e of data.editions; track e.id) {
         <option [value]="$first ? '' : e.id" [selected]="e.id === data.edition?.id">
-          {{ e.date }} · {{ e.slot }} PKT
+          {{ editionLabel(e.date, e.slot) }}
         </option>
       }
     </select>
   </div>
   @if (data.stories[0]; as lead) {
     <a class="lead" [routerLink]="['/story', lead.story_id]" queryParamsHandling="preserve">
-      <div class="kicker">{{ lead.category }} <span>· Lead story</span></div>
+      <div class="kicker">
+        @if (reader.mode() === 'ur') {
+          <bdi dir="rtl" lang="ur">{{ leadSection() }} · اہم خبر</bdi>
+        } @else {
+          {{ lead.category }} <span>· Lead story</span>
+        }
+      </div>
       <brief-spread [item]="lead" />
-      <span class="link">Read full story →</span>
+      <span class="link">
+        @if (reader.mode() === 'ur') {
+          <bdi dir="rtl" lang="ur">پوری خبر پڑھیں ←</bdi>
+        } @else {
+          Read full story →
+        }
+      </span>
     </a>
   } @else {
     <p>No stories in this edition.</p>
   }
   <div class="columns">
-    @for (group of groups(); track group.name) {
-      @if (group.items.length) {
-        <section [id]="group.name">
-          <h2>
-            {{ group.name }}
-            @if (reader.mode() !== 'en') {
-              <bdi dir="rtl" lang="ur">{{ group.ur }}</bdi>
-            }
-          </h2>
-          @for (s of group.items; track s.story_id) {
-            <a [routerLink]="['/story', s.story_id]" queryParamsHandling="preserve"
-              ><brief-spread [item]="s" [compact]="true"
-            /></a>
+    @for (bucket of [groups().slice(0, 2), groups().slice(2)]; track $index; let primary = $first) {
+      <div [class]="primary ? 'major' : 'minor'">
+        @for (group of bucket; track group.name; let main = $index) {
+          @if (group.items.length) {
+            <section [id]="group.name">
+              <h2>
+                @if (reader.mode() !== 'ur') {
+                  {{ group.name }}
+                }
+                @if (reader.mode() !== 'en') {
+                  <bdi dir="rtl" lang="ur">{{ group.ur }}</bdi>
+                }
+              </h2>
+              @for (s of group.items; track s.story_id) {
+                <a [routerLink]="['/story', s.story_id]" queryParamsHandling="preserve"
+                  ><brief-spread [item]="s" [compact]="true" [featured]="primary && $first"
+                /></a>
+              }
+            </section>
           }
-        </section>
-      }
+        }
+      </div>
     }
   </div>
-  <nav class="bottom">
-    <a href="#top">Today</a><a href="#Pakistan">Pakistan</a><a href="#World">World</a
-    ><a href="#Business">More</a>
+  <nav class="bottom" aria-label="Sections">
+    @for (name of ['Today', 'Pakistan', 'World', 'More']; track name) {
+      <a
+        routerLink="/"
+        queryParamsHandling="preserve"
+        [fragment]="name === 'Today' ? 'top' : name === 'More' ? 'Business' : name"
+        >{{ name }}</a
+      >
+    }
   </nav>
 } @else {
   <div class="loading" aria-label="Loading news" role="status"></div>

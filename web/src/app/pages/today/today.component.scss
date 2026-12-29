@@ -1,58 +1,106 @@
+.major {
+  display: contents;
+}
+:host {
+  display: block;
+}
+.edition {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-block: 8px;
+}
 select {
+  max-width: 100%;
   border: 1px solid var(--line);
   border-radius: 4px;
-  font-size: 14px;
   background: var(--surface);
+  font-size: 0.9rem;
 }
-.columns {
+.lead {
+  display: block;
+  padding-block: 0 1.5rem;
+}
+.columns,
+.minor {
   display: grid;
-  gap: 26px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
 }
-.columns > section {
-  border-top: 2px solid;
+.columns section {
+  border-block-start: 2px solid;
 }
 .columns h2 {
+  gap: 0.75rem;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding-block: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-block: 0.75rem;
 }
 .columns h2 bdi {
-  font-size: 22px;
+  font-size: 1.375rem;
+  margin-inline-end: auto;
 }
 .columns a {
-  padding-block: 18px;
-  border-top: 1px solid var(--line);
+  display: block;
+  border-block-start: 1px solid var(--line);
+  padding-block: 1.25rem;
 }
 .bottom {
-  display: none;
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  border-block-start: 1px solid var(--line);
+  padding-block-end: env(safe-area-inset-bottom);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+}
+.bottom a {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding-inline: 0.35rem;
 }
 @media (min-width: 760px) {
-  .columns {
-    grid-template-columns: 1fr 1fr;
-    gap: 32px 60px;
-  }
-}
-@media (max-width: 759px) {
   .bottom {
-    display: flex;
-    position: fixed;
-    inset: auto 0 0;
-    background: var(--surface);
-    border-top: 1px solid var(--line);
-    gap: 0;
-    padding-bottom: env(safe-area-inset-bottom);
+    display: none;
+  }
+  .columns,
+  .minor {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem clamp(2rem, 4vw, 4rem);
+  }
+  .minor {
+    grid-column: 1/-1;
   }
 }
-@media (max-width: 759px) {
-  .bottom a {
-    display: grid;
-    place-items: center;
-    flex: 1;
+@media (min-width: 1680px) {
+  .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.5rem;
+  }
+  .minor {
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: 3;
+    gap: 0.75rem;
   }
 }
-@media (max-width: 759px) {
+@media (max-height: 499px) {
   .edition {
-    padding-block: 8px;
+    padding: 0;
+  }
+  .edition h1 {
+    font-size: 1.25rem;
+  }
+  .kicker {
+    display: none;
+  }
+  .bottom {
+    position: static;
   }
 }

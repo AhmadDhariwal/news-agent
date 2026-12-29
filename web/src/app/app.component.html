@@ -1,5 +1,5 @@
 <div [attr.data-theme]="reader.dark() ? 'dark' : 'light'">
-  <header>
+  <header id="top">
     <div class="toolbar">
       <small>Demo data</small>
       <a class="brand" routerLink="/" queryParamsHandling="preserve">The Daily Brief</a>
@@ -33,6 +33,19 @@
         >
           {{ option.name }}
         </button>
+      }
+    </nav>
+    <nav class="sections" aria-label="Sections">
+      @for (
+        name of ['Today', 'Pakistan', 'World', 'Business', 'Technology', 'Sport', 'Entertainment'];
+        track name
+      ) {
+        <a
+          routerLink="/"
+          queryParamsHandling="preserve"
+          [fragment]="name === 'Today' ? 'top' : name"
+          >{{ name }}</a
+        >
       }
     </nav>
   </header>
