@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { isRedundantWhyItMatters, onlyAiAllowed, validateJoining, validateTriage, validateWriting, WRITING_SCHEMA } from '../../src/ai-schema.js';
+import { unequalNumbers } from '../../src/check-text.js';
 
 const known = { articleIds: [1, 2, 3], storyIds: [50], categories: ['world', 'sport'] };
 const story = (extra = {}) => ({ article_ids: [1, 2], existing_story_id: null, category: 'world', importance: 5, status: 'new', ...extra });
@@ -36,19 +37,20 @@ test('news from abroad is never in the Pakistan section', () => {
   assert.deepEqual([category('Cuba', 'americas'), category('Finland', 'europe'), category('International', 'middle-east')], ['world', 'world', 'world']);
   assert.deepEqual([category('Pakistan', 'south-asia'), category('International', 'south-asia'), category('', 'other')], ['pakistan', 'pakistan', 'pakistan']);
   assert.equal(category('Pakistan', 'south-asia', 'world'), 'pakistan');
+  assert.deepEqual([category('Pakistan and Saudi Arabia', 'south-asia'), category('Pakistan, China', 'south-asia', 'world'), category('Azad Kashmir', 'south-asia')], ['pakistan', 'pakistan', 'pakistan'], 'Pakistan and another country');
 });
 
 test('a wrong number in Urdu words is found', () => {
   const source = { source_text: 'The series drew 46.8 million viewers. Jim, 76, worked for 53 years.' };
-  const check = (what_happened) => reason({ urdu: { ...urdu, what_happened } }, source);
+  const check = (what_happened, what = 'It had 46.8 million viewers. Jim, 76, worked for 53 years.') => reason({ english: { ...english, what_happened: what }, urdu: { ...urdu, what_happened } }, source);
   assert.match(check('سیریز کو اڑتالیس اعشاریہ آٹھ ملین افراد نے دیکھا۔'), /number that is not in the source/);
   assert.equal(check('سیریز کو چھیالیس اعشاریہ آٹھ ملین افراد نے دیکھا۔ ترپن سال، چھہتر سالہ۔'), undefined);
-  assert.equal(check('صورتحال بہتر ہے اور اسی شہر میں ایسا ہوا۔'), undefined, 'words with two meanings');
+  assert.equal(check('صورتحال بہتر ہے اور اسی شہر میں ایسا ہوا۔', 'It rained.'), undefined, 'words with two meanings');
 });
 
 test('numbers in two parts are understood', () => {
   const source = { source_text: 'بجلی 36 روپے 82 پیسے فی یونٹ ہے۔ برآمدات 18 ارب 85 کروڑ ڈالر رہیں۔' };
-  const check = (what_happened) => reason({ english: { ...english, what_happened } }, source);
+  const check = (what_happened) => reason({ english: { ...english, what_happened }, urdu: { ...urdu, what_happened: source.source_text } }, source);
   assert.equal(check('Power costs 36.82 rupees. Exports were 18.85 billion dollars.'), undefined);
   assert.match(check('Power costs 38.82 rupees.'), /number that is not in the source/);
 });
@@ -136,7 +138,7 @@ test('old news: the headline gives the new fact (Pak-SBAS), and without one the 
   const old = { event_date: '2026-02', old_event: 'Pakistan launched the Pak-SBAS satellite navigation system.', new_fact: 'A 90-day test showed that the system is accurate to 0.39 metres.' };
   assert.match(facts('The system was tested.', 'Pakistan launches China-backed satellite navigation system', old, sbas).refused[0].reason, /main event is old/);
   assert.match(facts('The system was tested.', 'Pakistan launches China-backed satellite navigation system', old, sbas, { isLastTry: true }).weak.join(), /7/, 'after the last try it gets a low importance');
-  assert.equal(facts('It was launched in February.', 'Test shows Pak-SBAS satellite system is accurate to 0.39 metres', old, sbas).stories.length, 1);
+  assert.equal(facts('It was launched in February.', 'Test shows Pak-SBAS satellite system is accurate to 0.39 metres', { ...old, urdu: { ...urdu, headline: 'پاک ایس بی اے ایس نظام 0.39 میٹر تک درست ہے' } }, sbas).stories.length, 1);
 
   const google = facts('Sites lost image traffic.', 'Google Images traffic drops', { event_date: '2026-02-24', old_event: 'Sites lost traffic from Google Images.', new_fact: null }, 'On February 24, 2026 sites lost traffic.');
   assert.deepEqual([google.stories, google.refused, google.weak], [[], [], [7]]);
@@ -162,4 +164,44 @@ test('the number of deaths is in both languages (Kashmir snow)', () => {
   const both = { deaths: 5, urdu: { ...urdu, what_happened: 'برفانی تودوں سے 5 افراد ہلاک ہوئے۔' } };
   assert.equal(facts('Avalanches killed 5 people.', headline, both, source).stories.length, 1);
   assert.equal(facts('Avalanches killed 5 people.', headline, { deaths: 5 }, source).refused.length, 1, 'missing in Urdu');
+});
+
+const yemen = {
+  source: 'Houthi media said a Saudi airstrike killed 28 people in the port city of Mocha in Yemen.',
+  claim_by: { english: 'Houthis', urdu: 'حوثی' }, place: { english: 'Mocha, Yemen', urdu: 'موخا، یمن' }, names: [{ english: 'Mocha', urdu: 'موخا' }], deaths: 28,
+  headline: 'Houthis say Saudi airstrike killed 28 in Yemen', what: 'Houthi media say a Saudi airstrike killed 28 people in Mocha, Yemen.',
+  urdu: { ...urdu, why_it_matters: null, headline: 'حوثیوں کا کہنا ہے کہ یمن میں سعودی حملے سے 28 افراد ہلاک ہوئے', what_happened: 'حوثی میڈیا کے مطابق یمن کے شہر موخا میں سعودی فضائی حملے سے 28 افراد ہلاک ہوئے۔' },
+};
+const strike = ({ what = yemen.what, headline = yemen.headline, ur = {}, ...extra } = {}, options = {}) => {
+  const { claim_by, place, names, deaths } = yemen;
+  return facts(what, headline, { claim_by, place, names, deaths, urdu: { ...yemen.urdu, ...ur }, ...extra }, yemen.source, options);
+};
+
+test('a claim of one side is never a fact in the headline or the first sentence (Yemen)', () => {
+  assert.deepEqual(strike().refused, []);
+  const claim = /whose claim it is: Houthis/;
+  assert.match(strike({ headline: '28 killed in Saudi airstrike in Yemen' }).refused[0].reason, claim);
+  assert.match(strike({ what: 'A Saudi airstrike killed 28 people in Mocha, Yemen. Houthis say more are missing.' }).refused[0].reason, claim, 'the first sentence');
+  assert.match(strike({ ur: { headline: 'یمن میں سعودی حملے سے 28 افراد ہلاک' } }).refused[0].reason, claim, 'in Urdu');
+  assert.match(strike({ headline: '28 killed in Saudi airstrike in Yemen' }, { isLastTry: true }).refused[0].reason, claim, 'also in the last try');
+  assert.deepEqual(strike({ headline: '28 killed in Saudi airstrike in Yemen', claim_by: null }).refused, [], 'both sides agree');
+  assert.match(strike({ headline: '28 killed in Saudi airstrike in Yemen', claim_about: 'number' }).refused[0].reason, claim);
+  assert.deepEqual(strike({ headline: 'Saudi airstrike kills 28 in Yemen', claim_about: 'own_reason' }).refused, [], 'a side confirms its own action');
+});
+
+test('both languages have the same place, names and numbers', () => {
+  const without = (word, by) => ({ what_happened: yemen.urdu.what_happened.replace(word, by) });
+  assert.match(strike({ ur: without('یمن کے شہر موخا', 'یمن') }).refused[0].reason, /where it happened: Mocha, Yemen/);
+  assert.match(strike({ place: null, ur: without('یمن کے شہر موخا', 'یمن') }).refused[0].reason, /only one language .* names Mocha/);
+  assert.match(strike({ deaths: null, ur: { headline: 'حوثیوں کا کہنا ہے کہ یمن میں سعودی حملے سے کئی افراد ہلاک ہوئے', ...without('28 ', 'کئی ') } }).refused[0].reason, /has the number 28/);
+  assert.match(strike({ place: null, ur: without('یمن کے شہر موخا', 'یمن') }, { isLastTry: true }).stories[0].note, /names Mocha/, 'the fault is recorded in the last try');
+  assert.deepEqual(write({ place: { english: 'Karachi, Pakistan', urdu: 'کراچی، پاکستان' } }).refused, [], 'the city is enough in Pakistan');
+  assert.deepEqual(unequalNumbers('He paid 1.7 trillion rupees to 3 men.', 'اس نے تین افراد کو 17 کھرب روپے دیے۔'), []);
+  assert.deepEqual(unequalNumbers('Anis said 12 were hurt.', 'انیس نے کہا کہ 12 زخمی ہوئے۔'), [], 'a name that is also a number word');
+  assert.deepEqual(unequalNumbers('3 men were arrested.', 'ملزمان گرفتار ہوئے۔'), [3]);
+});
+
+test('"offensive weapons" is never "retaliatory weapons" in Urdu', () => {
+  const { stories: [result] } = write({ urdu: { ...urdu, what_happened: 'جوابی ہتھیاروں کا ذکر ہوا۔ جوابی کارروائی ہوئی۔' } });
+  assert.equal(result.urdu.what_happened, 'جارحانہ ہتھیاروں کا ذکر ہوا۔ جوابی کارروائی ہوئی۔');
 });

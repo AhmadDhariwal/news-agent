@@ -16,5 +16,8 @@ export const TOPICS = ['national', 'provincial', 'economy', 'security', 'courts'
 
 const SOURCE_REGIONS = /** @type {Record<string, string>} */ ({ pakistan: 'south-asia', india: 'south-asia', 'middle-east': 'middle-east', china: 'china-east-asia', russia: 'russia-ukraine', ukraine: 'russia-ukraine', europe: 'europe', america: 'americas', africa: 'africa' });
 
+/** True for "Pakistan", "Pakistan and China" or "Azad Kashmir". @param {string} country */
+export const isPakistan = (country) => /\bPakistan\b|\bAzad\b.*\bKashmir\b|\bGilgit\b/i.test(country);
+
 /** The best guess when Gemini did not answer: where the source reports from. @param {string} region */
 export const regionOfSource = (region) => SOURCE_REGIONS[region] ?? 'other';

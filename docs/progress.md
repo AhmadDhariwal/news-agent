@@ -14,6 +14,14 @@ After that email only the choice of "More headlines" changed (reports about a st
 
 Known weak points: deaths come only from sources that may go to Gemini. The Kashmir story said 5, while a restricted headline already said 19. "Reading version copies the source" is still the most common reason for a second try.
 
+## Writing rules and sections (29 December, late evening, not deployed)
+
+The owner approved the 19:42 email. After it: claims name their side, both languages have the same place, names and numbers, one Urdu word is corrected, and foreign news no longer lands in Pakistan (entries 59 to 62 in `docs/decisions.md`).
+
+Proof: 152 unit and integration tests, 4 container tests. Real Gemini, 10 requests, no email: the Yemen strike, the Cuba strikes and the Rawalpindi shopkeeper. With the final rules all three were accepted in the first try, by the backup model. The main model answered 503 at that time and wrote only with earlier versions of the rules. The section rules were checked with tests and with titles from the feeds, not with Gemini.
+
+Known weak point: the code compares places, names and digits, not every detail. In the Rawalpindi story only the English short version said "with sticks".
+
 ## Next phase, Part A: built and tested on this computer, not deployed
 
 The brief is `NEXT-PHASE.md`. Part B has not started. The code was not deployed, and no new source is on. The commits up to `e84e27d` are on GitHub: they were pushed on 29 December, not by the coding agent. Render then started to run every hour (first at 17:01), still with the old code and its old limits.

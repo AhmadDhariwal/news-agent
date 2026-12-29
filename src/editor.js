@@ -2,7 +2,7 @@
 import { wholeSentences } from './check-text.js';
 import { canAutoMerge, groupByPairs } from './dedupe.js';
 import { planEdition, takeTurns } from './edition-plan.js';
-import { findCoveredHeadlines, matchHeadlines, removeRepeatedEvents } from './match.js';
+import { findCoveredHeadlines, matchHeadlines, placesOf, removeRepeatedEvents } from './match.js';
 import { countMajorPublishers, isFreshEnough, isGadgetNews, isLowPriorityTitle, publisherOf, rankGroups } from './rank.js';
 import { regionOfSource } from './regions.js';
 
@@ -92,9 +92,19 @@ export function chooseCandidates({ articles, pairs, nowMs, settings }) {
 
 const MAX_GADGET_IMPORTANCE = 3;
 
+const PAKISTANI = /pakistan|islamabad|rawalpindi|پاکستان|اسلام آباد|راولپنڈی/i;
+const HOME_PLACES = new Set(['pakistan', 'kashmir', 'gilgit', 'karachi', 'lahore', 'peshawar', 'quetta', 'punjab', 'sindh', 'balochistan', 'kp']);
+
+/** A title that names other countries and no place in Pakistan. India or Afghanistan alone is often news about Pakistan. @param {string} title */
+function isFromAbroad(title) {
+  const places = placesOf(title);
+  return !PAKISTANI.test(title) && !places.some((place) => HOME_PLACES.has(place)) && places.some((place) => !['india', 'afghanistan'].includes(place));
+}
+
 /** The place and subject of a story that Gemini did not sort. @param {any} candidate */
 const guessPlace = (candidate) => {
   const isPakistan = candidate.region === 'pakistan' && candidate.category_hint !== 'world';
+  if (isPakistan && isFromAbroad(candidate.title)) return { country: null, world_region: null, topic: 'other', ...(candidate.category_hint === 'pakistan' ? { category: 'world' } : {}) };
   return { country: isPakistan ? 'Pakistan' : null, world_region: isPakistan ? 'south-asia' : regionOfSource(candidate.region), topic: 'other' };
 };
 

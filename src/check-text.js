@@ -24,12 +24,15 @@ const POINTS = new Set(['point', 'اعشاریہ']);
 
 const UNITS = /** @type {Record<string, number>} */ ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ایک: 1, دو: 2, تین: 3, چار: 4, پانچ: 5, چھ: 6, سات: 7, آٹھ: 8, نو: 9 });
 
-/** All numbers in a text, with and without the scale word behind them ("1.7 trillion" gives 1.7 and 1700000000000). @param {string} text */
-export function numbersIn(text) {
+/**
+ * The numbers in a text, each with the value it has together with its scale word or with the next number.
+ * @param {string} text @returns {{ found: number[], parts: Array<{ value: number, start: number, end: number, values: number[], isDigits: boolean }> }}
+ */
+function readNumbers(text) {
   const words = toAsciiDigits(text).toLowerCase().replace(/(?<=\d)[,٬](?=\d)/g, '').replace(/٫/g, '.').replace(/(\d)([a-z])/g, '$1 $2').match(/\d+(?:\.\d+)?|\p{L}+/gu) ?? [];
   /** @type {number[]} */
   const found = [];
-  /** @type {Array<{ value: number, start: number, end: number }>} */
+  /** @type {ReturnType<typeof readNumbers>['parts']} */
   const parts = [];
   for (let i = 0; i < words.length; i += 1) {
     const word = words[i];
@@ -52,17 +55,25 @@ export function numbersIn(text) {
       value *= SCALES[words[end]];
       found.push(value);
     }
-    parts.push({ value, start, end });
+    parts.push({ value, start, end, values: [value], isDigits: /^\d/.test(word) });
   }
   // "18 ارب 85 کروڑ" is 18.85 billion, and "36 روپے 82 پیسے" is 36.82.
-  parts.forEach(({ value, end }, index) => {
+  parts.forEach((part, index) => {
+    const { value, end } = part;
     const next = parts[index + 1];
     if (!next) return;
-    if (next.start === end && value >= 1000 && next.value < value) found.push(value + next.value);
-    if (next.start === end + 1 && RUPEES.has(words[end]) && PAISA.has(words[next.end])) found.push(value + next.value / 100);
+    const together = next.start === end && value >= 1000 && next.value < value ? value + next.value
+      : next.start === end + 1 && RUPEES.has(words[end]) && PAISA.has(words[next.end]) ? value + next.value / 100 : null;
+    if (together === null) return;
+    found.push(together);
+    part.values.push(together);
+    next.values.push(together);
   });
-  return found;
+  return { found, parts };
 }
+
+/** All numbers in a text, with and without the scale word behind them ("1.7 trillion" gives 1.7 and 1700000000000). @param {string} text */
+export const numbersIn = (text) => readNumbers(text).found;
 
 /**
  * Numbers of 10 or more that the source does not have. Another scale or normal rounding is accepted.
@@ -75,6 +86,19 @@ export function inventedNumbers(text, known) {
   // "1.7 trillion" is fine when either form is known, so each number is checked together with its scaled forms.
   const plain = numbersIn(text.replace(new RegExp(`(?<=\\d)\\s*(?:${Object.keys(SCALES).join('|')})(?![\\p{L}])`, 'giu'), ' '));
   return plain.filter((value) => value >= 10 && !isKnown(value));
+}
+
+/**
+ * Numbers in digits that the other text does not have, in digits or words. A number word alone proves nothing: "انیس" is 19 and the name Anis.
+ * @param {string} left @param {string} right
+ */
+export function unequalNumbers(left, right) {
+  const [a, b] = [readNumbers(left).parts, readNumbers(right).parts];
+  const missing = (/** @type {typeof a} */ own, /** @type {typeof a} */ other) => {
+    const known = other.flatMap(({ values }) => values);
+    return own.filter(({ values, isDigits }) => isDigits && !values.some((one) => known.some((two) => Math.abs(one - two) <= two * 0.02))).map(({ value }) => value);
+  };
+  return [...new Set([...missing(a, b), ...missing(b, a)])];
 }
 
 /** @param {string} text */
@@ -137,7 +161,8 @@ export function cleanScript(value, language, isLastTry) {
     return true;
   });
   if (kept > 3) throw new Error('has too much text in another script');
-  return words.join(' ').replace(/\s+([.,;:!?۔،؛؟)])/gu, '$1').trim();
+  // "Offensive weapons" is often translated as "retaliatory weapons".
+  return words.join(' ').replace(/جوابی(?= ہتھیار)/g, 'جارحانہ').replace(/\s+([.,;:!?۔،؛؟)])/gu, '$1').trim();
 }
 
 /** The longest run of equal words, to find copied sentences. @param {string} text @param {string} source */

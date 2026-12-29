@@ -1,8 +1,8 @@
 // What may be sent to Gemini, and what may be accepted from it.
-import { cleanScript, countLongQuotes, fitBoth, inventedNumbers, longestCopiedRun, numbersIn } from './check-text.js';
+import { cleanScript, countLongQuotes, fitBoth, inventedNumbers, longestCopiedRun, numbersIn, sentencesOf, unequalNumbers } from './check-text.js';
 import { conceptsOf, placesOf } from './match.js';
 import { normalizeTitle } from './normalize.js';
-import { TOPICS, WORLD_REGIONS } from './regions.js';
+import { isPakistan, TOPICS, WORLD_REGIONS } from './regions.js';
 
 /**
  * The last gate before every AI request. Only sources marked "full" pass.
@@ -63,7 +63,9 @@ const TEXT_FIELDS = ['headline', 'what_happened', 'why_it_matters', 'background'
 const REQUIRED_TEXT = ['headline', 'what_happened'];
 const MAX_LENGTH = { headline: 160, what_happened: 1200, why_it_matters: 300, background: 400, conflicting_reports: 400 };
 const NOTHING = /^(?:null|none|nil|n\/a|no (?:new |major |significant )?(?:change|changes|update|updates)\b.*|کوئی نہیں|نہیں)\.?$/i;
-const ATTRIBUTION = /\b(?:sa(?:id|ys|ying)|according to|claim(?:s|ed)?|announce[sd]?|state[sd]|statement|report(?:s|ed)|accus(?:es|ed)|call(?:s|ed)|describe[sd]?|argue[sd]?|den(?:y|ies|ied)|told|warn(?:s|ed)|insist(?:s|ed)?)\b/i;
+const ATTRIBUTION = /\b(?:sa(?:id|ys?|ying)|according to|claim(?:s|ed)?|announce[sd]?|state[sd]|statement|report(?:s|ed)|accuse[sd]?|call(?:s|ed)|describe[sd]?|argue[sd]?|den(?:y|ies|ied)|blame[sd]?|told|warn(?:s|ed)|insist(?:s|ed)?)\b/i;
+
+const URDU_ATTRIBUTION = /کے مطابق|کہنا|کہا|کہتے|دعو|الزام|بتایا|بیان|ٹھہرا/;
 
 const STOP_WORDS = new Set([
   'the', 'a', 'an', 'in', 'on', 'of', 'to', 'for', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
@@ -82,6 +84,9 @@ const languageSchema = {
 };
 /** @type {any} */ (languageSchema.properties).reading = { type: 'array', items: { type: 'string' } };
 
+/** One name in both languages. */
+const pairSchema = { type: 'object', properties: { english: { type: 'string' }, urdu: { type: 'string' } }, required: ['english', 'urdu'] };
+
 export const WRITING_SCHEMA = {
   type: 'object',
   properties: {
@@ -95,13 +100,17 @@ export const WRITING_SCHEMA = {
           kind: { type: 'string', enum: ['event', 'reaction'] },
           reaction_to: { type: ['string', 'null'] },
           deaths: { type: ['integer', 'null'] },
+          claim_by: { ...pairSchema, type: ['object', 'null'] },
+          claim_about: { type: ['string', 'null'], enum: ['number', 'blame', 'own_reason', null] },
+          place: { ...pairSchema, type: ['object', 'null'] },
+          names: { type: 'array', items: pairSchema },
           event_date: { type: ['string', 'null'] },
           old_event: { type: ['string', 'null'] },
           new_fact: { type: ['string', 'null'] },
           english: languageSchema,
           urdu: languageSchema,
         },
-        required: ['story_ref', 'what_changed', 'kind', 'reaction_to', 'deaths', 'event_date', 'old_event', 'new_fact', 'english', 'urdu'],
+        required: ['story_ref', 'what_changed', 'kind', 'reaction_to', 'deaths', 'claim_by', 'claim_about', 'place', 'names', 'event_date', 'old_event', 'new_fact', 'english', 'urdu'],
       },
     },
   },
@@ -138,7 +147,9 @@ export function validateTriage(text, { articleIds, storyIds, categories }) {
     if (story.status !== 'new' && !isKnownStory) return [];
     const ids = story.article_ids.filter((/** @type {number} */ id) => open.delete(id));
     if (ids.length === 0) return [];
-    const country = typeof story.country === 'string' ? story.country.replace(/[^\p{L}\p{M} .'’()-]/gu, '').trim().slice(0, 40) : '';
+    const named = typeof story.country === 'string' ? story.country.replace(/[^\p{L}\p{M} .'’()-]/gu, '').trim().slice(0, 40) : '';
+    // News about Pakistan and another country is Pakistan news.
+    const country = isPakistan(named) ? 'Pakistan' : named;
     const region = WORLD_REGIONS.some(({ id }) => id === story.world_region) ? story.world_region : 'other';
     // News that Pakistani media report from abroad is World news, also when the model says "pakistan".
     const isAbroad = Boolean(country) && country !== 'Pakistan' && (country !== 'International' || region !== 'south-asia');
@@ -284,6 +295,39 @@ function missingFact(story, english, urdu, source) {
   return null;
 }
 
+/** True when a text has the name, also with another ending: "Houthi" and "Houthis". "Havana, Cuba" needs both parts. @param {string} text @param {unknown} name */
+function hasName(text, name) {
+  const wordsOf = (/** @type {string} */ value) => normalizeTitle(value.replace(/\b([A-Z])\.([A-Z])\b\.?/g, '$1$2')).split(' ').filter(Boolean);
+  const words = wordsOf(text);
+  return String(name).split(/[,،]/).map(wordsOf).filter((part) => part.length > 0).every((part) => {
+    const long = part.filter((word) => word.length > 2);
+    return (long.length > 0 ? long : part).some((word) => words.some((other) => other.startsWith(word.length > 3 ? word.slice(0, -1) : word)));
+  });
+}
+
+/** @param {any} pair @returns {boolean} */
+const isPair = (pair) => [pair?.english, pair?.urdu].every((name) => typeof name === 'string' && name.trim() !== '' && !NOTHING.test(name.trim()));
+
+/** A claim of one side needs its name and a word such as "say" in the headline and in the first sentence. @param {any} story @param {any} english @param {any} urdu Checked texts. */
+function hidesClaim(story, english, urdu) {
+  // What a side says about its own action, such as "we bombed Havana", is not disputed.
+  if (!isPair(story.claim_by) || story.claim_about === 'own_reason') return false;
+  return [english.headline, sentencesOf(english.what_happened)[0] ?? ''].some((text) => !hasName(text, story.claim_by.english) || !ATTRIBUTION.test(text))
+    || [urdu.headline, sentencesOf(urdu.what_happened)[0] ?? ''].some((text) => !hasName(text, story.claim_by.urdu) || !URDU_ATTRIBUTION.test(text));
+}
+
+/** The place, and names and numbers that only one language has. @param {any} story @param {any} english @param {any} urdu Checked texts. @returns {string | null} */
+function unequalFact(story, english, urdu) {
+  const [en, ur] = [english, urdu].map((content) => `${content.headline} ${content.what_happened}`);
+  // A reader in Pakistan knows where Rawalpindi is.
+  const isPlaceIn = (/** @type {string} */ text, /** @type {string} */ place) => hasName(text, place.replace(/[,،]\s*(?:Pakistan|پاکستان)\s*$/i, ''));
+  if (isPair(story.place) && !(isPlaceIn(en, story.place.english) && isPlaceIn(ur, story.place.urdu))) return `the short version does not say in both languages where it happened: ${story.place.english}`;
+  const name = (Array.isArray(story.names) ? story.names : []).filter(isPair).find((/** @type {any} */ pair) => hasName(en, pair.english) !== hasName(ur, pair.urdu));
+  if (name) return `only one language of the short version names ${name.english}`;
+  const numbers = unequalNumbers(en, ur);
+  return numbers.length > 0 ? `only one language of the short version has the number ${numbers[0]}` : null;
+}
+
 const DAY_MS = 86400000;
 
 /** The end of the given day or month, or null. @param {unknown} value "2026-02-24" or "2026-02". */
@@ -346,7 +390,10 @@ export function validateWriting(text, requests, { isLastTry = false, mayWait = f
       if (request.needs_attribution && !ATTRIBUTION.test(`${english.headline} ${short.english}`)) throw new Error('does not say whose claim it is');
       /** @type {{ english: string[] | null, urdu: string[] | null }} */
       let reading = { english: null, urdu: null };
-      let note = missingFact(story, { ...english, what_happened: short.english }, { ...urdu, what_happened: short.urdu }, request.source_text);
+      const shorts = /** @type {const} */ ([{ ...english, what_happened: short.english }, { ...urdu, what_happened: short.urdu }]);
+      // Also refused in the last try: a claim must never look like a fact.
+      if (hidesClaim(story, ...shorts)) throw new Error(`the headline and the first sentence must say in both languages whose claim it is: ${story.claim_by.english}`);
+      let note = missingFact(story, ...shorts, request.source_text) ?? unequalFact(story, ...shorts);
       if (note && (!isLastTry || mayWait)) throw new Error(note);
       try {
         reading = checkReading(story, request, knownNumbers, isLastTry);

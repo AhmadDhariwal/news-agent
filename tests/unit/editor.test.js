@@ -213,3 +213,13 @@ test('answers of one round are collected with every reason', () => {
   assert.deepEqual([versions.map((v) => v.story_id), weak], [[1], [3]]);
   assert.deepEqual(refused.map((r) => [r.story_id, r.reason]), [[2, 'too long'], [1, 'accepted with a fault: fault'], [4, 'No answer: HTTP 503']]);
 });
+
+test('without a sorting answer, foreign news of a Pakistani website is World news', () => {
+  const place = (title, category_hint = 'pakistan') => {
+    const [{ category, country }] = sortedStories([{ id: 1, title, region: 'pakistan', category_hint, source_count: 1, linked_story_id: null, article_ids: [1] }], null);
+    return `${category} ${country}`;
+  };
+  for (const title of ["Yemen's Houthis say Saudi airstrike kills 28 in Mocha", 'کیوبا پر امریکی حملوں کی حمایت نہیں کرسکتے، برطانوی وزیر خارجہ']) assert.equal(place(title), 'world null', title);
+  for (const title of ['Pakistan urges restraint after US strikes on Cuba', 'Iranian diesel seized in Karachi', 'Ties with Afghanistan reviewed', 'راولپنڈی میں امریکی شہری گرفتار', 'Budget passed']) assert.equal(place(title), 'pakistan Pakistan', title);
+  assert.equal(place('US stocks fall', 'business'), 'business null');
+});
