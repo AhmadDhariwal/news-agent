@@ -100,19 +100,8 @@ export function illustration(name) {
   ${path('M0 104L309 210 475 146 717 243 942 159 1200 108V360H0Z', '#805957')}
   ${scenes[name]}</svg>`;
 }
-const pictures = [
-  'train',
-  'library',
-  'ferry',
-  'solar',
-  'lake',
-  null,
-  'market',
-  null,
-  null,
-  'cinema',
-];
 export function illustrated(item) {
-  const name = item.story_id === 56 ? 'missing' : pictures[(item.story_id - 1) % 10];
-  return { ...item, image_url: name ? '/api/pictures/' + name : null };
+  const match = item.image_url?.match(/^https:\/\/example\.org\/pic\/([a-z]+)$/);
+  if (!match) return item;
+  return { ...item, image_url: '/api/pictures/' + match[1] };
 }
