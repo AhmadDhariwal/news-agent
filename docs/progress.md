@@ -8,9 +8,9 @@ Read this first when you continue the work. State on 29 December 2026.
 | --- | --- |
 | Gemini limits | The account allows 500 requests a day and 15 a minute. `ai_daily_cap` 200, `ai_edition_cap` 35 (failed requests count), 5 seconds between requests |
 | Order, lead, old news, missing facts, one website, original text, repeated headlines | Entries 49 to 56 in `docs/decisions.md` |
-| Proof | 147 unit and integration tests, 4 container tests. TEST email at 19:42: 24 stories, all with AI text, 16 requests (2 failed), 200 s, 555 MiB, 75 KB |
+| Proof | 148 unit and integration tests, 4 container tests. Cloud test on the separate Neon branch at 20:22: exit code 0, 16 of 16 stories with AI text, 12 requests (4 failed), 306 s, 580 MiB. TEST email at 19:42: 24 stories, all with AI text, 16 requests (2 failed), 200 s, 555 MiB, 75 KB |
 
-After that email only the choice of "More headlines" changed (reports about a story of the email). It ran once more with a recorded email: 24 of 24 with AI text, 6 requests, 114 s, 576 MiB. After that run one more rule for repeated headlines was added, checked with the tests and with the data of that evening. The version has not run on the Neon branch.
+After that email only the choice of "More headlines" changed (reports about a story of the email). It ran once more with a recorded email: 24 of 24 with AI text, 6 requests, 114 s, 576 MiB. After that run one more rule for repeated headlines was added, checked with the tests and with the data of that evening.
 
 Known weak points: deaths come only from sources that may go to Gemini. The Kashmir story said 5, while a restricted headline already said 19. "Reading version copies the source" is still the most common reason for a second try.
 

@@ -125,3 +125,34 @@ test('old news without a new fact gets importance 3 and is not written again', a
   assert.deepEqual(await rows(`SELECT importance FROM stories WHERE id = ${story_id}`), [{ importance: 3 }]);
   assert.ok(!(await run('load-stories-to-write')).work.waiting.some((s) => s.story_id === story_id));
 });
+
+test('a source that is switched off is not used for new stories, also when its articles were saved before', async () => {
+  const [mixedOff, mixedOn, onlyOff, finished] = [await add('independent-urdu', 'Off source on the bridge'), await add('geo', 'Bridge opens in Thatta'), await add('independent-urdu', 'Only the off source has this'), await add('independent-urdu', 'Finished text of the off source')];
+  const unsorted = await add('independent-urdu', 'Zebra crossing painted in Sukkur');
+  const similar = await add('geo', 'Zebra crossing painted in Sukkur today');
+  await run('save-sorted', [JSON.stringify([sorted([mixedOff, mixedOn], 'Bridge opens'), sorted([onlyOff], 'Only off'), sorted([finished], 'Finished off')])]);
+  const id = async (headline) => (await rows(`SELECT id::int AS id FROM stories WHERE headline = '${headline}'`))[0].id;
+  const [bridge, off, done] = [await id('Bridge opens'), await id('Only off'), await id('Finished off')];
+  await run('save-versions', [JSON.stringify([version(done, 'Finished off')]), '[]', '[]']);
+  assert.deepEqual(await rows(`SELECT enabled FROM sources WHERE id = 'independent-urdu'`), [{ enabled: false }]);
+
+  const load = async () => {
+    const { news } = await run('load-news');
+    const { work } = await run('load-stories-to-write');
+    const { edition } = await run('load-edition', ['15:00']);
+    const { work: joining } = await run('load-stories-to-join');
+    return { news: news.articles.map((a) => a.id), waiting: work.waiting, ready: work.ready.map((s) => s.story_id), edition: edition.stories.map((s) => s.story_id), joining: joining.stories.map((s) => s.story_id) };
+  };
+  const now = await load();
+  assert.deepEqual([now.news.includes(unsorted), now.news.includes(similar)], [false, true], 'sorting');
+  assert.deepEqual(now.waiting.find((s) => s.story_id === bridge).articles.map((a) => a.id), [mixedOn], 'writing uses only the other source');
+  assert.ok(!now.waiting.some((s) => s.story_id === off) && !now.joining.includes(off));
+  assert.ok(!now.ready.includes(done) && !now.edition.includes(done), 'the email');
+
+  // The same articles are used when the source is on, so the test really checks the switch.
+  await db.exec(`UPDATE sources SET enabled = true WHERE id = 'independent-urdu'`);
+  const on = await load();
+  await db.exec(`UPDATE sources SET enabled = false WHERE id = 'independent-urdu'`);
+  assert.ok(on.news.includes(unsorted) && on.waiting.some((s) => s.story_id === off) && on.ready.includes(done) && on.edition.includes(done) && on.joining.includes(off));
+  assert.equal(on.waiting.find((s) => s.story_id === bridge).articles.length, 2);
+});

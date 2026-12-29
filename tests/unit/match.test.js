@@ -29,10 +29,10 @@ test('a headline is not matched when unsure, when it fits two stories, or when i
   assert.equal(count([quake, story(2, 'Earthquake kills 1,200 people in northern Chile')], headline('Chile earthquake death toll reaches 1,200')), 0);
 });
 
-// Real headlines of 29 December 2026, with the summaries of the publishers' feeds.
+// Real headlines of 29 December 2026. The summaries are invented: text of publishers is never saved here.
 const JAIPUR = [
-  { id: 1, title: '’انگریزی سکھانے کے بہانے بلاتے تھے‘: بچوں کی فحش ویڈیوز بنانے کے الزام میں گرفتار امریکی شہری', snippet: 'ڈی سی پی کرن شرما نے بتایا کہ امریکی جوڑا سنہ 2018 سے انڈیا آ رہا تھا۔ گزشتہ دو برس سے دونوں جے پور کی ایک رہائشی کالونی میں مقیم تھے۔' },
-  { id: 2, title: '500 GB Of Child Porn, 10,000 Photos Found On Phones Of US Couple In Jaipur', snippet: 'Police are examining digital evidence, foreign funding and NGO links as they try to identify the children involved.' },
+  { id: 1, title: '’انگریزی سکھانے کے بہانے بلاتے تھے‘: بچوں کی فحش ویڈیوز بنانے کے الزام میں گرفتار امریکی شہری', snippet: 'پولیس نے جے پور میں رہنے والے ایک امریکی جوڑے کو حراست میں لیا۔' },
+  { id: 2, title: '500 GB Of Child Porn, 10,000 Photos Found On Phones Of US Couple In Jaipur', snippet: 'Both were taken into custody by the police.' },
 ];
 
 test('the same event in English and Urdu appears once: the US couple in Jaipur', () => {

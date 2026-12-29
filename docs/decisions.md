@@ -62,3 +62,4 @@ Newest last. Each entry says what was chosen and why.
 55. **At most 4 stories per email from one website that is not major**, 2 of them in Pakistan and 2 in Technology. A story that a major publisher also reports does not count.
 56. **"More headlines" leaves out every report about a subject of the email**, also between English and Urdu, in code only (`src/match.js`). Doubtful headlines are left out, because there are enough others. Each text is read only once: the first version needed 71 seconds, and n8n stopped the step.
 57. **Unsent original text gets another chance with Gemini** in the next edition.
+58. **A source that is switched off is not used any more, also not its saved articles.** Sorting, joining, writing and the email all check it. Before, saved articles could still be used for a day. A finished text that also has other sources stays.

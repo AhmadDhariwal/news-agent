@@ -7,6 +7,8 @@ WITH cfg AS (
   WHERE d.created_at > now() - interval '24 hours' AND d.status = 'active' ORDER BY d.story_id, d.version DESC
 ), unsent AS (
   SELECT l.* FROM latest l WHERE NOT EXISTS (SELECT 1 FROM edition_items i WHERE i.story_version_id = l.version_id)
+    -- Not a story that only switched-off sources reported.
+    AND EXISTS (SELECT 1 FROM articles a JOIN sources c ON c.id = a.source_id WHERE a.story_id = l.story_id AND c.enabled)
 ), headlines AS MATERIALIZED (
   SELECT a.*, s.name AS source_name, COALESCE(s.publisher, s.id) AS publisher, s.region, s.category_hint, s.trust_weight, s.show_summary, s.is_major, s.ownership
   FROM cfg, articles a JOIN sources s ON s.id = a.source_id
@@ -21,7 +23,7 @@ SELECT jsonb_build_object(
   'stories', COALESCE((
     SELECT jsonb_agg(to_jsonb(u) || jsonb_build_object('was_sent', u.is_update, 'published_ms', floor(extract(epoch FROM u.published_at) * 1000),
       'coverage', (SELECT jsonb_agg(jsonb_build_object('source_id', c.id, 'name', c.name, 'publisher', COALESCE(c.publisher, c.id), 'is_major', c.is_major, 'agency', a.agency))
-                   FROM articles a JOIN sources c ON c.id = a.source_id WHERE a.story_id = u.story_id AND c.ai_mode = 'full'),
+                   FROM articles a JOIN sources c ON c.id = a.source_id WHERE a.story_id = u.story_id AND c.ai_mode = 'full' AND c.enabled),
       'source_titles', (SELECT jsonb_agg(a.title) FROM articles a WHERE a.story_id = u.story_id)) ORDER BY u.importance DESC, u.published_at DESC)
     FROM unsent u
   ), '[]'::jsonb),

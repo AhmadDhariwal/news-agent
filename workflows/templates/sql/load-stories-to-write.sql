@@ -19,9 +19,11 @@ SELECT jsonb_build_object(
       'country', r.country, 'world_region', r.world_region, 'topic', r.topic, 'event_id', r.event_id, 'was_sent', r.is_update, 'what_changed', r.what_changed,
       'content_en', r.content_en, 'content_ur', r.content_ur, 'published_ms', floor(extract(epoch FROM r.published_at) * 1000),
       'coverage', (SELECT jsonb_agg(jsonb_build_object('source_id', c.id, 'name', c.name, 'publisher', COALESCE(c.publisher, c.id), 'is_major', c.is_major, 'agency', a.agency))
-                   FROM articles a JOIN sources c ON c.id = a.source_id WHERE a.story_id = r.story_id)))
+                   FROM articles a JOIN sources c ON c.id = a.source_id WHERE a.story_id = r.story_id AND c.enabled)))
     FROM ready r WHERE NOT EXISTS (SELECT 1 FROM edition_items i WHERE i.story_version_id = r.version_id)
       AND NOT EXISTS (SELECT 1 FROM waiting w WHERE w.id = r.story_id)
+      -- Not a story that only switched-off sources reported.
+      AND EXISTS (SELECT 1 FROM articles a JOIN sources c ON c.id = a.source_id WHERE a.story_id = r.story_id AND c.enabled)
   ), '[]'::jsonb),
   'waiting', COALESCE((
     SELECT jsonb_agg(jsonb_build_object('story_id', w.id, 'category', w.category, 'importance', w.importance, 'headline', w.headline,
@@ -38,7 +40,7 @@ SELECT jsonb_build_object(
           'published_ms', floor(extract(epoch FROM a.published_at) * 1000)) AS item,
           floor(extract(epoch FROM a.published_at) * 1000) AS published_ms
         FROM articles a JOIN sources c ON c.id = a.source_id
-        WHERE a.story_id = w.id ORDER BY (c.ai_mode = 'full') DESC, (a.agency IS NULL) DESC, a.published_at DESC LIMIT 10
+        WHERE a.story_id = w.id AND c.enabled ORDER BY (c.ai_mode = 'full') DESC, (a.agency IS NULL) DESC, a.published_at DESC LIMIT 10
       ) x
     ) a ON a.list IS NOT NULL
   ), '[]'::jsonb),

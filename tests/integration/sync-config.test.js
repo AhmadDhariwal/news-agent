@@ -52,7 +52,7 @@ test('load-news.sql and load-edition.sql support safe dedupe hints, publisher gr
     await insert('geo', 'https://geo.tv/1', 'Gold price rises by Rs 2,000 per tola in Karachi');
     await insert('geo-business', 'https://geo.tv/2', 'Gold price rises by Rs 2000 per tola in Karachi');
     await insert('aaj-english', 'https://aaj.tv/3', 'Gold price falls by Rs 2,000 per tola in Karachi');
-    await insert('dawn', 'https://dawn.com/4', 'Gold price rises by Rs 2,000 per tola in Karachi');
+    await insert('brecorder', 'https://brecorder.com/4', 'Gold price rises by Rs 2,000 per tola in Karachi');
 
     const { news } = (await db.query(await readSql('load-news.sql'))).rows[0];
     const { candidates } = chooseCandidates({ articles: news.articles, pairs: news.pairs, nowMs: Date.now(), settings: news.settings });
@@ -60,7 +60,7 @@ test('load-news.sql and load-edition.sql support safe dedupe hints, publisher gr
     const rise = candidates.find((c) => c.title.includes('rises'));
     const fall = candidates.find((c) => c.title.includes('falls'));
     assert.ok(rise && fall);
-    // geo + geo-business = 1 publisher ("geo-jang"), plus dawn ("dawn") = 2 distinct publishers
+    // geo + geo-business = 1 publisher ("geo-jang"), plus brecorder = 2 distinct publishers
     assert.equal(rise.source_count, 2);
     assert.deepEqual(rise.similar_article_ids, [fall.id]);
     assert.deepEqual(fall.similar_article_ids, [rise.id]);
