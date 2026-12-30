@@ -2,13 +2,16 @@
 import { Story } from './models';
 import { SECTIONS } from './sections';
 
-/** How many stories stand in each row: 7 in 3 columns are 3 + 2 + 2, never 3 + 3 + 1. */
+/** How many stories stand in each row so no row has a hole (e.g. 7 in 3 -> [3, 2, 2], 6 in 4 -> [3, 3]). */
 export function rowSizes(count: number, columns: number): number[] {
-  const left = count % columns;
-  const full = Array<number>(Math.floor(count / columns)).fill(columns);
-  if (!left) return full;
-  if (columns === 3 && left === 1 && full.length) return [...full.slice(1), 2, 2];
-  return [...full, left];
+  if (count <= 0) return [];
+  const rows = Math.ceil(count / columns);
+  const base = Math.floor(count / rows);
+  const extra = count % rows;
+  return [
+    ...Array<number>(extra).fill(base + 1),
+    ...Array<number>(rows - extra).fill(base),
+  ];
 }
 
 export const hasPicture = (story: Story) => !!story.image_url;
@@ -122,12 +125,12 @@ export interface FullPage {
 }
 
 /** Today in Full view. An email appears completely. Without an email each section has a limit. */
-export function fullPage(all: Story[], complete: boolean): FullPage {
+export function fullPage(all: Story[], complete: boolean, columns = 3): FullPage {
   const stories = onePerEvent(all);
   const sinceEmail = stories.filter((story) => story.since_email);
   const [lead, ...rest] = stories.filter((story) => !story.since_email);
   const four = important(rest);
-  const limits = complete ? { main: 100, small: 100 } : { main: 10, small: 4 };
+  const limits = complete ? { main: 100, small: 100 } : { main: 10, small: columns >= 5 ? 5 : 4 };
   const sections = inSections(
     rest.filter((story) => !four.includes(story)),
     limits,
@@ -135,12 +138,13 @@ export function fullPage(all: Story[], complete: boolean): FullPage {
   return { lead, four, sinceEmail, sections };
 }
 
-/** Today in Quick view: 6 stories in Pakistan and World and 3 in the others. On a phone 3 in each. */
-export function quickPage(all: Story[], phone: boolean, limited = true) {
+/** Today in Quick view: 6/8/10 in Pakistan & World and 3/4/5 in others for 3/4/5 columns. Phones stay at 3. */
+export function quickPage(all: Story[], columns: number, limited = true) {
   const stories = onePerEvent(all);
-  const limits = { main: phone ? 3 : 6, small: 3 };
+  const cols = Math.max(3, columns);
+  const limits = columns === 1 ? { main: 3, small: 3 } : { main: cols * 2, small: cols };
   return {
-    sinceEmail: stories.filter((story) => story.since_email).slice(0, limited ? 3 : 5),
+    sinceEmail: stories.filter((story) => story.since_email).slice(0, limited ? cols : 5),
     sections: inSections(
       stories.filter((story) => !story.since_email),
       limited ? limits : { main: 100, small: 100 },

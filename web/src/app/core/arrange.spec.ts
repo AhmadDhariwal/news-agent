@@ -10,17 +10,25 @@ const many = (category: string, count: number, more: Partial<Story> = {}) =>
 const COUNTS = [0, 1, 2, 3, 5, 8, 11, 30];
 
 describe('the arrangement of Today', () => {
-  it('fills every row, with any number of stories', () => {
+  it('fills every row, with any number of stories, from 1 to 5 columns', () => {
     for (let count = 0; count <= 40; count++)
-      for (const columns of [1, 2, 3]) {
+      for (const columns of [1, 2, 3, 4, 5]) {
         const rows = rowSizes(count, columns);
         expect(rows.reduce((sum, size) => sum + size, 0)).toBe(count);
+        for (const size of rows) expect(size).toBeLessThanOrEqual(columns);
         // Only a list of one story, or the last row of two columns, has a story alone.
-        if (columns === 3 && count > 1) expect(rows).not.toContain(1);
+        if (columns >= 3 && count > 1) expect(rows).not.toContain(1);
+        if (rows.length > 1) expect(Math.max(...rows) - Math.min(...rows)).toBeLessThanOrEqual(1);
       }
     expect(rowSizes(7, 3)).toEqual([3, 2, 2]);
     expect(rowSizes(4, 3)).toEqual([2, 2]);
     expect(rowSizes(3, 2)).toEqual([2, 1]);
+    expect(rowSizes(5, 4)).toEqual([3, 2]);
+    expect(rowSizes(6, 4)).toEqual([3, 3]);
+    expect(rowSizes(9, 4)).toEqual([3, 3, 3]);
+    expect(rowSizes(6, 5)).toEqual([3, 3]);
+    expect(rowSizes(8, 5)).toEqual([4, 4]);
+    expect(rowSizes(11, 5)).toEqual([4, 4, 3]);
   });
 
   it('places every story of a section exactly once', () => {
@@ -86,12 +94,15 @@ describe('the arrangement of Today', () => {
     expect(page.sinceEmail).toEqual([later]);
   });
 
-  it('limits Quick view', () => {
-    const stories = [...many('pakistan', 11), ...many('sport', 8)];
-    const counts = (phone: boolean) =>
-      quickPage(stories, phone).sections.map((s) => s.stories.length);
-    expect(counts(false)).toEqual([6, 3]);
-    expect(counts(true)).toEqual([3, 3]);
+  it('limits Quick view by column count', () => {
+    const stories = [...many('pakistan', 12), ...many('sport', 8)];
+    const counts = (columns: number) =>
+      quickPage(stories, columns).sections.map((s) => s.stories.length);
+    expect(counts(1)).toEqual([3, 3]);
+    expect(counts(2)).toEqual([6, 3]);
+    expect(counts(3)).toEqual([6, 3]);
+    expect(counts(4)).toEqual([8, 4]);
+    expect(counts(5)).toEqual([10, 5]);
   });
 
   it('chooses the most important stories with a picture for the row below the main one', () => {

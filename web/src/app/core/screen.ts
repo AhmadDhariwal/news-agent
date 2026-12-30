@@ -9,9 +9,13 @@ function media(query: string) {
 
 @Injectable({ providedIn: 'root' })
 export class Screen {
-  private tablet = media('(min-width: 700px)');
-  private desktop = media('(min-width: 1100px)');
-  /** Columns for stories: 1 on phones, 2 from 700 px, 3 from 1100 px. */
-  columns = computed(() => (this.desktop() ? 3 : this.tablet() ? 2 : 1));
+  private two = media('(min-width: 700px)');
+  private three = media('(min-width: 1100px)');
+  private four = media('(min-width: 1500px)');
+  private five = media('(min-width: 2200px)');
+  /** Story columns: 1 below 700 px, 2 from 700, 3 from 1100, 4 from 1500, 5 from 2200. */
+  columns = computed(() =>
+    this.five() ? 5 : this.four() ? 4 : this.three() ? 3 : this.two() ? 2 : 1,
+  );
   phone = computed(() => this.columns() === 1);
 }

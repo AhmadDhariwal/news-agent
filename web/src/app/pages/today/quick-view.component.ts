@@ -16,11 +16,11 @@ import { StoryGridComponent } from '../../shared/story-grid/story-grid.component
 })
 export class QuickViewComponent {
   settings = inject(Settings);
-  private phone = inject(Screen).phone;
+  private columns = inject(Screen).columns;
   stories = input.required<Story[]>();
   totals = input<Record<string, number>>({});
   /** False when the reader asked for all new stories. */
   limited = input(true);
   picturesFirst = picturesFirst;
-  page = computed(() => quickPage(this.stories(), this.phone(), this.limited()));
+  page = computed(() => quickPage(this.stories(), this.columns(), this.limited()));
 }

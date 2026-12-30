@@ -20,6 +20,11 @@ import { StoryRowComponent } from '../../shared/story-row/story-row.component';
     .first {
       --shape: 16 / 9;
     }
+    @media (min-width: 1500px) {
+      .first {
+        --shape: 2 / 1;
+      }
+    }
     brief-row {
       margin-block-start: 1.75rem;
       padding-block-start: 1.75rem;

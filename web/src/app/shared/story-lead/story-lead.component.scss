@@ -2,25 +2,25 @@
   display: block;
 }
 .card {
-  --size: clamp(1.625rem, 2.4vw, 2rem);
-  --size-ur: clamp(1.4375rem, 1.9vw, 1.6875rem);
+  --size: clamp(1.625rem, 2vw, 2.25rem);
+  --size-ur: clamp(1.4375rem, 1.6vw, 1.875rem);
   --line-height: 1.16;
-  --text-size: 1.125rem;
-  --also-size: 1.25rem;
+  --text-size: clamp(1.0625rem, 0.95vw, 1.1875rem);
+  --also-size: clamp(1.1875rem, 1.3vw, 1.4375rem);
   --also-colour: var(--ink);
   --also-gap: 1rem;
   --text-gap: 0.875rem;
   position: relative;
   display: grid;
-  gap: 1.5rem 4rem;
+  gap: 1.5rem clamp(2rem, 3.5vw, 4.5rem);
 }
 .main {
-  --size: clamp(2.0625rem, 3.4vw, 2.875rem);
-  --size-ur: clamp(1.75rem, 2.7vw, 2.3125rem);
+  --size: clamp(2.0625rem, 2.8vw, 3.25rem);
+  --size-ur: clamp(1.75rem, 2.2vw, 2.5rem);
   --line-height: 1.09;
-  --text-size: 1.1875rem;
-  --also-size: clamp(1.3125rem, 1.75vw, 1.5625rem);
-  --ur-size: 1.125rem;
+  --text-size: clamp(1.125rem, 1vw, 1.25rem);
+  --also-size: clamp(1.3125rem, 1.55vw, 1.6875rem);
+  --ur-size: clamp(1.125rem, 0.95vw, 1.25rem);
 }
 .single {
   --size: 1.5625rem;
@@ -55,7 +55,14 @@
   background: var(--box, var(--tint));
 }
 .main {
-  --shape: 4 / 3;
+  --shape: 16 / 9;
+}
+@media (min-width: 700px) and (max-width: 1099px) {
+  .main brief-picture,
+  .main .box {
+    inline-size: 100%;
+    max-block-size: min(44vh, 24rem);
+  }
 }
 
 /* Picture beside the text. The picture is about as tall as the text, but never a narrow tower. */
@@ -111,8 +118,44 @@
 }
 @media (min-width: 1100px) {
   .main {
-    @include beside(1.5fr, 1fr);
-    column-gap: 3.5rem;
+    --shape: 3 / 2;
+    @include beside(1.25fr, 1fr);
+    column-gap: clamp(2.5rem, 3.2vw, 4.5rem);
+  }
+}
+@media (min-width: 1500px) {
+  .main {
+    --shape: 16 / 9;
+    @include beside(1.05fr, 1fr);
+  }
+  .section:not([data-rows]),
+  .single {
+    --shape: 16 / 9;
+  }
+  .section[data-rows='1'] {
+    --shape: 3 / 2;
+  }
+  .section[data-rows='2'] {
+    --shape: 4 / 3;
+  }
+}
+@media (min-width: 2000px) {
+  .main {
+    --shape: 2 / 1;
+    @include beside(1fr, 1fr);
+  }
+}
+@media (min-width: 700px) and (max-height: 500px) {
+  .main {
+    --size: 1.75rem;
+    --size-ur: 1.4375rem;
+    @include beside(0.85fr, 1.15fr);
+    column-gap: 1.75rem;
+  }
+  .main brief-picture,
+  .main .box {
+    inline-size: 100%;
+    max-block-size: 56vh;
   }
 }
 /* On a phone the picture of the main story reaches both edges of the screen. */

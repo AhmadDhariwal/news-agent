@@ -9,8 +9,12 @@
 }
 .with-picture {
   display: grid;
-  grid-template: 'head picture' auto 'text picture' auto 'meta picture' 1fr / minmax(0, 1fr) 150px;
-  column-gap: 1.75rem;
+  grid-template: 'head picture' auto 'text picture' auto 'meta picture' 1fr / minmax(0, 1fr) clamp(
+      150px,
+      10vw,
+      200px
+    );
+  column-gap: clamp(1.5rem, 2vw, 2.25rem);
 }
 .head {
   grid-area: head;

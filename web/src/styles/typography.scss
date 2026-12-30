@@ -51,10 +51,10 @@ h2 {
   letter-spacing: calc(var(--close) * -0.022em);
 }
 h1 {
-  font-size: 2.5rem;
+  font-size: clamp(2.25rem, 2.2vw, 3rem);
 }
 h2 {
-  font-size: 2rem;
+  font-size: clamp(1.875rem, 1.65vw, 2.375rem);
 }
 small,
 button,

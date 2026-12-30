@@ -36,27 +36,30 @@
       <section class="group">
         <h2>{{ region(g.name) }}</h2>
         <div class="links">
-          @for (h of g.items; track h.id) {
-            <article
-              class="external"
-              [attr.lang]="h.language === 'ur' ? 'ur' : 'en'"
-              [attr.dir]="h.language === 'ur' ? 'rtl' : 'ltr'"
-              [style.--width]="widths(g.items.length)[$index]"
-            >
-              <h3>
-                @if (safe(h.url); as url) {
-                  <a [href]="url" target="_blank" rel="noopener noreferrer"
-                    >{{ h.title }}<span class="out" aria-hidden="true">&#8288;&nbsp;↗</span></a
+          @for (row of rows(g.items); track row[0].id) {
+            <div [class]="'line plain columns-' + row.length">
+              @for (h of row; track h.id) {
+                <article
+                  class="external"
+                  [attr.lang]="h.language === 'ur' ? 'ur' : 'en'"
+                  [attr.dir]="h.language === 'ur' ? 'rtl' : 'ltr'"
+                >
+                  <h3>
+                    @if (safe(h.url); as url) {
+                      <a [href]="url" target="_blank" rel="noopener noreferrer"
+                        >{{ h.title }}<span class="out" aria-hidden="true">&#8288;&nbsp;↗</span></a
+                      >
+                    }
+                  </h3>
+                  @if (h.summary) {
+                    <p>{{ h.summary }}</p>
+                  }
+                  <small lang="en" dir="ltr"
+                    >{{ h.source }}{{ h.label ? ' (' + h.label + ')' : '' }}</small
                   >
-                }
-              </h3>
-              @if (h.summary) {
-                <p>{{ h.summary }}</p>
+                </article>
               }
-              <small lang="en" dir="ltr"
-                >{{ h.source }}{{ h.label ? ' (' + h.label + ')' : '' }}</small
-              >
-            </article>
+            </div>
           }
         </div>
       </section>

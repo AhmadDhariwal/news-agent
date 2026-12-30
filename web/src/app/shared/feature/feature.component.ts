@@ -31,6 +31,9 @@ import { StoryLeadComponent } from '../story-lead/story-lead.component';
     }
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .large {
       display: block;
       margin-block-end: 3.5rem;

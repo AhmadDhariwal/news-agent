@@ -10,9 +10,9 @@ body {
   color: var(--ink);
   min-height: 100vh;
 }
-/* The content of every page: at most 1200 px wide, with space at the sides. */
+/* Fluid content width up to 2200 px centred, with responsive side space. */
 .wrap {
-  max-inline-size: 1200px;
+  max-inline-size: calc(2200px + 2 * var(--side));
   margin-inline: auto;
   padding-inline: max(var(--side), env(safe-area-inset-left))
     max(var(--side), env(safe-area-inset-right));
@@ -82,8 +82,10 @@ main:has(> router-outlet:only-child) {
 }
 .message {
   padding-block: 3.5rem;
-  max-inline-size: 40rem;
   color: var(--text);
+}
+.message:not(.wrap) {
+  max-inline-size: 40rem;
 }
 @media (max-width: 699px) {
   html {

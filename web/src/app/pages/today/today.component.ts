@@ -7,6 +7,7 @@ import { EditionWatch } from '../../core/edition-watch';
 import { editionName, editionStamp, stamp } from '../../core/format';
 import { Edition } from '../../core/models';
 import { Reading } from '../../core/reading';
+import { Screen } from '../../core/screen';
 import { Settings } from '../../core/settings';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
@@ -32,6 +33,7 @@ export class TodayComponent {
   reading = inject(Reading);
   private router = inject(Router);
   private watch = inject(EditionWatch);
+  private screen = inject(Screen);
   private params = toSignal(inject(ActivatedRoute).queryParamMap);
   // Only this part of the address, so that another language does not load the same news again.
   private chosen = computed(() => this.params()?.get('edition'));
@@ -45,7 +47,7 @@ export class TodayComponent {
   /** The stories that belong to this page. Both numbers in the row above count only these. */
   private all = computed(() => {
     const stories = onePerEvent(this.data()?.stories ?? []);
-    const shown = allOf(fullPage(stories, this.complete()));
+    const shown = allOf(fullPage(stories, this.complete(), this.screen.columns()));
     return stories.filter((story) => shown.includes(story));
   });
   total = computed(() => this.all().length);
@@ -62,6 +64,7 @@ export class TodayComponent {
       if (!data) return;
       this.reading.restore(location.pathname + location.search);
       this.watch.record(data.editions[0]?.id);
+      this.settings.hasEditions.set(data.editions.length > 0);
     });
     effect(() => {
       const tick = this.watch.refreshTick();

@@ -53,6 +53,10 @@ figure {
   --shape: 2;
   margin: 2.25rem 0 0;
 }
+figure brief-picture {
+  inline-size: 100%;
+  max-block-size: min(52vh, 34rem);
+}
 figcaption {
   margin-block-start: 0.5rem;
   font-family: var(--sans);
@@ -63,6 +67,7 @@ figcaption {
   margin-block-start: 3.5rem;
 }
 .changed {
+  max-inline-size: 66ch;
   margin-block-end: 1.5rem;
   color: var(--text);
 }

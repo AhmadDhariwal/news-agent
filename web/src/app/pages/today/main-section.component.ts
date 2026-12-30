@@ -32,13 +32,13 @@ import { StoryRowComponent } from '../../shared/story-row/story-row.component';
     .top {
       display: flex;
       flex-wrap: wrap;
-      gap: 3rem 4rem;
+      gap: 3rem clamp(2.5rem, 3.5vw, 5rem);
     }
     .first {
-      flex: 1.25 1 30rem;
+      flex: 1.15 1 28rem;
     }
     .beside {
-      flex: 1 1 25rem;
+      flex: 1 1 26rem;
       min-inline-size: 0;
       display: flex;
       flex-direction: column;

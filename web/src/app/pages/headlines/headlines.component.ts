@@ -33,9 +33,12 @@ export class HeadlinesComponent {
       (group) => group.items.length,
     );
   });
-  /** The width of every headline in sixths of the row, so that no row has a hole. */
-  widths = (count: number) =>
-    rowSizes(count, this.screen.columns()).flatMap((size) => Array<number>(size).fill(6 / size));
+  /** Rows without a hole for 1 to 5 columns. */
+  rows = <T>(items: T[]) => {
+    const sizes = rowSizes(items.length, this.screen.columns());
+    let start = 0;
+    return sizes.map((size) => items.slice(start, (start += size)));
+  };
   more = computed(
     () => this.result.hasValue() && this.filters.page() * 20 < this.result.value().total,
   );

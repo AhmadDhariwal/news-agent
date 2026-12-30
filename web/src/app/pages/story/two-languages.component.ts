@@ -27,9 +27,12 @@ export interface Paragraphs {
     }
     /* A story in one language: lines that are not too long to read. */
     div:only-child {
-      max-inline-size: 44rem;
+      max-inline-size: 66ch;
     }
     p {
+      max-inline-size: 66ch;
+      margin-inline-start: 0;
+      margin-inline-end: auto;
       font-size: 1.25rem;
       line-height: var(--tall-text, 1.62);
     }

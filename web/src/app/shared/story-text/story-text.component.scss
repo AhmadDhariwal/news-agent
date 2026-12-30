@@ -5,6 +5,9 @@
 .what,
 .why {
   margin-block-start: var(--text-gap, 0.5rem);
+  margin-inline-start: 0;
+  margin-inline-end: auto;
+  max-inline-size: 66ch;
   font-size: var(--text-size, 1.0625rem);
   line-height: var(--tall-text, 1.5);
   color: var(--text);
