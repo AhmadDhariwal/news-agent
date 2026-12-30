@@ -38,6 +38,12 @@
   place-items: center;
 }
 
+/* These pages are under "More" when the menu has no room for them. */
+@media (max-width: 1099px) {
+  .sections .wide {
+    display: none;
+  }
+}
 @media (max-width: 759px) {
   .sections {
     display: none;
@@ -108,5 +114,32 @@
 @media print {
   .new-edition {
     display: none !important;
+  }
+}
+.toast {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(1.5rem + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.toast span {
+  max-inline-size: 90%;
+  padding: 0.6rem 1.1rem;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9375rem;
+}
+@media (max-width: 759px) {
+  .toast {
+    inset-block-end: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+@media print {
+  .toast {
+    display: none;
   }
 }

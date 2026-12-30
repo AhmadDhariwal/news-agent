@@ -36,7 +36,9 @@ it('shows not found without Try again on 404', async () => {
   const fixture = TestBed.createComponent(StoryComponent);
   fixture.detectChanges();
   const http = TestBed.inject(HttpTestingController);
-  http.expectOne('/api/stories/42').flush({ error: 'Story not found' }, { status: 404, statusText: 'Not Found' });
+  http
+    .expectOne('/api/stories/42')
+    .flush({ error: 'Story not found' }, { status: 404, statusText: 'Not Found' });
   await fixture.whenStable();
   fixture.detectChanges();
   expect(fixture.nativeElement.textContent).toContain('This story was not found');
@@ -50,7 +52,9 @@ it('offers retry when loading fails with 500', async () => {
   const fixture = TestBed.createComponent(StoryComponent);
   fixture.detectChanges();
   const http = TestBed.inject(HttpTestingController);
-  http.expectOne('/api/stories/43').flush({ error: 'Internal server error' }, { status: 500, statusText: 'Server Error' });
+  http
+    .expectOne('/api/stories/43')
+    .flush({ error: 'Internal server error' }, { status: 500, statusText: 'Server Error' });
   await fixture.whenStable();
   fixture.detectChanges();
   expect(fixture.nativeElement.textContent).toContain('The news could not be loaded');

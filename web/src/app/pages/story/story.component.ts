@@ -1,14 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
 import { httpResource } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Detail } from '../../core/types';
 import { safe, Reader } from '../../core/reader';
 import { ReadingState } from '../../core/reading-state';
+import { StoryListComponent } from '../../shared/story-list/story-list.component';
 import { StorySpreadComponent } from '../../shared/story-spread/story-spread.component';
 
 @Component({
-  imports: [RouterLink, StorySpreadComponent],
+  imports: [RouterLink, StoryListComponent, StorySpreadComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './story.component.html',
   styleUrl: './story.component.scss',
@@ -62,7 +70,7 @@ export class StoryComponent {
   async copy() {
     try {
       await navigator.clipboard.writeText(location.href);
-      this.state.message.set(this.reader.text('Copied', 'کاپی ہوگیا'));
+      this.state.notify(this.reader.text('Link copied', 'لنک کاپی ہو گیا'));
     } catch {
       this.state.message.set(location.href);
     }

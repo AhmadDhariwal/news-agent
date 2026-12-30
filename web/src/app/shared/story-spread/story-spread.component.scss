@@ -35,10 +35,7 @@ figure,
 iframe {
   margin-block-start: 1rem;
 }
-.opening > figure:first-child {
-  margin-block-start: 0;
-}
-.opening > .intro:first-child {
+.opening > :first-child {
   margin-block-start: 0;
 }
 .titles {
@@ -65,23 +62,26 @@ iframe {
   font: inherit;
   font-size: 1.05em;
 }
-.compact {
-  font-size: 1.125rem;
+.copy > small:first-child {
+  margin-block: 0 0.5rem;
 }
-.compact .titles {
-  font-size: 1.38rem;
-  gap: 0.65rem;
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: 0.35rem;
 }
-.compact .intro,
-.compact small {
-  margin-block-start: 0.6rem;
+.meta small {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
 }
-.compact.pair .titles [lang='ur'] {
-  font-size: 0.88em;
+/* The icon, not its touch area, ends at the edge of the column. */
+.meta brief-save {
+  margin-inline-end: -12px;
 }
-.featured .titles {
-  font-size: clamp(1.65rem, 2vw, 2rem);
-}
+
+/* Pictures */
 img,
 iframe {
   display: block;
@@ -92,9 +92,9 @@ iframe {
   border: 0;
 }
 section > img {
-  margin-block-end: 1.25rem;
+  margin-block-end: 1rem;
 }
-section:not(.compact) > img,
+.lead > img,
 figure img {
   aspect-ratio: 2/1;
   max-height: 45svh;
@@ -114,112 +114,160 @@ figcaption {
   color: var(--accent);
   border: 1px solid currentColor;
 }
-.short {
-  display: flex;
-  gap: clamp(0.65rem, 1.2vw, 1.25rem);
-  align-items: start;
+
+/* Stories in lists */
+.compact {
+  font-size: 1.0625rem;
+  line-height: 1.5;
 }
-.short .copy {
-  min-inline-size: 0;
-  flex: 1;
+.compact .titles {
+  gap: 0.4rem;
 }
-.short img {
-  width: min(30%, clamp(96px, 12vw, 160px));
+.compact .intro {
+  margin-block-start: 0.5rem;
+}
+.compact .titles [lang='ur'] {
+  padding-block-end: 0;
+}
+.compact.pair .titles [lang='ur'] {
+  font-size: 0.86em;
+  line-height: 1.95;
+}
+/* A flat picture, and --grow closes the rest of the column (columns.directive.ts). */
+.tall > img {
+  aspect-ratio: auto;
+  block-size: calc(42cqi + var(--grow, 0px));
+}
+.tall .titles {
+  font-size: 1.5rem;
+  line-height: 1.16;
+}
+/* Next to stories with a large picture, the headline takes its place. */
+.tall.plain .titles {
+  font-size: 1.875rem;
+}
+.wide .titles {
+  font-size: clamp(1.6rem, 2.35vw, 2.25rem);
+}
+/* The small picture stands beside the headline, and the text below it uses the full column. */
+.small {
+  display: flow-root;
+}
+.small .titles {
+  display: block;
+  font-size: 1.3125rem;
+  line-height: 1.2;
+}
+.small .titles > * {
+  display: block;
+  text-wrap: pretty;
+}
+.small .intro {
+  display: block;
+}
+.small > img {
+  float: right;
+  inline-size: 104px;
   aspect-ratio: 4/3;
-  order: 1;
-  margin: 0;
+  margin: 0.2rem 0 0.35rem 1rem;
 }
-.short.rtl img {
-  order: 1;
+.small.rtl > img {
+  float: left;
+  margin: 0.2rem 1rem 0.35rem 0;
 }
-.rtl small {
-  text-align: start;
+.small.pair .titles [lang='ur'],
+.small .meta {
+  clear: both;
 }
-@media (min-width: 600px) and (max-width: 759px) {
-  section:not(.compact) > img {
-    aspect-ratio: 1.8;
-  }
-  .short img {
-    width: 144px;
-  }
-}
+
 @media (min-width: 760px) {
-  .pair:not(.compact) .row {
+  /* English on the left, Urdu on the right, one thin line between them. */
+  .spine .row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(2rem, 4vw, 4rem);
+    gap: var(--gap);
+    align-items: start;
     position: relative;
   }
-  .pair:not(.compact) .row:after {
+  .spine .row::after {
     content: '';
     position: absolute;
     inset-block: 0;
     inset-inline-start: 50%;
     border-inline-start: 1px solid var(--line);
   }
-  section:not(.compact) > img,
-  figure img {
-    aspect-ratio: 20/7;
-    object-position: center 42%;
-  }
-}
-@media (max-height: 499px) {
-  section:not(.compact) > img {
-    max-height: 24svh;
-    margin-block-end: 8px;
-  }
-  .titles {
-    font-size: 1.45rem;
-    gap: 4px;
-  }
-  .titles [lang='ur'] {
-    font-size: 0.92em;
-  }
-}
-@media (max-width: 759px) and (max-height: 499px) {
-  .titles {
-    font-size: 1.28rem;
-  }
-}
-
-.copy > small:first-child {
-  margin-block: 0 0.5rem;
-}
-
-.row > [lang='ur'] {
-  text-align: right;
-}
-:host-context([dir='rtl']) .rtl .row > * {
-  justify-self: start;
-}
-:host-context([dir='rtl']) .rtl .row > p {
-  max-inline-size: 56ch;
-}
-.short img {
-  margin-block-start: 0;
-  flex-shrink: 0;
-}
-
-@media (min-width: 760px) {
-  .pair:not(.compact) .row {
-    gap: var(--gap);
-    align-items: start;
-  }
-  .pair:not(.compact) .titles [lang='ur'] {
+  .spine .titles [lang='ur'] {
     font-size: 0.81em;
     line-height: 1.85;
     padding-block-end: 0.3em;
   }
-  .pair:not(.compact) .titles [lang='en'] {
+  .spine .titles [lang='en'] {
     padding-block-start: 0.24em;
   }
-  section:not(.compact) > img {
+  .lead.spine > img {
     height: min(32svh, 360px);
     aspect-ratio: auto;
+    object-position: center 42%;
+  }
+  figure img {
+    aspect-ratio: 20/7;
+    object-position: center 42%;
+  }
+  /* Picture and text side by side. The picture is never lower than the text, so no empty block is left. */
+  .beside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gap);
+  }
+  .beside > img {
+    aspect-ratio: 16/9;
+    block-size: 100%;
+    max-block-size: none;
+    margin: 0;
+  }
+  .beside .copy {
+    align-self: center;
+  }
+  .lead.beside .titles {
+    font-size: clamp(1.875rem, 3vw, 2.75rem);
+  }
+  /* Without a picture: headline on one side, text on the other. */
+  .beside.plain {
+    display: block;
+  }
+  .beside.plain .copy {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gap);
+  }
+  .beside.plain .copy > :is(h2, h3) {
+    grid-row: 1 / span 5;
+  }
+  .beside.plain .copy > :not(h2, h3) {
+    grid-column: 2;
+  }
+  .beside.plain .opening {
+    margin-block-start: 0.2rem;
   }
 }
+:host-context([dir='rtl']) .rtl .row > * {
+  justify-self: start;
+}
 @media (max-height: 499px) {
-  section:not(.compact) > img {
-    height: 22svh;
+  .lead > img {
+    max-height: 24svh;
+    margin-block-end: 8px;
+  }
+  .lead .titles {
+    font-size: 1.45rem;
+    gap: 4px;
+  }
+  .lead .titles [lang='ur'] {
+    font-size: 0.92em;
+  }
+}
+@media (max-width: 759px) and (max-height: 499px) {
+  .lead .titles {
+    font-size: 1.28rem;
   }
 }
 
@@ -227,6 +275,15 @@ figcaption {
   :host {
     font-size: 10.5pt;
     line-height: 1.48;
+  }
+  .row {
+    display: grid !important;
+  }
+  .copy {
+    display: block !important;
+  }
+  .beside:not(.compact) {
+    display: block !important;
   }
   .pair .row {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;

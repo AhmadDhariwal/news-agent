@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { read, write, visit, ReadingState } from './reading-state';
-import { Reader, stamp, urduPeriod } from './reader';
+import { Reader, ago, stamp, urduPeriod, when } from './reader';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -33,6 +33,16 @@ describe('reader preferences', () => {
     expect(stamp(new Date('2026-12-29T21:00:00+05:00'), true)).toContain('رات 9:00');
     expect(stamp(new Date('2026-12-28T19:10:00Z'), true)).toContain('رات 12:10');
   });
+  it('shortens times in lists by Karachi day', () => {
+    const now = new Date('2026-12-30T05:00:00Z'); // 10:00 AM in Karachi
+    expect(when(new Date('2026-12-29T19:30:00Z'), false, now)).toBe('12:30 AM');
+    expect(when(new Date('2026-12-29T18:30:00Z'), false, now)).toBe('Yesterday, 11:30 PM');
+    expect(when(new Date('2026-12-28T05:00:00Z'), false, now)).toBe('Mon 28 Dec, 10:00 AM');
+    expect(when(new Date('2026-12-29T18:30:00Z'), true, now)).toBe('گزشتہ روز، رات 11:30');
+    expect(ago(new Date('2026-12-30T04:35:00Z'), false, now)).toBe('25 min ago');
+    expect(ago(new Date('2026-12-29T05:31:00Z'), false, now)).toBe('23 h ago');
+    expect(ago(new Date('2026-12-28T05:00:00Z'), false, now)).toBe('Mon 28 Dec');
+  });
   it('retains a visit boundary across refreshes', () => {
     expect(visit(2000000)).toBe(0);
     expect(visit(3900000)).toBe(2000000);
@@ -49,7 +59,7 @@ describe('reader preferences', () => {
     expect(read('key', 7)).toBe(7);
     expect(write('key', 7)).toBe(false);
     const state = new ReadingState();
-    state.save(8);
+    expect(state.save(8)).toBe(true);
     expect(state.saved()).toEqual([8]);
     expect(state.memory()).toBe(false);
   });

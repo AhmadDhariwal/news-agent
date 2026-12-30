@@ -28,13 +28,24 @@
   min-block-size: 44px;
   font: inherit;
 }
-.results,
 .archive {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 0 var(--gap);
 }
-.card,
+.links {
+  display: grid;
+  column-gap: var(--gap);
+  align-items: start;
+}
+.links.arranged {
+  grid-auto-rows: 1px;
+}
+.explain {
+  max-inline-size: 66ch;
+  margin-block-end: 1.25rem;
+  color: var(--quiet);
+}
 .external,
 .archive a,
 h2 {
@@ -70,16 +81,6 @@ h2 {
 .external p {
   margin-block-start: 0.5rem;
 }
-@media (min-width: 760px) {
-  .results {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1680px) {
-  .results {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 @media print {
   :host {
     padding-block: 0;
@@ -92,12 +93,5 @@ h2 {
   .page-head h1 {
     font-size: 16pt;
     line-height: 1.25;
-  }
-  .card {
-    padding-block: 15pt;
-    border-block-start: 0.5pt solid #ccc;
-  }
-  .card:first-child {
-    border-block-start: 0;
   }
 }

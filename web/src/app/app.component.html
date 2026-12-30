@@ -58,7 +58,7 @@
       }
       @for (name of others; track name) {
         <a class="wide" [routerLink]="route(name)" [queryParams]="{ lang: reader.mode() }">{{
-          reader.label(name)
+          menuLabel(name)
         }}</a>
       }
       <button (click)="state.menu.update(toggle)" [attr.aria-expanded]="state.menu()">
@@ -71,7 +71,7 @@
       <nav>
         @for (name of others; track name) {
           <a [routerLink]="route(name)" [queryParams]="{ lang: reader.mode() }">{{
-            reader.label(name)
+            menuLabel(name)
           }}</a>
         }
       </nav>
@@ -114,6 +114,11 @@
     <aside role="status">Browser storage unavailable. Changes last until reload.</aside>
   }
   <main><router-outlet /></main>
+  <div class="toast" role="status">
+    @if (state.message()) {
+      <span>{{ state.message() }}</span>
+    }
+  </div>
   <nav class="phone" aria-label="Mobile">
     @for (name of primary; track name) {
       <a [routerLink]="route(name)" [queryParams]="{ lang: reader.mode() }">{{

@@ -1,18 +1,30 @@
-<div class="controls">
-  <button [attr.aria-pressed]="!state.quick()" (click)="state.quick.set(true); state.toggle()">
+@if (fresh() !== null && state.marker()) {
+  <div class="news">
+    <div
+      class="choice"
+      role="group"
+      [attr.aria-label]="reader.text('Which stories', 'کون سی خبریں')"
+    >
+      <button type="button" [attr.aria-pressed]="!reader.onlyNew()" (click)="show(false)">
+        {{ reader.text('All', 'تمام') }} ({{ total() }})
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="reader.onlyNew()"
+        [disabled]="!fresh() && !reader.onlyNew()"
+        (click)="show(true)"
+      >
+        {{ reader.text('New since your last visit', 'آخری بار کے بعد نئی') }} ({{ fresh() }})
+      </button>
+    </div>
+    <small>{{ reader.text('Last visit: ', 'آخری بار: ') }}{{ since() }}</small>
+  </div>
+}
+<div class="choice" role="group" [attr.aria-label]="reader.text('View', 'انداز')">
+  <button type="button" [attr.aria-pressed]="!state.quick()" (click)="state.setQuick(false)">
     {{ reader.text('Full', 'تفصیل') }}
   </button>
-  <button [attr.aria-pressed]="state.quick()" (click)="state.quick.set(false); state.toggle()">
+  <button type="button" [attr.aria-pressed]="state.quick()" (click)="state.setQuick(true)">
     {{ reader.text('Quick', 'مختصر') }}
   </button>
-  @if (count() || state.onlyNew()) {
-    <button [attr.aria-pressed]="state.onlyNew()" (click)="state.onlyNew.set(!state.onlyNew())">
-      {{
-        state.onlyNew()
-          ? reader.text('Show all', 'تمام خبریں')
-          : reader.text('Show only new', 'صرف نئی خبریں')
-      }}
-      ({{ count() }})
-    </button>
-  }
 </div>

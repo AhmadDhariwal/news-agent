@@ -235,7 +235,6 @@ aside {
 .controls button,
 .filters input,
 .controls select,
-.expand,
 .drawer a,
 aside button {
   border: 1px solid var(--line);
@@ -290,12 +289,6 @@ h3 {
   position: relative;
   z-index: 2;
 }
-.expand {
-  margin-block: 0.5rem;
-  font:
-    1rem 'IBM Plex Sans Variable',
-    sans-serif;
-}
 .read .titles {
   color: var(--quiet);
 }
@@ -305,16 +298,8 @@ h3 {
     sans-serif;
   color: var(--new);
 }
-.quick :is(img, .intro, .extra, small) {
-  display: none;
-}
 .phone {
   display: none;
-}
-@media (max-width: 1099px) {
-  .sections .wide {
-    display: none;
-  }
 }
 @media (max-width: 759px) {
   .phone {
@@ -407,18 +392,8 @@ h3 {
   .edition select {
     display: none !important;
   }
-  .results,
-  .columns,
-  .minor,
-  .major,
   footer {
     display: block !important;
-  }
-  .quick :is(img, .intro, .extra, small) {
-    display: block !important;
-  }
-  .quick .intro {
-    display: grid !important;
   }
   h1,
   h2,
@@ -427,8 +402,6 @@ h3 {
     break-after: avoid;
     page-break-after: avoid;
   }
-  .results .card,
-  .columns .card:not(.lead),
   figure,
   .row {
     break-inside: avoid;
@@ -461,9 +434,6 @@ h3 {
   .print-only {
     display: none !important;
   }
-  .quick :is(img, .intro, .extra, small) {
-    display: none !important;
-  }
   .phone a,
   .phone button {
     flex: 1 1 auto;
@@ -476,9 +446,6 @@ h3 {
 @media (max-height: 499px) {
   .phone {
     position: static;
-  }
-  brief-tools .controls {
-    margin: 0;
   }
   .edition {
     margin: 0;

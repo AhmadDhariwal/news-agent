@@ -6,7 +6,7 @@
   }
   @if (path !== 'archive' && path !== 'headlines' && result.hasValue()) {
     <div class="head-actions">
-      <brief-tools [items]="stories()" />
+      <brief-tools [total]="total()" [fresh]="path === 'saved' ? null : fresh()" />
       @if (path === 'edition') {
         <button class="print-btn" type="button" (click)="print()">
           {{ reader.text('Print or PDF', 'پرنٹ') }}
@@ -15,7 +15,17 @@
     </div>
   }
 </div>
-@if (path !== 'saved' && path !== 'edition') {
+@if (path === 'saved') {
+  <p class="explain">
+    {{
+      reader.text(
+        'Saved stories are kept only in this browser. They are not on your other devices, and they are gone when you clear the browser data.',
+        'محفوظ خبریں صرف اسی براؤزر میں رہتی ہیں۔ یہ آپ کے دوسرے آلات پر نہیں ہوں گی، اور براؤزر کا ڈیٹا مٹانے سے ختم ہو جائیں گی۔'
+      )
+    }}
+  </p>
+}
+@if (path !== 'saved' && path !== 'edition' && !nothingSent()) {
   <div class="filters controls">
     @if (path === 'search') {
       <label
@@ -104,7 +114,16 @@
           >{{ stamp(e.date, e.slot) }} {{ reader.ur() ? '←' : '→' }}</a
         >
       } @empty {
-        <p>{{ reader.text('No editions for this date.', 'اس تاریخ کا شمارہ نہیں ملا۔') }}</p>
+        <p class="explain">
+          {{
+            nothingSent()
+              ? reader.text(
+                  'Every sent email is kept here automatically. None has been sent from this database yet.',
+                  'ہر بھیجی گئی ای میل یہاں خود بخود محفوظ ہو جاتی ہے۔ اس ڈیٹا بیس سے ابھی تک کوئی ای میل نہیں بھیجی گئی۔'
+                )
+              : reader.text('No editions for this date.', 'اس تاریخ کا شمارہ نہیں ملا۔')
+          }}
+        </p>
       }
     </div>
   } @else if (path === 'headlines') {
@@ -112,18 +131,25 @@
       <p>{{ reader.text('No headlines found.', 'کوئی سرخی نہیں ملی۔') }}</p>
     }
     @for (r of regions; track r) {
-      @if (links(data, r).length) {
+      @let found = links(data, r);
+      @if (found.length) {
         <h2>{{ region(r) }}</h2>
-        @for (h of links(data, r); track h.id) {
-          @if (safe(h.url); as url) {
+        <div
+          class="links"
+          [briefColumns]="linkColumns(found.length)"
+          [briefColumnsKey]="r + page() + found.length"
+        >
+          @for (h of found; track h.id) {
             <section class="external" [class.rtl-item]="h.language === 'ur'">
-              <a [href]="url" target="_blank" rel="noopener noreferrer"
-                ><bdi [attr.lang]="h.language" [attr.dir]="h.language === 'ur' ? 'rtl' : 'ltr'">{{
-                  h.title
-                }}</bdi>
-                ↗</a
-              >
-              <small>{{ h.source }} {{ h.label }}</small>
+              @if (safe(h.url); as url) {
+                <a [href]="url" target="_blank" rel="noopener noreferrer"
+                  ><bdi [attr.lang]="h.language" [attr.dir]="h.language === 'ur' ? 'rtl' : 'ltr'">{{
+                    h.title
+                  }}</bdi
+                  ><span class="out" aria-hidden="true">&#8288;&nbsp;↗</span></a
+                >
+              }
+              <small>{{ h.source }}{{ h.label ? ' (' + h.label + ')' : '' }}</small>
               @if (h.summary) {
                 <p [attr.lang]="h.language" [attr.dir]="h.language === 'ur' ? 'rtl' : 'ltr'">
                   {{ h.summary }}
@@ -131,33 +157,33 @@
               }
             </section>
           }
-        }
+        </div>
       }
     }
   } @else {
     @if (!order().length) {
-      <p>{{ reader.text('No stories found.', 'کوئی خبر نہیں ملی۔') }}</p>
+      <p>
+        {{
+          reader.onlyNew()
+            ? reader.text(
+                'Nothing new since your last visit.',
+                'آخری بار کے بعد کوئی نئی خبر نہیں۔'
+              )
+            : reader.text('No stories found.', 'کوئی خبر نہیں ملی۔')
+        }}
+      </p>
     }
     @for (g of groups(); track g.name) {
       @if (g.name) {
         <h2>{{ region(g.name) }}</h2>
       }
-      <div class="results">
-        @for (s of g.items; track s.story_id) {
-          <div class="card">
-            <brief-spread [item]="s" [compact]="true" [order]="order()" [level]="g.name ? 3 : 2" />
-            <div class="print-sources">
-              @for (source of s.sources; track source.url) {
-                <span
-                  >{{ source.name }}@if (source.label) { ({{ source.label }}) } ({{
-                    source.url
-                  }})</span
-                >
-              }
-            </div>
-          </div>
-        }
-      </div>
+      <brief-list
+        class="results"
+        [items]="g.items"
+        [order]="order()"
+        [level]="g.name ? 3 : 2"
+        [marks]="marks()"
+      />
     }
   }
   <nav aria-label="Pagination">
@@ -171,5 +197,12 @@
 } @else if (result.isLoading()) {
   <div class="loading" role="status"></div>
 } @else {
-  <p>{{ reader.text('Save a story to read it here.', 'یہاں پڑھنے کے لیے خبر محفوظ کریں۔') }}</p>
+  <p>
+    {{
+      reader.text(
+        'Nothing is saved yet. Press the bookmark below a story to keep it here.',
+        'ابھی کچھ محفوظ نہیں۔ خبر کو یہاں رکھنے کے لیے اس کے نیچے نشان دبائیں۔'
+      )
+    }}
+  </p>
 }

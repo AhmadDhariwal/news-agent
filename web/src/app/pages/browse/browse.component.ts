@@ -16,11 +16,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Reader, editionStamp, safe } from '../../core/reader';
 import { ReadingState } from '../../core/reading-state';
 import { PageResult } from '../../core/types';
-import { StorySpreadComponent } from '../../shared/story-spread/story-spread.component';
+import { Screen } from '../../core/screen';
+import { ColumnsDirective } from '../../shared/columns/columns.directive';
+import { StoryListComponent } from '../../shared/story-list/story-list.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
 
 @Component({
-  imports: [RouterLink, StorySpreadComponent, ToolsComponent],
+  imports: [RouterLink, ColumnsDirective, StoryListComponent, ToolsComponent],
   templateUrl: './browse.component.html',
   styleUrl: './browse.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,7 +81,6 @@ export class BrowseComponent implements OnDestroy {
   }
   clear() {
     clearTimeout(this.timer);
-    this.state.onlyNew.set(false);
     this.router.navigate([], { relativeTo: this.route, queryParams: { lang: this.reader.mode() } });
   }
   url = computed(() => {
@@ -92,13 +93,18 @@ export class BrowseComponent implements OnDestroy {
       if (value) q.set(key === 'q' ? 'search' : key, value);
     }
     if (path === 'saved') {
-      const ids = this.state.saved().slice((this.page() - 1) * 20, this.page() * 20);
+      const ids = this.savedIds.slice((this.page() - 1) * 20, this.page() * 20);
       if (!ids.length) return undefined;
       q.set('ids', ids.join(','));
       q.delete('page');
     }
     if (path === 'category') q.set('category', this.params().get('id') ?? '');
     if (['world', 'pakistan'].includes(path)) q.set('category', path);
+    // The server counts all new stories, also those on the next pages.
+    if (['world', 'pakistan', 'category', 'search'].includes(path) && this.state.marker()) {
+      q.set('since', new Date(this.state.marker()).toISOString());
+      if (this.reader.onlyNew()) q.set('only', 'new');
+    }
     return (
       '/api/' +
       (path === 'archive' ? 'editions' : path === 'headlines' ? 'headlines' : 'stories') +
@@ -106,6 +112,12 @@ export class BrowseComponent implements OnDestroy {
       q
     );
   });
+  // A story that is removed here stays on the page until the next visit, so a mistake is easy to undo.
+  private savedIds = this.state.saved();
+  private screen = inject(Screen);
+  linkColumns(count: number) {
+    return Math.min(count, this.screen.columns());
+  }
   result = httpResource<PageResult>(() => this.url());
   notFound = computed(() => {
     const err = this.result.error() as { status?: number } | undefined;
@@ -122,10 +134,30 @@ export class BrowseComponent implements OnDestroy {
     }
     return this.reader.label(this.baseKey());
   });
-  stories = computed(() => (this.result.hasValue() ? (this.result.value().stories ?? []) : []));
+  stories = computed(() => {
+    const stories = this.result.hasValue() ? (this.result.value().stories ?? []) : [];
+    if (this.path !== 'saved') return stories;
+    // The story saved last comes first.
+    const place = (id: number) => this.savedIds.indexOf(id);
+    return [...stories].sort((a, b) => place(a.story_id) - place(b.story_id));
+  });
+  private data = computed(() => (this.result.hasValue() ? this.result.value() : undefined));
+  total = computed(() => this.data()?.total ?? this.stories().length);
+  fresh = computed(
+    () => this.data()?.new_total ?? this.stories().filter((s) => this.state.isNew(s)).length,
+  );
+  /** A mark on more than half of the stories says nothing. */
+  marks = computed(() => !this.reader.onlyNew() && this.fresh() * 2 <= this.total());
+  nothingSent = computed(
+    () =>
+      this.path === 'archive' &&
+      this.data()?.editions?.length === 0 &&
+      !this.query().get('date') &&
+      this.page() === 1,
+  );
   groups = computed(() => {
     const items = this.stories().filter(
-      (s) => this.reader.printing() || !this.state.onlyNew() || this.state.isNew(s),
+      (s) => this.reader.printing() || !this.reader.onlyNew() || this.state.isNew(s),
     );
     return this.path === 'world'
       ? this.regions
@@ -138,8 +170,9 @@ export class BrowseComponent implements OnDestroy {
   });
   order = computed(() => this.groups().flatMap((g) => g.items.map((s) => s.story_id)));
   more(data: PageResult) {
-    if (this.path === 'saved') return this.page() * 20 < this.state.saved().length;
-    return data.editions?.length === 20 || this.page() * 20 < (data.total ?? 0);
+    if (this.path === 'saved') return this.page() * 20 < this.savedIds.length;
+    const total = this.reader.onlyNew() ? data.new_total : data.total;
+    return data.editions?.length === 20 || this.page() * 20 < (total ?? 0);
   }
   print() {
     window.print();

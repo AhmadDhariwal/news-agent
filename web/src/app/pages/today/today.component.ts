@@ -1,23 +1,26 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Home } from '../../core/types';
-import { Reader, editionStamp } from '../../core/reader';
+import { Home, Story } from '../../core/types';
+import { Reader, editionStamp, stamp } from '../../core/reader';
 import { ReadingState } from '../../core/reading-state';
 import { EditionWatch } from '../../core/edition-watch';
 import { StorySpreadComponent } from '../../shared/story-spread/story-spread.component';
+import { StoryListComponent } from '../../shared/story-list/story-list.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
 
+const SECTIONS = [
+  { name: 'Pakistan', ur: 'پاکستان', main: true },
+  { name: 'World', ur: 'دنیا', main: true },
+  { name: 'Business', ur: 'کاروبار', main: false },
+  { name: 'Technology', ur: 'ٹیکنالوجی', main: false },
+  { name: 'Sport', ur: 'کھیل', main: false },
+  { name: 'Entertainment', ur: 'تفریح', main: false },
+];
+
 @Component({
-  imports: [ToolsComponent, StorySpreadComponent],
+  imports: [RouterLink, ToolsComponent, StoryListComponent, StorySpreadComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './today.component.html',
   styleUrl: './today.component.scss',
@@ -26,16 +29,17 @@ export class TodayComponent {
   reader = inject(Reader);
   router = inject(Router);
   params = toSignal(inject(ActivatedRoute).queryParamMap);
-  home = httpResource<Home>(() => {
+  // On its own, so that another language or "Only new" does not load the same news again.
+  private url = computed(() => {
     const id = this.params()?.get('edition');
     return id === null || id === undefined
       ? '/api/home'
       : '/api/home?edition=' + encodeURIComponent(id);
   });
+  home = httpResource<Home>(() => this.url());
   state = inject(ReadingState);
   private watch = inject(EditionWatch);
   private lastTick = this.watch.refreshTick();
-  expandedSections = signal<Record<string, boolean>>({});
   private restoreScroll = effect(() => {
     if (this.home.hasValue()) {
       this.state.restore(location.pathname + location.search);
@@ -48,10 +52,6 @@ export class TodayComponent {
       this.lastTick = tick;
       this.home.reload();
     }
-  });
-  private resetExpanded = effect(() => {
-    this.params()?.get('edition');
-    this.expandedSections.set({});
   });
   private syncMeta = effect(() => {
     const selected = this.params()?.get('edition');
@@ -68,32 +68,45 @@ export class TodayComponent {
       this.state.setOrigin('Today', 'آج');
     }
   });
-  expandSection(name: string) {
-    this.expandedSections.update((map) => ({ ...map, [name]: true }));
+  quick = computed(() => this.state.quick() && !this.reader.printing());
+  latest = computed(() => this.reader.text('Latest saved news', 'تازہ ترین محفوظ خبریں'));
+  today() {
+    return stamp(new Date(), this.reader.ur(), true);
   }
+  private stories = computed(() => this.home.value()?.stories ?? []);
+  fresh = computed(() => this.stories().filter((s) => this.state.isNew(s)).length);
+  /** A mark on more than half of the stories says nothing. The number above the list is enough. */
+  marks = computed(() => !this.reader.onlyNew() && this.fresh() * 2 <= this.stories().length);
   visible = computed(() =>
-    (this.home.value()?.stories ?? []).filter(
-      (s) => this.reader.printing() || !this.state.onlyNew() || this.state.isNew(s),
+    this.stories().filter(
+      (s) => this.reader.printing() || !this.reader.onlyNew() || this.state.isNew(s),
     ),
   );
-  order = computed(() =>
-    [...this.visible().slice(0, 1), ...this.groups().flatMap((g) => g.items)].map(
-      (s) => s.story_id,
-    ),
-  );
-  groups = computed(() => {
+  bands = computed(() => {
     const rows = this.visible().slice(1);
-    return ['Pakistan', 'World', 'Business', 'Technology', 'Sport', 'Entertainment'].map(
-      (name, i) => ({
+    return SECTIONS.map(({ name, ur, main }) => {
+      const id = name.toLowerCase();
+      const items = rows.filter((s) => s.category === id);
+      const limit = this.reader.printing() ? items.length : main ? 10 : 4;
+      return {
         name,
-        ur: ['پاکستان', 'دنیا', 'کاروبار', 'ٹیکنالوجی', 'کھیل', 'تفریح'][i],
-        items: rows.filter((s) => s.category === name.toLowerCase()),
-      }),
-    );
+        ur,
+        main,
+        link: main ? '/' + id : '/category/' + id,
+        total: items.length,
+        items: items.slice(0, limit),
+      };
+    }).filter((band) => band.items.length);
   });
-  leadSection = computed(
-    () =>
-      this.groups().find((group) => group.name.toLowerCase() === this.visible()[0]?.category)?.ur,
+  allQuery = computed(() => ({
+    lang: this.reader.mode(),
+    show: this.reader.onlyNew() ? 'new' : null,
+  }));
+  ids(stories: Story[]) {
+    return stories.map((s) => s.story_id);
+  }
+  order = computed(() =>
+    this.ids([...this.visible().slice(0, 1), ...this.bands().flatMap((band) => band.items)]),
   );
   editionLabel(date: string, slot: string, full = false) {
     return editionStamp(date, slot, this.reader.ur(), full);

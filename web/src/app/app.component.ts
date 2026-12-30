@@ -1,4 +1,5 @@
 import {
+  ApplicationRef,
   ChangeDetectionStrategy,
   Component,
   inject,
@@ -19,8 +20,11 @@ import { EditionWatch } from './core/edition-watch';
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
+  private app = inject(ApplicationRef);
   @HostListener('window:beforeprint') beforePrint() {
     this.reader.printing.set(true);
+    // The browser prints right after this, so the full text must be on the page now.
+    this.app.tick();
   }
   @HostListener('window:afterprint') afterPrint() {
     this.reader.printing.set(false);
@@ -36,6 +40,11 @@ export class AppComponent {
   router = inject(Router);
   primary = ['Today', 'Pakistan', 'World', 'Headlines'];
   others = ['Business', 'Technology', 'Sport', 'Entertainment', 'Search', 'Archive', 'Saved'];
+  /** The menu shows how many stories are saved. */
+  menuLabel(name: string) {
+    const saved = this.state.saved().length;
+    return this.reader.label(name) + (name === 'Saved' && saved ? ` (${saved})` : '');
+  }
   route(name: string) {
     return name === 'Today'
       ? '/'
@@ -47,7 +56,6 @@ export class AppComponent {
         this.state.menu.set(false);
         this.state.help.set(false);
         this.state.message.set('');
-        if (!event.url.includes('lang=')) this.state.onlyNew.set(false);
         this.state.marker.set(this.state.touch());
       }
     });
@@ -99,7 +107,7 @@ export class AppComponent {
         document.querySelector('[data-detail]')?.getAttribute('data-detail') ??
           links[Math.max(index, 0)]?.dataset['story'],
       );
-      if (id) this.state.save(id);
+      if (id) this.reader.save(id);
       return;
     }
     const el = links[Math.max(0, Math.min(links.length - 1, index + (key === 'j' ? 1 : -1)))];

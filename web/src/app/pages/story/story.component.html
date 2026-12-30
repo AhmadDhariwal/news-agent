@@ -15,16 +15,15 @@
 } @else if (story.value(); as s) {
   <article [attr.data-detail]="s.story_id">
     <div class="controls actions">
-      <button (click)="state.save(s.story_id)">
+      <button (click)="reader.save(s.story_id)">
         {{
           state.saved().includes(s.story_id)
-            ? reader.text('Remove saved', 'ہٹائیں')
+            ? reader.text('Remove from saved', 'محفوظ سے ہٹائیں')
             : reader.text('Save', 'محفوظ کریں')
         }}
       </button>
       <button (click)="copy()">{{ reader.text('Copy link', 'لنک کاپی کریں') }}</button>
       <button (click)="print()">{{ reader.text('Print or PDF', 'پرنٹ') }}</button>
-      <span role="status">{{ state.message() }}</span>
     </div>
     <div class="kicker">
       {{ reader.label(s.category) }}
@@ -74,14 +73,14 @@
       @if (s.related.length) {
         <h2>{{ reader.text('Related stories', 'متعلقہ خبریں') }}</h2>
       }
-      @for (item of s.related; track item.story_id) {
-        <div class="card"><brief-spread [item]="item" [compact]="true" /></div>
+      @if (s.related.length) {
+        <brief-list class="full" [items]="s.related" />
       }
       @if (s.earlier.length) {
         <h2>{{ reader.text('Earlier versions', 'پہلے کی خبریں') }}</h2>
       }
       @for (item of s.earlier; track $index) {
-        <brief-spread [item]="item" [compact]="true" />
+        <div class="card"><brief-spread [item]="item" layout="small" [saving]="false" /></div>
       }
     </footer>
     @if (state.next(s.story_id); as next) {

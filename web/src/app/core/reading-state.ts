@@ -48,7 +48,6 @@ export class ReadingState {
     return visit(Date.now());
   }
   quick = signal(read('quick', false));
-  onlyNew = signal(false);
   size = signal(Math.max(0, Math.min(3, read('size', 1))));
   returnPosition: { url: string; y: number } | null = null;
   currentOrigin: { labelEn: string; labelUr: string } = { labelEn: 'Today', labelUr: 'آج' };
@@ -72,6 +71,11 @@ export class ReadingState {
       y,
     });
   }
+  /** Before a story opens: remembers the page, and the order for "Next story". */
+  leave(order: number[]) {
+    this.captureReturn();
+    if (order.length) this.order.set(order);
+  }
   restore(url: string) {
     const position = this.returnPosition;
     if (!position || position.url !== url) return;
@@ -82,6 +86,13 @@ export class ReadingState {
   help = signal(false);
   menu = signal(false);
   message = signal('');
+  private messageTimer?: ReturnType<typeof setTimeout>;
+  /** Shows a short message at the bottom of the page. */
+  notify(text: string) {
+    clearTimeout(this.messageTimer);
+    this.message.set(text);
+    this.messageTimer = setTimeout(() => this.message.set(''), 2500);
+  }
   private mark(key: string, ids: number[]) {
     if (!write(key, ids)) this.memory.set(false);
   }
@@ -91,6 +102,7 @@ export class ReadingState {
       : [id, ...this.saved()];
     this.saved.set(ids);
     this.mark('saved', ids);
+    return ids.includes(id);
   }
   open(id: number) {
     const ids = [id, ...this.seen().filter((n) => n !== id)].slice(0, 2000);
@@ -104,9 +116,9 @@ export class ReadingState {
   isNew(s: Story) {
     return !!this.marker() && Date.parse(s.created_at ?? s.published_at) > this.marker();
   }
-  toggle() {
-    this.quick.update((v) => !v);
-    write('quick', this.quick());
+  setQuick(quick: boolean) {
+    this.quick.set(quick);
+    write('quick', quick);
   }
   resize(size: number) {
     this.size.set(size);

@@ -1,15 +1,24 @@
 @if (home.error()) {
-  {{ reader.text('The news could not be loaded.', 'خبریں لوڈ نہیں ہو سکیں۔') }}
+  <p role="alert">{{ reader.text('The news could not be loaded.', 'خبریں لوڈ نہیں ہو سکیں۔') }}</p>
   <button (click)="home.reload()">{{ reader.text('Try again', 'دوبارہ کوشش کریں') }}</button>
 } @else if (home.value(); as data) {
   <p class="print-masthead">The Daily Brief</p>
   <div class="edition">
-    <h1 class="screen-title">{{ reader.label('Today') }}</h1>
-    @if (data.edition; as ed) {
-      <h1 class="print-title">{{ editionLabel(ed.date, ed.slot, true) }}</h1>
-    }
-    <div class="edition-actions">
-      <brief-tools [items]="data.stories" />
+    <div class="screen-title">
+      <h1>{{ reader.label('Today') }}</h1>
+      @if (!data.edition && data.stories.length) {
+        <small>{{ latest() }}</small>
+      }
+    </div>
+    <h1 class="print-title">
+      @if (data.edition; as ed) {
+        {{ editionLabel(ed.date, ed.slot, true) }}
+      } @else {
+        {{ latest() }}, {{ today() }}
+      }
+    </h1>
+    <brief-tools [total]="data.stories.length" [fresh]="fresh()" />
+    @if (data.editions.length) {
       <select
         [attr.aria-label]="reader.text('Edition in Karachi time', 'کراچی کے وقت کے مطابق شمارہ')"
         #picker
@@ -21,90 +30,76 @@
           </option>
         }
       </select>
-    </div>
-  </div>
-  <div class="columns">
-    @if (visible()[0]; as lead) {
-      <div class="lead card">
-        <div class="kicker">
-          @if (reader.mode() === 'ur') {
-            <bdi dir="rtl" lang="ur">{{ leadSection() }} · اہم خبر</bdi>
-          } @else {
-            {{ lead.category }} <span>· Lead story</span>
-          }
-        </div>
-        <brief-spread [order]="order()" [item]="lead" />
-        <div class="print-sources">
-          @for (source of lead.sources; track source.url) {
-            <span
-              >{{ source.name }}@if (source.label) { ({{ source.label }}) } ({{ source.url }})</span
-            >
-          }
-        </div>
-        <span class="link">
-          @if (reader.mode() === 'ur') {
-            <bdi dir="rtl" lang="ur">پوری خبر پڑھیں ←</bdi>
-          } @else {
-            Read full story →
-          }
-        </span>
-      </div>
-    } @else {
-      <p>{{ reader.text('No stories in this edition.', 'اس شمارے میں خبریں نہیں ہیں۔') }}</p>
     }
-
-    @for (bucket of [groups().slice(0, 2), groups().slice(2)]; track $index; let primary = $first) {
-      <div [class]="primary ? 'major' : 'minor'">
-        @for (group of bucket; track group.name; let main = $index) {
-          @if (group.items.length) {
-            <section [id]="group.name">
-              <h2>
-                @if (reader.mode() !== 'ur') {
-                  <span>{{ group.name }}</span>
-                }
-                @if (reader.mode() !== 'en') {
-                  <bdi dir="rtl" lang="ur">{{ group.ur }}</bdi>
-                }
-              </h2>
-              @for (s of group.items; track s.story_id; let idx = $index) {
-                <div class="card" [class.extra-item]="idx >= 4 && !expandedSections()[group.name]">
-                  <brief-spread
-                    [order]="order()"
-                    [item]="s"
-                    [compact]="true"
-                    [featured]="primary && $first"
-                  />
-                  <div class="print-sources">
-                    @for (source of s.sources; track source.url) {
-                      <span
-                        >{{ source.name }}@if (source.label) { ({{ source.label }}) } ({{
-                          source.url
-                        }})</span
-                      >
-                    }
-                  </div>
-                </div>
-              }
-              @if (group.items.length > 4 && !expandedSections()[group.name]) {
-                <button
-                  class="more-section"
-                  type="button"
-                  (click)="expandSection(group.name)"
-                >
-                  {{
-                    reader.text(
-                      'Show all ' + group.items.length,
-                      'تمام ' + group.items.length + ' خبریں دکھائیں'
-                    )
-                  }}
-                </button>
-              }
-            </section>
-          }
+  </div>
+  @if (!visible().length) {
+    <p>
+      {{
+        reader.onlyNew()
+          ? reader.text('Nothing new since your last visit.', 'آخری بار کے بعد کوئی نئی خبر نہیں۔')
+          : data.edition
+            ? reader.text('No stories in this edition.', 'اس شمارے میں خبریں نہیں ہیں۔')
+            : reader.text('No news has been saved yet.', 'ابھی کوئی خبر محفوظ نہیں ہوئی۔')
+      }}
+    </p>
+  } @else if (quick()) {
+    <brief-list [items]="visible()" [order]="ids(visible())" [level]="2" [marks]="marks()" />
+  } @else {
+    @let lead = visible()[0];
+    <div class="lead card">
+      <div class="kicker">
+        @if (reader.ur()) {
+          <bdi dir="rtl" lang="ur">{{ reader.label(lead.category) }} · اہم خبر</bdi>
+        } @else {
+          {{ lead.category }} <span>· Lead story</span>
         }
       </div>
+      <brief-spread [order]="order()" [item]="lead" [marks]="marks()" />
+      <div class="print-sources">
+        @for (source of lead.sources; track source.url) {
+          <span
+            >{{ source.name }}
+            @if (source.label) {
+              ({{ source.label }})
+            }
+            ({{ source.url }})</span
+          >
+        }
+      </div>
+    </div>
+    @for (band of bands(); track band.name) {
+      <section class="band" [id]="band.name">
+        <h2>
+          @if (!reader.ur()) {
+            <span>{{ band.name }}</span>
+          }
+          @if (reader.mode() !== 'en') {
+            <bdi dir="rtl" lang="ur">{{ band.ur }}</bdi>
+          }
+        </h2>
+        <brief-list
+          [items]="band.items"
+          [order]="order()"
+          [first]="band.main"
+          [marks]="marks()"
+          [phoneLimit]="4"
+        />
+        <p class="all">
+          <a [routerLink]="band.link" [queryParams]="allQuery()">{{
+            reader.text('All ' + band.name + ' news →', band.ur + ' کی تمام خبریں ←')
+          }}</a>
+          @if (band.total > band.items.length) {
+            <small>{{
+              reader.text(
+                band.items.length + ' of ' + band.total + ' shown here',
+                band.total + ' میں سے ' + band.items.length + ' یہاں ہیں'
+              )
+            }}</small>
+          }
+        </p>
+      </section>
     }
-  </div>
+  }
 } @else {
   <div class="loading" role="status"></div>
 }

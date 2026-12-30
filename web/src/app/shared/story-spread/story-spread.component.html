@@ -2,17 +2,17 @@
 @let e = en();
 @let u = ur();
 @let d = detail();
-@let list = compact();
-@let short = list && !featured() && !reader.printing();
+@let list = layout() !== 'lead';
 @let pic = picture();
 @let clip = video();
 <section
+  [class]="layout()"
   [class.read]="!d && state.seen().includes(s.story_id)"
-  [class.quick]="!d && state.quick() && !expanded()"
   [class.pair]="e && u"
+  [class.spine]="sideBySide()"
+  [class.beside]="!d && !sideBySide() && (layout() === 'lead' || layout() === 'wide')"
   [class.compact]="list"
-  [class.featured]="featured()"
-  [class.short]="short"
+  [class.plain]="!pic"
   [class.rtl]="!e"
 >
   @if (pic && !d) {
@@ -25,10 +25,8 @@
     />
   }
   <div class="copy">
-    @if ((!s.content_en && reader.mode() !== 'ur') || (!s.content_ur && reader.mode() !== 'en')) {
-      <small>{{
-        e ? reader.text('English only', 'صرف انگریزی') : reader.text('Urdu only', 'صرف اردو')
-      }}</small>
+    @if (d && missing()) {
+      <small>{{ missing() }}</small>
     }
 
     <ng-template #words>
@@ -44,7 +42,7 @@
         class="headline"
         [routerLink]="['/story', s.story_id]"
         [attr.data-story]="s.story_id"
-        (click)="remember()"
+        (click)="state.leave(order())"
         [queryParams]="{ lang: reader.mode() }"
       >
         <span class="row titles"><ng-container *ngTemplateOutlet="words" /></span
@@ -56,18 +54,6 @@
       <h3><ng-container *ngTemplateOutlet="link" /></h3>
     } @else {
       <h2><ng-container *ngTemplateOutlet="link" /></h2>
-    }
-    @if (!d && state.quick()) {
-      <button class="expand" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
-        {{
-          expanded()
-            ? reader.text('Hide summary', 'خلاصہ چھپائیں')
-            : reader.text('Summary', 'خلاصہ')
-        }}
-      </button>
-    }
-    @if (!d && state.isNew(s)) {
-      <strong class="new">{{ reader.text('New', 'نئی') }}</strong>
     }
 
     @if (d) {
@@ -114,11 +100,15 @@
       }
       <div class="row intro">
         @if (e) {
-          <p lang="en" dir="ltr">{{ short ? excerpt(e.what_happened, 'en') : e.what_happened }}</p>
+          <p lang="en" dir="ltr">{{ short(e.what_happened, 'en') }}</p>
         }
         @if (u) {
-          <p lang="ur" dir="rtl" [class.print-only]="list && !!e && !reader.printing()">
-            {{ short ? excerpt(u.what_happened, 'ur') : u.what_happened }}
+          <p
+            lang="ur"
+            dir="rtl"
+            [class.print-only]="!d && !!e && !sideBySide() && !reader.printing()"
+          >
+            {{ short(u.what_happened, 'ur') }}
           </p>
         }
       </div>
@@ -158,17 +148,28 @@
       }
     }
     @if (!d) {
-      <small>
-        @if (clip) {
-          ▷ Video ·
-        }
-        {{ time(s, false, reader.ur()) }}
-        @for (source of s.sources; track source.url) {
-          @if (source.label) {
-            · {{ source.name }} ({{ source.label }})
+      <div class="meta">
+        <small>
+          @if (marks() && state.isNew(s)) {
+            <strong class="new">{{ reader.text('New', 'نئی') }}</strong> ·
           }
+          @if (missing()) {
+            {{ missing() }} ·
+          }
+          @if (clip) {
+            ▷ Video ·
+          }
+          {{ when() }}
+          @for (source of s.sources; track source.url) {
+            @if (source.label) {
+              · {{ source.name }} ({{ source.label }})
+            }
+          }
+        </small>
+        @if (saving()) {
+          <brief-save [item]="s" />
         }
-      </small>
+      </div>
     }
   </div>
 </section>

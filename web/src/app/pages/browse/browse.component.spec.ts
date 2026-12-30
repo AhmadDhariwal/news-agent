@@ -26,6 +26,48 @@ it('loads section routes on demand', () => {
     expect(routes.find((r) => r.path === path)?.loadComponent).toBeDefined();
 });
 
+async function open(path: string, url: string | null, answer: object) {
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: { routeConfig: { path } },
+          paramMap: of(convertToParamMap({})),
+          queryParamMap: of(convertToParamMap({})),
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(BrowseComponent);
+  fixture.detectChanges();
+  const http = TestBed.inject(HttpTestingController);
+  if (url) http.expectOne(url).flush(answer);
+  await fixture.whenStable();
+  fixture.detectChanges();
+  http.verify();
+  return fixture.nativeElement as HTMLElement;
+}
+
+it('explains the archive when no email was sent', async () => {
+  const el = await open('archive', '/api/editions?', { page: 1, editions: [] });
+  expect(el.textContent).toContain(
+    'Every sent email is kept here automatically. None has been sent from this database yet.',
+  );
+  expect(el.querySelector('.filters')).toBeNull();
+});
+
+it('explains where saved stories are kept', async () => {
+  localStorage.clear();
+  const el = await open('saved', null, {});
+  expect(el.textContent).toContain('kept only in this browser');
+  expect(el.textContent).toContain('Nothing is saved yet');
+});
+
 it('places older World stories without country or region under Other', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   TestBed.configureTestingModule({
@@ -67,7 +109,9 @@ it('places older World stories without country or region under Other', async () 
   });
   await fixture.whenStable();
   fixture.detectChanges();
-  const headings = [...fixture.nativeElement.querySelectorAll('h2')].map((h) => h.textContent?.trim());
+  const headings = [...fixture.nativeElement.querySelectorAll('h2')].map((h) =>
+    h.textContent?.trim(),
+  );
   expect(headings).toEqual(['Other']);
   http.verify();
 });

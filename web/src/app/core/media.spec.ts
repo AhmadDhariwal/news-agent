@@ -14,3 +14,30 @@ it('only accepts an eleven character video ID', () => {
   for (const value of [null, {}, '0123456789', '0123456789ab', '0123456789/', '0123456789?'])
     expect(videoUrl(value)).toBeNull();
 });
+
+it('does not end a short text after an abbreviation', () => {
+  const debt = 'debt has crossed Rs. 1.7 trillion again, reaching Rs. 1.72 trillion.';
+  expect(excerpt('US Vice President J.D. Vance met officials.', 'en', 1)).toBe(
+    'US Vice President J.D. Vance met officials.',
+  );
+  expect(excerpt(debt, 'en', 1)).toBe(debt);
+  const more = ' Next sentence. Last one.';
+  for (const first of [
+    'US Vice President J.D. Vance met officials.',
+    'The debt has crossed Rs. 1.7 trillion again, reaching Rs. 1.72 trillion.',
+    'Dr. S.K. Marwan spoke in the U.S. Senate.',
+    'Lt. Gen. Tariq met Prof. Hina and Mr. Bilal.',
+    'Talks with the U.N. Security Council begin on Jan. 5 at 9 a.m. in Gulport.',
+    'Halvor Ltd. Chairman signs plan No. 7 with St. Mary Hospital.',
+    '"We won," said Gen. Khan.',
+  ]) {
+    expect(excerpt(first + more, 'en', 1)).toBe(first);
+    expect(excerpt(first + more, 'en')).toBe(first + ' Next sentence.');
+  }
+});
+it('keeps Urdu names of letters together, but ends after normal words', () => {
+  expect(excerpt('جے۔ ڈی۔ وینس نے ملاقات کی۔ دوسرا جملہ۔', 'ur', 1)).toBe(
+    'جے۔ ڈی۔ وینس نے ملاقات کی۔',
+  );
+  expect(excerpt('معیشت میں بہتری آئی۔ دوسرا جملہ۔', 'ur', 1)).toBe('معیشت میں بہتری آئی۔');
+});

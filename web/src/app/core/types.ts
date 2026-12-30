@@ -61,6 +61,7 @@ export interface PageResult {
   countries?: string[];
   headlines?: Headline[];
   total?: number;
+  new_total?: number;
   editions?: Edition[];
   date?: string;
   slot?: string;

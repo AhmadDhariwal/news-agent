@@ -1,0 +1,49 @@
+@if (quick()) {
+  <div class="cells" [briefColumns]="quickColumns()" [briefColumnsKey]="key()">
+    @for (s of items(); track s.story_id) {
+      <brief-quick [item]="s" [level]="level()" [marks]="marks()" (opened)="state.leave(order())" />
+    }
+  </div>
+} @else {
+  <ng-template #card let-s let-layout="layout">
+    <brief-spread
+      [item]="s"
+      [order]="order()"
+      [layout]="layout"
+      [level]="level()"
+      [marks]="marks()"
+    />
+    <div class="print-sources">
+      @for (source of s.sources; track source.url) {
+        <span
+          >{{ source.name }}
+          @if (source.label) {
+            ({{ source.label }})
+          }
+          ({{ source.url }})</span
+        >
+      }
+    </div>
+  </ng-template>
+  @if (large(); as s) {
+    <div class="card large">
+      <ng-container *ngTemplateOutlet="card; context: { $implicit: s, layout: 'wide' }" />
+    </div>
+  }
+  @if (rest().length) {
+    <div class="cells" [briefColumns]="columns()" [briefColumnsKey]="key()">
+      @for (s of rest(); track s.story_id; let i = $index) {
+        <div class="card" [class.later]="isLater(i)">
+          <ng-container
+            *ngTemplateOutlet="card; context: { $implicit: s, layout: layouts().get(s.story_id) }"
+          />
+        </div>
+      }
+    </div>
+  }
+  @if (hidden() > 0) {
+    <button class="more" type="button" (click)="all.set(true)">
+      {{ reader.text('Show ' + hidden() + ' more', 'مزید ' + hidden() + ' خبریں دکھائیں') }}
+    </button>
+  }
+}

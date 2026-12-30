@@ -1,0 +1,79 @@
+@let s = item();
+@let e = en();
+@let u = ur();
+@if (picture(); as pic) {
+  <img [src]="pic" alt="" loading="lazy" referrerpolicy="no-referrer" (error)="failed.set(pic)" />
+} @else {
+  <span class="tile">
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h10" />
+    </svg>
+  </span>
+}
+<div class="words" [class.read]="state.seen().includes(s.story_id)">
+  <ng-template #link>
+    <a
+      class="headline"
+      [routerLink]="['/story', s.story_id]"
+      [queryParams]="{ lang: reader.mode() }"
+      [attr.data-story]="s.story_id"
+      (click)="opened.emit()"
+    >
+      <span class="titles">
+        @if (e) {
+          <bdi lang="en" dir="ltr">{{ e.headline }}</bdi>
+        }
+        @if (u) {
+          <bdi lang="ur" dir="rtl">{{ u.headline }}</bdi>
+        }
+      </span>
+    </a>
+  </ng-template>
+  @if (level() === 2) {
+    <h2><ng-container *ngTemplateOutlet="link" /></h2>
+  } @else {
+    <h3><ng-container *ngTemplateOutlet="link" /></h3>
+  }
+  <div class="meta">
+    <small>
+      <b>{{ reader.label(s.category) }}</b>
+      @if (place(); as country) {
+        &ngsp;<span class="place">· {{ country }}</span>
+      }
+      · {{ time() }}
+      @if (marks() && state.isNew(s)) {
+        · <strong>{{ reader.text('New', 'نئی') }}</strong>
+      }
+    </small>
+    <brief-save [item]="s" />
+    <button
+      type="button"
+      class="open"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="'summary-' + s.story_id"
+      [attr.aria-label]="
+        reader.text('Summary: ', 'خلاصہ: ') + (reader.ur() ? (u ?? e) : (e ?? u))?.headline
+      "
+      [title]="
+        open()
+          ? reader.text('Hide summary', 'خلاصہ چھپائیں')
+          : reader.text('Show summary', 'خلاصہ دکھائیں')
+      "
+      (click)="open.set(!open())"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+  </div>
+</div>
+<div class="summary" [id]="'summary-' + s.story_id" [hidden]="!open()">
+  @if (open()) {
+    @if (e) {
+      <p lang="en" dir="ltr">{{ e.what_happened }}</p>
+    }
+    @if (u) {
+      <p lang="ur" dir="rtl">{{ u.what_happened }}</p>
+    }
+  }
+</div>
