@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createDatabase, createMigratedDatabase, MIGRATIONS } from './database.js';
 import { createApp } from '../../server/app.js';
-import { checkSchema, OLDER_DATABASE_MESSAGE } from '../../server/schema.js';
+import { checkSchema, OLDER_DATABASE_MESSAGE } from '../../server/db/version.js';
 import { getEdition, renderEdition } from '../../server/queries/editions.js';
 import { scoreStory } from '../../src/rank.js';
 import { seed } from '../../web/dev/data.js';

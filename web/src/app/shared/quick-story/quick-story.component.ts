@@ -9,10 +9,11 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { pictureUrl } from '../../core/media';
-import { Reader, ago } from '../../core/reader';
-import { ReadingState } from '../../core/reading-state';
-import { Story } from '../../core/types';
+import { pictureUrl } from '../../core/links';
+import { Settings } from '../../core/settings';
+import { ago } from '../../core/format';
+import { Reading } from '../../core/reading';
+import { Story } from '../../core/models';
 import { SaveButtonComponent } from '../save-button/save-button.component';
 
 /** One row of Quick view: headline, small picture, section and time. The arrow opens the summary in place. */
@@ -25,23 +26,23 @@ import { SaveButtonComponent } from '../save-button/save-button.component';
   host: { '[attr.data-open]': 'open() || null' },
 })
 export class QuickStoryComponent {
-  reader = inject(Reader);
-  state = inject(ReadingState);
+  settings = inject(Settings);
+  reading = inject(Reading);
   item = input.required<Story>();
   level = input(2);
   marks = input(true);
   opened = output();
   open = signal(false);
   failed = signal<string | null>(null);
-  en = computed(() => this.reader.english(this.item()));
-  ur = computed(() => this.reader.urdu(this.item()));
+  en = computed(() => this.settings.english(this.item()));
+  ur = computed(() => this.settings.urdu(this.item()));
   picture = computed(() => {
     const url = pictureUrl(this.item().image_url);
     return this.failed() === url ? null : url;
   });
   place = computed(() => {
     const { category, country } = this.item();
-    return category === 'world' && !this.reader.ur() ? country : null;
+    return category === 'world' && !this.settings.ur() ? country : null;
   });
-  time = computed(() => ago(new Date(this.item().published_at), this.reader.ur()));
+  time = computed(() => ago(new Date(this.item().published_at), this.settings.ur()));
 }

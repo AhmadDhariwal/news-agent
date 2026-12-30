@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest';
-import { pictureUrl, videoUrl, excerpt } from './media';
+import { pictureUrl, videoUrl } from './links';
+import { excerpt } from './sentences';
 it('limits summary previews to complete sentences', () => {
   expect(excerpt('First. Second! Third.', 'en')).toBe('First. Second!');
   expect(excerpt('ایک۔ دو۔ تین۔', 'ur')).toBe('ایک۔ دو۔');

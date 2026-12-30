@@ -56,13 +56,16 @@ export interface Headline {
   summary: string | null;
   label: string | null;
 }
-export interface PageResult {
-  stories?: Story[];
+export interface StoryPage {
+  stories: Story[];
   countries?: string[];
-  headlines?: Headline[];
-  total?: number;
+  total: number;
   new_total?: number;
-  editions?: Edition[];
-  date?: string;
-  slot?: string;
+}
+export interface HeadlinePage {
+  headlines: Headline[];
+  total: number;
+}
+export interface EditionDetail extends Edition {
+  stories: Story[];
 }

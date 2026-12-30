@@ -8,10 +8,10 @@ import {
   linkedSignal,
 } from '@angular/core';
 import { tallStories } from '../../core/balance';
-import { Reader } from '../../core/reader';
-import { ReadingState } from '../../core/reading-state';
+import { Settings } from '../../core/settings';
+import { Reading } from '../../core/reading';
 import { Screen } from '../../core/screen';
-import { Story } from '../../core/types';
+import { Story } from '../../core/models';
 import { ColumnsDirective } from '../columns/columns.directive';
 import { QuickStoryComponent } from '../quick-story/quick-story.component';
 import { Layout, StorySpreadComponent } from '../story-spread/story-spread.component';
@@ -25,8 +25,8 @@ import { Layout, StorySpreadComponent } from '../story-spread/story-spread.compo
   styleUrl: './story-list.component.scss',
 })
 export class StoryListComponent {
-  reader = inject(Reader);
-  state = inject(ReadingState);
+  settings = inject(Settings);
+  reading = inject(Reading);
   private screen = inject(Screen);
   items = input.required<Story[]>();
   /** The order for "Next story". */
@@ -38,7 +38,7 @@ export class StoryListComponent {
   /** Stories on a phone before the button "Show more". 0 shows all. */
   phoneLimit = input(0);
 
-  quick = computed(() => this.state.quick() && !this.reader.printing());
+  quick = computed(() => this.reading.quick() && !this.settings.printing());
   // One story alone also gets the full width.
   large = computed(() => (this.first() || this.items().length === 1 ? this.items()[0] : undefined));
   rest = computed(() => (this.large() ? this.items().slice(1) : this.items()));
@@ -49,7 +49,7 @@ export class StoryListComponent {
       .map((s) => s.story_id)
       .join(),
   );
-  key = computed(() => [this.reader.mode(), this.quick(), this.ids()].join());
+  key = computed(() => [this.settings.mode(), this.quick(), this.ids()].join());
 
   layouts = computed(() => {
     const rest = this.rest(),

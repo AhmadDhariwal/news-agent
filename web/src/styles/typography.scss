@@ -1,0 +1,64 @@
+@use '@fontsource-variable/newsreader';
+@use '@fontsource-variable/ibm-plex-sans';
+@use '@fontsource/noto-nastaliq-urdu/arabic-400.css';
+
+/* Fonts and sizes of English and Urdu text. */
+body {
+  font:
+    1rem 'IBM Plex Sans Variable',
+    sans-serif;
+}
+small,
+.kicker span {
+  color: var(--quiet);
+  font:
+    14px 'IBM Plex Sans Variable',
+    sans-serif;
+}
+small {
+  display: block;
+}
+strong {
+  color: var(--new);
+}
+.kicker,
+.link {
+  font:
+    600 15px 'IBM Plex Sans Variable',
+    sans-serif;
+}
+.kicker {
+  text-transform: capitalize;
+  margin-block-end: 16px;
+}
+[lang='ur']:not([data-theme]) {
+  font:
+    400 1.08em/2.15 'Noto Nastaliq Urdu',
+    serif;
+  font-synthesis-weight: none;
+  letter-spacing: normal;
+  text-transform: none;
+  padding-inline: 0.22em;
+  overflow-wrap: break-word;
+}
+.kicker span {
+  text-transform: none;
+}
+[lang='ur'] {
+  text-wrap: normal;
+  overflow-wrap: break-word;
+}
+[data-theme][dir='rtl'] :is(h1, h2) {
+  padding-inline: 0.35em;
+  overflow-wrap: break-word;
+}
+h3 {
+  margin: 0;
+  font: inherit;
+}
+.new {
+  font:
+    600 1rem 'IBM Plex Sans Variable',
+    sans-serif;
+  color: var(--new);
+}

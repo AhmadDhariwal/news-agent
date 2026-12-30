@@ -1,25 +1,17 @@
-import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Reader, urduPeriod } from './reader';
-import { Edition } from './types';
+import { NewestEditions } from './api';
+import { formatSlotTime } from './format';
+import { Settings } from './settings';
+import { Edition } from './models';
 
 export const RETURN_CHECK_MS = 10 * 60 * 1000;
 
-export function formatSlotTime(slot: string, ur = false) {
-  const [hStr = '0', mStr = '00'] = slot.split(':');
-  const hour = Number(hStr) % 24;
-  const h12 = hour % 12 || 12;
-  const mm = mStr.padStart(2, '0');
-  if (ur) return `${urduPeriod(hour)} ${h12}:${mm}`;
-  return `${h12}:${mm} ${hour < 12 ? 'AM' : 'PM'}`;
-}
-
 @Injectable({ providedIn: 'root' })
 export class EditionWatch {
-  private http = inject(HttpClient);
+  private newest = inject(NewestEditions);
   private router = inject(Router);
-  private reader = inject(Reader);
+  private settings = inject(Settings);
   private destroyRef = inject(DestroyRef);
 
   private latestId: number | null = null;
@@ -60,7 +52,7 @@ export class EditionWatch {
 
   private checkOnce() {
     this.checking = true;
-    this.http.get<{ editions?: Edition[] }>('/api/editions?page=1').subscribe({
+    this.newest.load().subscribe({
       next: (res) => {
         this.checking = false;
         const newest = res.editions?.[0];
@@ -77,7 +69,7 @@ export class EditionWatch {
   buttonLabel() {
     const ed = this.newer();
     if (!ed) return '';
-    return this.reader.ur()
+    return this.settings.ur()
       ? `نیا شمارہ: ${formatSlotTime(ed.slot, true)}`
       : `New edition: ${formatSlotTime(ed.slot, false)}`;
   }
@@ -88,6 +80,6 @@ export class EditionWatch {
     this.latestId = ed.id;
     this.newer.set(null);
     this.refreshTick.update((n) => n + 1);
-    this.router.navigate(['/'], { queryParams: { lang: this.reader.mode() } });
+    this.router.navigate(['/'], { queryParams: { lang: this.settings.mode() } });
   }
 }

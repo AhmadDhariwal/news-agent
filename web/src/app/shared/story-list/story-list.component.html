@@ -1,7 +1,12 @@
 @if (quick()) {
   <div class="cells" [briefColumns]="quickColumns()" [briefColumnsKey]="key()">
     @for (s of items(); track s.story_id) {
-      <brief-quick [item]="s" [level]="level()" [marks]="marks()" (opened)="state.leave(order())" />
+      <brief-quick
+        [item]="s"
+        [level]="level()"
+        [marks]="marks()"
+        (opened)="reading.leave(order())"
+      />
     }
   </div>
 } @else {
@@ -43,7 +48,7 @@
   }
   @if (hidden() > 0) {
     <button class="more" type="button" (click)="all.set(true)">
-      {{ reader.text('Show ' + hidden() + ' more', 'مزید ' + hidden() + ' خبریں دکھائیں') }}
+      {{ settings.text('Show ' + hidden() + ' more', 'مزید ' + hidden() + ' خبریں دکھائیں') }}
     </button>
   }
 }

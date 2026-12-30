@@ -1,0 +1,8 @@
+<nav class="phone" aria-label="Mobile">
+  @for (page of menu.primary(); track page.link) {
+    <a [routerLink]="page.link" [queryParams]="{ lang: settings.mode() }">{{ page.label }}</a>
+  }
+  <button (click)="open()" [attr.aria-expanded]="reading.menu()">
+    {{ settings.label('More') }}
+  </button>
+</nav>

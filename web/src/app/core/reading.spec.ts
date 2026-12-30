@@ -1,8 +1,9 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { read, write, visit, ReadingState } from './reading-state';
-import { Reader, ago, stamp, urduPeriod, when } from './reader';
+import { read, write, visit, Reading } from './reading';
+import { Settings } from './settings';
+import { ago, stamp, urduPeriod, when } from './format';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -58,18 +59,18 @@ describe('reader preferences', () => {
     });
     expect(read('key', 7)).toBe(7);
     expect(write('key', 7)).toBe(false);
-    const state = new ReadingState();
-    expect(state.save(8)).toBe(true);
-    expect(state.saved()).toEqual([8]);
-    expect(state.memory()).toBe(false);
+    const reading = new Reading();
+    expect(reading.save(8)).toBe(true);
+    expect(reading.saved()).toEqual([8]);
+    expect(reading.memory()).toBe(false);
   });
   it('uses a valid saved language and prints both', () => {
     localStorage.setItem('language', 'ur');
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const reader = TestBed.inject(Reader);
-    expect(reader.mode()).toBe('ur');
-    reader.printing.set(true);
-    expect(reader.mode()).toBe('both');
+    const settings = TestBed.inject(Settings);
+    expect(settings.mode()).toBe('ur');
+    settings.printing.set(true);
+    expect(settings.mode()).toBe('both');
   });
 });

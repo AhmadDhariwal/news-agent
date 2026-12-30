@@ -1,0 +1,44 @@
+<p class="print-masthead">The Daily Brief</p>
+<div class="page-head">
+  <h1>{{ title() }}</h1>
+</div>
+@if (!nothingSent()) {
+  <div class="filters controls">
+    <label
+      >{{ settings.text('Date', 'تاریخ')
+      }}<input
+        #date
+        type="date"
+        [value]="filters.value('date')"
+        (change)="filters.change('date', date.value)"
+    /></label>
+    <button type="button" (click)="filters.clear()">
+      {{ settings.text('Clear filters', 'فلٹر ہٹائیں') }}
+    </button>
+  </div>
+}
+@if (result.error()) {
+  <brief-load-error (retry)="result.reload()" />
+} @else if (result.hasValue()) {
+  <div class="archive">
+    @for (e of editions(); track e.id) {
+      <a [routerLink]="['/edition', e.id]" [queryParams]="{ lang: settings.mode() }"
+        >{{ stamp(e.date, e.slot) }} {{ settings.ur() ? '←' : '→' }}</a
+      >
+    } @empty {
+      <p class="explain">
+        {{
+          nothingSent()
+            ? settings.text(
+                'Every sent email is kept here automatically. None has been sent from this database yet.',
+                'ہر بھیجی گئی ای میل یہاں خود بخود محفوظ ہو جاتی ہے۔ اس ڈیٹا بیس سے ابھی تک کوئی ای میل نہیں بھیجی گئی۔'
+              )
+            : settings.text('No editions for this date.', 'اس تاریخ کا شمارہ نہیں ملا۔')
+        }}
+      </p>
+    }
+  </div>
+  <brief-pager [more]="editions().length === 20" />
+} @else {
+  <div class="loading" role="status"></div>
+}

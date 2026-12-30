@@ -1,0 +1,107 @@
+<p class="print-masthead">The Daily Brief</p>
+<div class="page-head">
+  <h1>{{ title() }}</h1>
+  @if (result.hasValue()) {
+    <brief-tools [total]="total()" [fresh]="fresh()" />
+  }
+</div>
+<div class="filters controls">
+  @if (id() === 'world') {
+    <label
+      >{{ settings.text('Region', 'خطہ')
+      }}<select
+        #area
+        [value]="filters.value('region')"
+        (change)="filters.change('region', area.value)"
+      >
+        <option value="">{{ settings.text('All regions', 'تمام خطے') }}</option>
+        @for (r of regions; track r) {
+          <option [value]="r">{{ region(r) }}</option>
+        }
+      </select></label
+    >
+    <label
+      >{{ settings.text('Country', 'ملک')
+      }}<select
+        #country
+        [value]="filters.value('country')"
+        (change)="filters.change('country', country.value)"
+      >
+        <option value="">{{ settings.text('All countries', 'تمام ممالک') }}</option>
+        @for (c of countries(); track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select></label
+    >
+  }
+  @if (id() === 'pakistan') {
+    <label
+      >{{ settings.text('Subject', 'موضوع')
+      }}<select
+        #topic
+        [value]="filters.value('topic')"
+        (change)="filters.change('topic', topic.value)"
+      >
+        <option value="">{{ settings.text('All subjects', 'تمام موضوعات') }}</option>
+        @for (t of topics; track t) {
+          <option [value]="t">{{ settings.label(t) }}</option>
+        }
+      </select></label
+    >
+  }
+  <label
+    >{{ settings.text('Date', 'تاریخ')
+    }}<input
+      #date
+      type="date"
+      [value]="filters.value('date')"
+      (change)="filters.change('date', date.value)"
+  /></label>
+  <label
+    >{{ settings.text('Order', 'ترتیب')
+    }}<select
+      #sort
+      [value]="filters.value('sort') || 'newest'"
+      (change)="filters.change('sort', sort.value)"
+    >
+      <option value="newest">{{ settings.text('Newest', 'تازہ ترین') }}</option>
+      <option value="important">
+        {{ settings.text('Important (last 2 days)', 'اہم (آخری دو دن)') }}
+      </option>
+    </select></label
+  >
+  <button type="button" (click)="filters.clear()">
+    {{ settings.text('Clear filters', 'فلٹر ہٹائیں') }}
+  </button>
+</div>
+@if (result.error()) {
+  <brief-load-error (retry)="result.reload()" />
+} @else if (result.hasValue()) {
+  @if (!order().length) {
+    <p>
+      {{
+        settings.onlyNew()
+          ? settings.text(
+              'Nothing new since your last visit.',
+              'آخری بار کے بعد کوئی نئی خبر نہیں۔'
+            )
+          : settings.text('No stories found.', 'کوئی خبر نہیں ملی۔')
+      }}
+    </p>
+  }
+  @for (g of groups(); track g.name) {
+    @if (g.name) {
+      <h2>{{ region(g.name) }}</h2>
+    }
+    <brief-list
+      class="results"
+      [items]="g.items"
+      [order]="order()"
+      [level]="g.name ? 3 : 2"
+      [marks]="marks()"
+    />
+  }
+  <brief-pager [more]="more()" />
+} @else {
+  <div class="loading" role="status"></div>
+}

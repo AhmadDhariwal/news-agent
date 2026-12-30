@@ -3,7 +3,8 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EditionWatch, RETURN_CHECK_MS, formatSlotTime } from './edition-watch';
+import { EditionWatch, RETURN_CHECK_MS } from './edition-watch';
+import { formatSlotTime } from './format';
 
 afterEach(() => {
   vi.restoreAllMocks();

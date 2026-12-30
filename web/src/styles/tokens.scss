@@ -1,0 +1,25 @@
+/* The colours and distances of the whole site. */
+[data-theme] {
+  --paper: #f6f8f7;
+  --surface: white;
+  --ink: #14201b;
+  --quiet: #54625b;
+  --line: #d8dfdb;
+  --accent: #0b5d43;
+  --new: #a8321e;
+  --serif: 'Newsreader Variable', Georgia, serif;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #101614;
+  --surface: #18211e;
+  --ink: #e8eeeb;
+  --quiet: #9daba4;
+  --line: #2b3632;
+  --accent: #6fcba6;
+  --new: #f2937f;
+}
+[data-theme] {
+  --gap: clamp(2rem, 3vw, 3rem);
+  --space: 1rem;
+}

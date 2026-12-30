@@ -6,12 +6,13 @@ import {
   inject,
   untracked,
 } from '@angular/core';
-import { httpResource } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Detail } from '../../core/types';
-import { safe, Reader } from '../../core/reader';
-import { ReadingState } from '../../core/reading-state';
+import { loadStory, notFound } from '../../core/api';
+import { safe } from '../../core/links';
+import { Settings } from '../../core/settings';
+import { Reading } from '../../core/reading';
+import { Saving } from '../../core/saving';
 import { StoryListComponent } from '../../shared/story-list/story-list.component';
 import { StorySpreadComponent } from '../../shared/story-spread/story-spread.component';
 
@@ -22,20 +23,16 @@ import { StorySpreadComponent } from '../../shared/story-spread/story-spread.com
   styleUrl: './story.component.scss',
 })
 export class StoryComponent {
-  reader = inject(Reader);
+  settings = inject(Settings);
   safe = safe;
-  state = inject(ReadingState);
+  reading = inject(Reading);
+  saving = inject(Saving);
   params = toSignal(inject(ActivatedRoute).paramMap);
-  story = httpResource<Detail>(
-    () => '/api/stories/' + encodeURIComponent(this.params()?.get('id') ?? ''),
-  );
-  notFound = computed(() => {
-    const err = this.story.error() as { status?: number } | undefined;
-    return this.story.statusCode() === 404 || err?.status === 404;
-  });
+  story = loadStory(() => this.params()?.get('id') ?? '');
+  notFound = computed(() => notFound(this.story));
   back = computed(
     () =>
-      this.state.returnTarget() ?? {
+      this.reading.returnTarget() ?? {
         path: '/',
         query: {},
         labelEn: 'Today',
@@ -43,24 +40,24 @@ export class StoryComponent {
         y: 0,
       },
   );
-  backLabel = computed(() => this.reader.text(this.back().labelEn, this.back().labelUr));
-  backQuery = computed(() => ({ ...this.back().query, lang: this.reader.mode() }));
+  backLabel = computed(() => this.settings.text(this.back().labelEn, this.back().labelUr));
+  backQuery = computed(() => ({ ...this.back().query, lang: this.settings.mode() }));
   restoreBack() {
     const target = this.back();
     const qs = new URLSearchParams(this.backQuery()).toString();
-    this.state.returnPosition = { url: target.path + (qs ? '?' + qs : ''), y: target.y };
+    this.reading.returnPosition = { url: target.path + (qs ? '?' + qs : ''), y: target.y };
   }
   constructor() {
     effect(() => {
       if (this.story.hasValue()) {
         const s = this.story.value();
-        const headline = this.reader.ur()
+        const headline = this.settings.ur()
           ? (s.content_ur?.headline ?? s.content_en?.headline)
           : (s.content_en?.headline ?? s.content_ur?.headline);
-        this.reader.setTitle(headline);
-        untracked(() => this.state.open(s.story_id));
+        this.settings.setTitle(headline);
+        untracked(() => this.reading.open(s.story_id));
       } else if (this.notFound()) {
-        this.reader.setTitle(this.reader.text('Story not found', 'خبر نہیں ملی'));
+        this.settings.setTitle(this.settings.text('Story not found', 'خبر نہیں ملی'));
       }
     });
   }
@@ -70,9 +67,9 @@ export class StoryComponent {
   async copy() {
     try {
       await navigator.clipboard.writeText(location.href);
-      this.state.notify(this.reader.text('Link copied', 'لنک کاپی ہو گیا'));
+      this.reading.notify(this.settings.text('Link copied', 'لنک کاپی ہو گیا'));
     } catch {
-      this.state.message.set(location.href);
+      this.reading.message.set(location.href);
     }
   }
 }

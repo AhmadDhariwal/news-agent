@@ -10,12 +10,12 @@
     </svg>
   </span>
 }
-<div class="words" [class.read]="state.seen().includes(s.story_id)">
+<div class="words" [class.read]="reading.seen().includes(s.story_id)">
   <ng-template #link>
     <a
       class="headline"
       [routerLink]="['/story', s.story_id]"
-      [queryParams]="{ lang: reader.mode() }"
+      [queryParams]="{ lang: settings.mode() }"
       [attr.data-story]="s.story_id"
       (click)="opened.emit()"
     >
@@ -36,13 +36,13 @@
   }
   <div class="meta">
     <small>
-      <b>{{ reader.label(s.category) }}</b>
+      <b>{{ settings.label(s.category) }}</b>
       @if (place(); as country) {
         &ngsp;<span class="place">· {{ country }}</span>
       }
       · {{ time() }}
-      @if (marks() && state.isNew(s)) {
-        · <strong>{{ reader.text('New', 'نئی') }}</strong>
+      @if (marks() && reading.isNew(s)) {
+        · <strong>{{ settings.text('New', 'نئی') }}</strong>
       }
     </small>
     <brief-save [item]="s" />
@@ -52,12 +52,12 @@
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="'summary-' + s.story_id"
       [attr.aria-label]="
-        reader.text('Summary: ', 'خلاصہ: ') + (reader.ur() ? (u ?? e) : (e ?? u))?.headline
+        settings.text('Summary: ', 'خلاصہ: ') + (settings.ur() ? (u ?? e) : (e ?? u))?.headline
       "
       [title]="
         open()
-          ? reader.text('Hide summary', 'خلاصہ چھپائیں')
-          : reader.text('Show summary', 'خلاصہ دکھائیں')
+          ? settings.text('Hide summary', 'خلاصہ چھپائیں')
+          : settings.text('Show summary', 'خلاصہ دکھائیں')
       "
       (click)="open.set(!open())"
     >

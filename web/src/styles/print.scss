@@ -1,0 +1,134 @@
+/* Paper and PDF. */
+.print-masthead {
+  display: none;
+}
+@page {
+  size: A4;
+  margin: 15mm 14mm 16mm;
+  @bottom-center {
+    content: counter(page);
+    font:
+      8.5pt 'IBM Plex Sans Variable',
+      sans-serif;
+    color: #444;
+  }
+}
+@media print {
+  html {
+    font-size: 10pt !important;
+  }
+  [data-theme] {
+    --paper: white;
+    --surface: white;
+    --ink: #111;
+    --quiet: #444;
+    --accent: #111;
+    --line: #bbb;
+    --new: #111;
+    padding: 0;
+    min-height: auto;
+    color-scheme: light;
+  }
+  .print-masthead {
+    display: block !important;
+    font:
+      600 8.5pt 'IBM Plex Sans Variable',
+      sans-serif;
+    letter-spacing: 0.04em;
+    color: #444;
+    margin-block-end: 2pt;
+  }
+  header,
+  nav,
+  .drawer,
+  .controls,
+  .filters,
+  .back,
+  .next,
+  .print-btn,
+  button,
+  iframe,
+  aside,
+  brief-tools,
+  .edition select {
+    display: none !important;
+  }
+  footer {
+    display: block !important;
+  }
+  h1,
+  h2,
+  h3,
+  .kicker {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  figure,
+  .row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  article footer {
+    margin-block-start: 10pt;
+    padding-block-start: 6pt;
+    font-size: 8.5pt;
+  }
+  article footer h2 {
+    font-size: 10pt;
+    margin-block: 6pt 2pt;
+  }
+  article footer a.link,
+  article footer a {
+    display: block;
+    min-height: 0;
+    margin-block: 2pt;
+    font-size: 8.5pt;
+  }
+  a[href^='http']:after {
+    content: ' (' attr(href) ')';
+    font-size: 7.5pt;
+    color: #444;
+  }
+}
+@media screen {
+  .print-only {
+    display: none !important;
+  }
+  .phone a,
+  .phone button {
+    flex: 1 1 auto;
+    padding-inline: 0.15rem;
+  }
+  .phone {
+    font-size: 0.8125rem;
+  }
+}
+@media print {
+  .card .headline:after {
+    display: none;
+  }
+  .print-sources {
+    display: block !important;
+    font:
+      8pt/1.4 'IBM Plex Sans Variable',
+      sans-serif;
+    color: #444;
+    margin-block-start: 4pt;
+  }
+  .print-sources span + span::before {
+    content: ' · ';
+  }
+  .copy > .row {
+    width: auto !important;
+  }
+}
+.print-sources {
+  display: none;
+}
+@media print {
+  .phone,
+  .sections,
+  .toolbar {
+    display: none !important;
+  }
+}

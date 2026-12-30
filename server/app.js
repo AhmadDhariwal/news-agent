@@ -1,7 +1,9 @@
 import express from 'express';
-import { HttpError } from './errors.js';
+import { HttpError } from './http/errors.js';
 import { editionRoutes } from './routes/editions.js';
+import { headlineRoutes } from './routes/headlines.js';
 import { healthRoutes } from './routes/health.js';
+import { homeRoutes } from './routes/home.js';
 import { sourceRoutes } from './routes/sources.js';
 import { storyRoutes } from './routes/stories.js';
 
@@ -22,7 +24,14 @@ export function createApp(db, { logError = () => {} } = {}) {
     response.set('Allow', 'GET, HEAD');
     return next(new HttpError(405, 'Only GET is allowed'));
   });
-  app.use(healthRoutes(db), editionRoutes(db), storyRoutes(db), sourceRoutes(db));
+  app.use(
+    healthRoutes(db),
+    homeRoutes(db),
+    storyRoutes(db),
+    headlineRoutes(db),
+    editionRoutes(db),
+    sourceRoutes(db),
+  );
   app.use((_request, _response, next) => next(new HttpError(404, 'Not found')));
 
   // Express recognises an error handler by its four parameters.

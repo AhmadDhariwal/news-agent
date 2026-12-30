@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { Story } from './types';
+import { Story } from './models';
 
 export function read<T>(key: string, fallback: T): T {
   try {
@@ -39,7 +39,7 @@ export interface ReturnTarget {
 }
 
 @Injectable({ providedIn: 'root' })
-export class ReadingState {
+export class Reading {
   saved = signal(read<number[]>('saved', []));
   seen = signal(read<number[]>('seen', []));
   memory = signal(true);

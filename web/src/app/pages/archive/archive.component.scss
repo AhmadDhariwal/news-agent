@@ -1,0 +1,19 @@
+.archive {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 0 var(--gap);
+}
+.archive a {
+  padding-block: var(--space);
+  border-block-start: 1px solid var(--line);
+  color: var(--accent);
+  font: 500 1.35rem/1.5 var(--serif);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+:host-context([dir='rtl']) .archive a {
+  font-family: 'Noto Nastaliq Urdu', serif;
+  font-weight: 400;
+  font-synthesis-weight: none;
+  line-height: 2.15;
+}

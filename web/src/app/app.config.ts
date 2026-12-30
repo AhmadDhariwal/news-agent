@@ -1,4 +1,4 @@
-import { Reader } from './core/reader';
+import { Settings } from './core/settings';
 import { inject } from '@angular/core';
 import { withInterceptors, HttpResponse } from '@angular/common/http';
 import { tap } from 'rxjs';
@@ -11,11 +11,11 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withInterceptors([
         (req, next) => {
-          const reader = inject(Reader);
+          const settings = inject(Settings);
           return next(req).pipe(
             tap((event) => {
               if (event instanceof HttpResponse)
-                reader.demo.set((event.body as { demo?: boolean } | null)?.demo === true);
+                settings.demo.set((event.body as { demo?: boolean } | null)?.demo === true);
             }),
           );
         },

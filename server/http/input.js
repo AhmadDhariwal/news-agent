@@ -28,9 +28,12 @@ export function readText(value, name, maxLength) {
   return text;
 }
 
+/** Refuses an address with an unknown filter. @param {any} query @param {string[]} allowed */
 export function keys(query, allowed) {
   if (Object.keys(query).some((k) => !allowed.includes(k))) throw new HttpError(400, 'Unknown filter');
 }
+
+/** Reads an optional date such as 2026-12-30. @param {unknown} value */
 export function readDate(value) {
   if (value === undefined) return null;
   if (

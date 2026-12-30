@@ -1,0 +1,66 @@
+<p class="print-masthead">The Daily Brief</p>
+<div class="page-head">
+  <h1>{{ title() }}</h1>
+</div>
+<div class="filters controls">
+  <label
+    >{{ settings.text('Region', 'خطہ')
+    }}<select
+      #area
+      [value]="filters.value('region')"
+      (change)="filters.change('region', area.value)"
+    >
+      <option value="">{{ settings.text('All regions', 'تمام خطے') }}</option>
+      @for (r of regions; track r) {
+        <option [value]="r">{{ region(r) }}</option>
+      }
+    </select></label
+  >
+  <label
+    >{{ settings.text('Date', 'تاریخ')
+    }}<input
+      #date
+      type="date"
+      [value]="filters.value('date')"
+      (change)="filters.change('date', date.value)"
+  /></label>
+  <button type="button" (click)="filters.clear()">
+    {{ settings.text('Clear filters', 'فلٹر ہٹائیں') }}
+  </button>
+</div>
+@if (result.error()) {
+  <brief-load-error (retry)="result.reload()" />
+} @else if (result.hasValue()) {
+  @for (g of groups(); track g.name) {
+    <h2>{{ region(g.name) }}</h2>
+    <div
+      class="links"
+      [briefColumns]="columns(g.items.length)"
+      [briefColumnsKey]="g.name + filters.page() + g.items.length"
+    >
+      @for (h of g.items; track h.id) {
+        <section class="external" [class.rtl-item]="h.language === 'ur'">
+          @if (safe(h.url); as url) {
+            <a [href]="url" target="_blank" rel="noopener noreferrer"
+              ><bdi [attr.lang]="h.language" [attr.dir]="h.language === 'ur' ? 'rtl' : 'ltr'">{{
+                h.title
+              }}</bdi
+              ><span class="out" aria-hidden="true">&#8288;&nbsp;↗</span></a
+            >
+          }
+          <small>{{ h.source }}{{ h.label ? ' (' + h.label + ')' : '' }}</small>
+          @if (h.summary) {
+            <p [attr.lang]="h.language" [attr.dir]="h.language === 'ur' ? 'rtl' : 'ltr'">
+              {{ h.summary }}
+            </p>
+          }
+        </section>
+      }
+    </div>
+  } @empty {
+    <p>{{ settings.text('No headlines found.', 'کوئی سرخی نہیں ملی۔') }}</p>
+  }
+  <brief-pager [more]="more()" />
+} @else {
+  <div class="loading" role="status"></div>
+}

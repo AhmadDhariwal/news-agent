@@ -1,0 +1,45 @@
+<header id="top">
+  <div class="toolbar">
+    <small>{{ settings.demo() ? settings.text('Demo data', 'مثالی خبریں') : '' }}</small>
+    <a class="brand" routerLink="/" [queryParams]="{ lang: settings.mode() }">{{
+      settings.text('The Daily Brief', 'ڈیلی بریف')
+    }}</a>
+    <button
+      (click)="settings.toggle()"
+      [attr.aria-label]="
+        settings.dark()
+          ? settings.text('Light theme', 'روشن رنگ')
+          : settings.text('Dark theme', 'گہرے رنگ')
+      "
+    >
+      <svg
+        width="21"
+        height="21"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        aria-hidden="true"
+      >
+        @if (settings.dark()) {
+          <circle cx="12" cy="12" r="5" />
+          <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+        } @else {
+          <path d="M21 14A9 9 0 1 1 10 3a8 8 0 0 0 11 11Z" />
+        }
+      </svg>
+    </button>
+  </div>
+  <nav aria-label="Reading language">
+    @for (option of settings.options; track option.id) {
+      <button
+        [attr.data-lang]="option.id"
+        [attr.aria-pressed]="settings.mode() === option.id"
+        (click)="settings.choose(option.id)"
+      >
+        {{ settings.label(option.name) }}
+      </button>
+    }
+  </nav>
+  <brief-section-menu />
+</header>

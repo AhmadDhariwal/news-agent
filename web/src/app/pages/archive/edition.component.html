@@ -1,0 +1,35 @@
+<p class="print-masthead">The Daily Brief</p>
+@if (result.error()) {
+  @if (missing()) {
+    <p role="alert">{{ settings.text('This edition was not found.', 'یہ شمارہ نہیں ملا۔') }}</p>
+  } @else {
+    <brief-load-error (retry)="result.reload()" />
+  }
+} @else if (result.hasValue()) {
+  <div class="page-head">
+    <h1>{{ title() }}</h1>
+    <div class="head-actions">
+      <brief-tools [total]="total()" [fresh]="fresh()" />
+      <button class="print-btn" type="button" (click)="print()">
+        {{ settings.text('Print or PDF', 'پرنٹ') }}
+      </button>
+    </div>
+  </div>
+  @if (stories().length) {
+    <brief-list
+      class="results"
+      [items]="stories()"
+      [order]="order()"
+      [level]="2"
+      [marks]="marks()"
+    />
+  } @else {
+    <p>
+      {{
+        settings.text('Nothing new since your last visit.', 'آخری بار کے بعد کوئی نئی خبر نہیں۔')
+      }}
+    </p>
+  }
+} @else {
+  <div class="loading" role="status"></div>
+}

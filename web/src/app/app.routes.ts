@@ -9,18 +9,43 @@ export const routes: Routes = [
     path: 'story/:id',
     loadComponent: () => import('./pages/story/story.component').then((m) => m.StoryComponent),
   },
-  ...[
-    'pakistan',
-    'world',
-    'category/:id',
-    'search',
-    'saved',
-    'headlines',
-    'archive',
-    'edition/:id',
-  ].map((path) => ({
-    path,
-    loadComponent: () => import('./pages/browse/browse.component').then((m) => m.BrowseComponent),
-  })),
+  {
+    path: 'pakistan',
+    loadComponent: () =>
+      import('./pages/section/section.component').then((m) => m.SectionComponent),
+  },
+  {
+    path: 'world',
+    loadComponent: () =>
+      import('./pages/section/section.component').then((m) => m.SectionComponent),
+  },
+  {
+    path: 'category/:id',
+    loadComponent: () =>
+      import('./pages/section/section.component').then((m) => m.SectionComponent),
+  },
+  {
+    path: 'search',
+    loadComponent: () => import('./pages/search/search.component').then((m) => m.SearchComponent),
+  },
+  {
+    path: 'saved',
+    loadComponent: () => import('./pages/saved/saved.component').then((m) => m.SavedComponent),
+  },
+  {
+    path: 'headlines',
+    loadComponent: () =>
+      import('./pages/headlines/headlines.component').then((m) => m.HeadlinesComponent),
+  },
+  {
+    path: 'archive',
+    loadComponent: () =>
+      import('./pages/archive/archive.component').then((m) => m.ArchiveComponent),
+  },
+  {
+    path: 'edition/:id',
+    loadComponent: () =>
+      import('./pages/archive/edition.component').then((m) => m.EditionComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

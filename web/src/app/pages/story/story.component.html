@@ -3,37 +3,37 @@
   [routerLink]="back().path"
   [queryParams]="backQuery()"
   (click)="restoreBack()"
-  >{{ reader.ur() ? backLabel() + ' →' : '← ' + backLabel() }}</a
+  >{{ settings.ur() ? backLabel() + ' →' : '← ' + backLabel() }}</a
 >
 @if (story.error()) {
   @if (notFound()) {
-    <p role="alert">{{ reader.text('This story was not found.', 'یہ خبر نہیں ملی۔') }}</p>
+    <p role="alert">{{ settings.text('This story was not found.', 'یہ خبر نہیں ملی۔') }}</p>
   } @else {
-    <p role="alert">{{ reader.text('The news could not be loaded.', 'خبر لوڈ نہیں ہو سکی۔') }}</p>
-    <button (click)="story.reload()">{{ reader.text('Try again', 'دوبارہ کوشش کریں') }}</button>
+    <p role="alert">{{ settings.text('The news could not be loaded.', 'خبر لوڈ نہیں ہو سکی۔') }}</p>
+    <button (click)="story.reload()">{{ settings.text('Try again', 'دوبارہ کوشش کریں') }}</button>
   }
 } @else if (story.value(); as s) {
   <article [attr.data-detail]="s.story_id">
     <div class="controls actions">
-      <button (click)="reader.save(s.story_id)">
+      <button (click)="saving.toggle(s.story_id)">
         {{
-          state.saved().includes(s.story_id)
-            ? reader.text('Remove from saved', 'محفوظ سے ہٹائیں')
-            : reader.text('Save', 'محفوظ کریں')
+          reading.saved().includes(s.story_id)
+            ? settings.text('Remove from saved', 'محفوظ سے ہٹائیں')
+            : settings.text('Save', 'محفوظ کریں')
         }}
       </button>
-      <button (click)="copy()">{{ reader.text('Copy link', 'لنک کاپی کریں') }}</button>
-      <button (click)="print()">{{ reader.text('Print or PDF', 'پرنٹ') }}</button>
+      <button (click)="copy()">{{ settings.text('Copy link', 'لنک کاپی کریں') }}</button>
+      <button (click)="print()">{{ settings.text('Print or PDF', 'پرنٹ') }}</button>
     </div>
     <div class="kicker">
-      {{ reader.label(s.category) }}
+      {{ settings.label(s.category) }}
       @if (s.country && s.country.toLowerCase() !== s.category) {
         · {{ s.country }}
       }
     </div>
     <brief-spread [item]="s" [detail]="s" />
     <footer>
-      <h2>{{ reader.text('Sources', 'ذرائع') }}</h2>
+      <h2>{{ settings.text('Sources', 'ذرائع') }}</h2>
       @for (source of s.sources; track source.url) {
         @if (safe(source.url); as url) {
           <a class="link" [href]="url" target="_blank" rel="noopener noreferrer"
@@ -47,14 +47,14 @@
       }
       <small>{{
         s.is_ai
-          ? reader.text(
+          ? settings.text(
               'Explained by AI from the linked sources',
               'درج ذرائع سے مصنوعی ذہانت کی مدد سے وضاحت'
             )
           : 'Original text from ' + (s.sources[0]?.name ?? 'source') + ', not explained by AI'
       }}</small>
       @if (s.read_also.length) {
-        <h2>{{ reader.text('Read also', 'یہ بھی پڑھیں') }}</h2>
+        <h2>{{ settings.text('Read also', 'یہ بھی پڑھیں') }}</h2>
       }
       @for (source of s.read_also; track source.url) {
         @if (safe(source.url); as url) {
@@ -71,21 +71,21 @@
         }
       }
       @if (s.related.length) {
-        <h2>{{ reader.text('Related stories', 'متعلقہ خبریں') }}</h2>
+        <h2>{{ settings.text('Related stories', 'متعلقہ خبریں') }}</h2>
       }
       @if (s.related.length) {
         <brief-list class="full" [items]="s.related" />
       }
       @if (s.earlier.length) {
-        <h2>{{ reader.text('Earlier versions', 'پہلے کی خبریں') }}</h2>
+        <h2>{{ settings.text('Earlier versions', 'پہلے کی خبریں') }}</h2>
       }
       @for (item of s.earlier; track $index) {
         <div class="card"><brief-spread [item]="item" layout="small" [saving]="false" /></div>
       }
     </footer>
-    @if (state.next(s.story_id); as next) {
+    @if (reading.next(s.story_id); as next) {
       <a class="link next" [routerLink]="['/story', next]" queryParamsHandling="preserve">{{
-        reader.text('Next story →', 'اگلی خبر ←')
+        settings.text('Next story →', 'اگلی خبر ←')
       }}</a>
     }
   </article>

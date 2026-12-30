@@ -1,30 +1,30 @@
-@if (fresh() !== null && state.marker()) {
+@if (fresh() !== null && reading.marker()) {
   <div class="news">
     <div
       class="choice"
       role="group"
-      [attr.aria-label]="reader.text('Which stories', 'کون سی خبریں')"
+      [attr.aria-label]="settings.text('Which stories', 'کون سی خبریں')"
     >
-      <button type="button" [attr.aria-pressed]="!reader.onlyNew()" (click)="show(false)">
-        {{ reader.text('All', 'تمام') }} ({{ total() }})
+      <button type="button" [attr.aria-pressed]="!settings.onlyNew()" (click)="show(false)">
+        {{ settings.text('All', 'تمام') }} ({{ total() }})
       </button>
       <button
         type="button"
-        [attr.aria-pressed]="reader.onlyNew()"
-        [disabled]="!fresh() && !reader.onlyNew()"
+        [attr.aria-pressed]="settings.onlyNew()"
+        [disabled]="!fresh() && !settings.onlyNew()"
         (click)="show(true)"
       >
-        {{ reader.text('New since your last visit', 'آخری بار کے بعد نئی') }} ({{ fresh() }})
+        {{ settings.text('New since your last visit', 'آخری بار کے بعد نئی') }} ({{ fresh() }})
       </button>
     </div>
-    <small>{{ reader.text('Last visit: ', 'آخری بار: ') }}{{ since() }}</small>
+    <small>{{ settings.text('Last visit: ', 'آخری بار: ') }}{{ since() }}</small>
   </div>
 }
-<div class="choice" role="group" [attr.aria-label]="reader.text('View', 'انداز')">
-  <button type="button" [attr.aria-pressed]="!state.quick()" (click)="state.setQuick(false)">
-    {{ reader.text('Full', 'تفصیل') }}
+<div class="choice" role="group" [attr.aria-label]="settings.text('View', 'انداز')">
+  <button type="button" [attr.aria-pressed]="!reading.quick()" (click)="reading.setQuick(false)">
+    {{ settings.text('Full', 'تفصیل') }}
   </button>
-  <button type="button" [attr.aria-pressed]="state.quick()" (click)="state.setQuick(true)">
-    {{ reader.text('Quick', 'مختصر') }}
+  <button type="button" [attr.aria-pressed]="reading.quick()" (click)="reading.setQuick(true)">
+    {{ settings.text('Quick', 'مختصر') }}
   </button>
 </div>

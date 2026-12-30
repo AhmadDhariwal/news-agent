@@ -1,0 +1,28 @@
+.links {
+  display: grid;
+  column-gap: var(--gap);
+  align-items: start;
+}
+.links.arranged {
+  grid-auto-rows: 1px;
+}
+.external {
+  padding-block: var(--space);
+  border-block-start: 1px solid var(--line);
+  font: 500 1.35rem/1.5 var(--serif);
+}
+.external a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.external.rtl-item {
+  text-align: right;
+  direction: rtl;
+}
+.external.rtl-item a {
+  display: block;
+}
+.external p {
+  margin-block-start: 0.5rem;
+}

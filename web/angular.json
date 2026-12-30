@@ -13,7 +13,12 @@
             "browser": "src/main.ts",
             "index": "src/index.html",
             "tsConfig": "tsconfig.json",
-            "styles": ["src/styles/base.scss"],
+            "styles": [
+              "src/styles/tokens.scss",
+              "src/styles/base.scss",
+              "src/styles/typography.scss",
+              "src/styles/print.scss"
+            ],
             "outputPath": "dist",
             "assets": [{ "glob": "**/*", "input": "public" }]
           },

@@ -1,0 +1,29 @@
+<section class="drawer" aria-label="More">
+  <nav>
+    @for (page of menu.others(); track page.link) {
+      <a [routerLink]="page.link" [queryParams]="{ lang: settings.mode() }">{{ page.label }}</a>
+    }
+  </nav>
+  <div class="controls">
+    <label
+      >{{ settings.text('Text size', 'حروف کا سائز') }}
+      <select [value]="reading.size()" (change)="reading.resize(+$any($event.target).value)">
+        @for (n of [0, 1, 2, 3]; track n) {
+          <option [value]="n">{{ n + 1 }}</option>
+        }
+      </select></label
+    >
+    <label
+      >{{ settings.text('Theme', 'رنگ') }}
+      <select [value]="settings.theme()" (change)="settings.setTheme($any($event.target).value)">
+        <option value="system">{{ settings.text('System', 'نظام') }}</option>
+        <option value="light">{{ settings.text('Light', 'روشن') }}</option>
+        <option value="dark">{{ settings.text('Dark', 'گہرا') }}</option>
+      </select></label
+    >
+    <button (click)="reading.help.set(!reading.help())">
+      {{ settings.text('Keyboard help', 'کی بورڈ') }}
+    </button>
+    <button (click)="reading.menu.set(false)">{{ settings.text('Close', 'بند کریں') }}</button>
+  </div>
+</section>

@@ -1,7 +1,8 @@
 import { Component, ChangeDetectionStrategy, inject, input, computed } from '@angular/core';
 import { Router } from '@angular/router';
-import { ReadingState } from '../../core/reading-state';
-import { Reader, when } from '../../core/reader';
+import { Reading } from '../../core/reading';
+import { Settings } from '../../core/settings';
+import { when } from '../../core/format';
 
 /** Two choices above a list: how much text, and all stories or only the new ones. */
 @Component({
@@ -11,13 +12,13 @@ import { Reader, when } from '../../core/reader';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToolsComponent {
-  state = inject(ReadingState);
-  reader = inject(Reader);
+  reading = inject(Reading);
+  settings = inject(Settings);
   private router = inject(Router);
   total = input.required<number>();
   /** How many stories are new. Null: this page has no such choice. */
   fresh = input<number | null>(null);
-  since = computed(() => when(new Date(this.state.marker()), this.reader.ur()));
+  since = computed(() => when(new Date(this.reading.marker()), this.settings.ur()));
   show(onlyNew: boolean) {
     this.router.navigate([], {
       queryParams: { show: onlyNew ? 'new' : null, page: null },

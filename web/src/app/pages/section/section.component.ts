@@ -1,0 +1,84 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { loadStories } from '../../core/api';
+import { Filters } from '../../core/filters';
+import { Story } from '../../core/models';
+import { Reading } from '../../core/reading';
+import { REGIONS, SECTIONS, TOPICS, regionName } from '../../core/sections';
+import { Settings } from '../../core/settings';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { PagerComponent } from '../../shared/pager/pager.component';
+import { StoryListComponent } from '../../shared/story-list/story-list.component';
+import { ToolsComponent } from '../../shared/tools/tools.component';
+
+/** All stories of one section, 20 on a page. World is divided into parts of the world. */
+@Component({
+  imports: [LoadErrorComponent, PagerComponent, StoryListComponent, ToolsComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './section.component.html',
+  styleUrls: ['../list-page.scss'],
+})
+export class SectionComponent {
+  settings = inject(Settings);
+  reading = inject(Reading);
+  filters = inject(Filters);
+  private route = inject(ActivatedRoute);
+  private params = toSignal(this.route.paramMap);
+  private path = this.route.snapshot.routeConfig?.path ?? '';
+  id = computed(() => this.params()?.get('id') ?? this.path);
+  section = computed(() => SECTIONS.find(({ id }) => id === this.id()));
+  title = computed(() => {
+    const name = this.section()?.name ?? this.id();
+    return this.settings.label(name);
+  });
+  regions = REGIONS;
+  topics = TOPICS;
+  region = (id: string) => regionName(id, this.settings.ur());
+
+  result = loadStories(() => ({
+    ...this.filters.values('page', 'date', 'topic', 'country', 'region', 'sort'),
+    category: this.id(),
+    // The server counts all new stories, also those on the next pages.
+    since: this.reading.marker() && new Date(this.reading.marker()).toISOString(),
+    only: this.settings.onlyNew() ? 'new' : null,
+  }));
+  private data = computed(() => (this.result.hasValue() ? this.result.value() : undefined));
+  total = computed(() => this.data()?.total ?? 0);
+  fresh = computed(() => this.data()?.new_total ?? 0);
+  /** A mark on more than half of the stories says nothing. */
+  marks = computed(() => !this.settings.onlyNew() && this.fresh() * 2 <= this.total());
+  more = computed(
+    () => this.filters.page() * 20 < (this.settings.onlyNew() ? this.fresh() : this.total()),
+  );
+  groups = computed(() => {
+    const stories = this.data()?.stories ?? [];
+    if (this.id() !== 'world') return [{ name: '', items: stories }];
+    const inRegion = (name: string) =>
+      stories.filter((s: Story) => (s.world_region ?? 'other') === name);
+    return REGIONS.map((name) => ({ name, items: inRegion(name) })).filter((g) => g.items.length);
+  });
+  order = computed(() => this.groups().flatMap((g) => g.items.map((s) => s.story_id)));
+  /** The list stays while the next page loads. */
+  countries = signal<string[]>([]);
+
+  constructor() {
+    effect(() => {
+      const data = this.data();
+      if (!data) return;
+      this.reading.restore(location.pathname + location.search);
+      if (data.countries) this.countries.set(data.countries);
+    });
+    effect(() => {
+      this.settings.setTitle(this.title());
+      this.reading.setOrigin(this.section()?.name ?? this.id(), this.section()?.ur ?? this.id());
+    });
+  }
+}

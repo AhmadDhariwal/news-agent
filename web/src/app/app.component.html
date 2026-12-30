@@ -1,108 +1,17 @@
 <div
-  [attr.dir]="reader.ur() ? 'rtl' : 'ltr'"
-  [attr.lang]="reader.ur() ? 'ur' : 'en'"
-  [attr.data-theme]="reader.dark() ? 'dark' : 'light'"
+  briefShortcuts
+  [attr.dir]="settings.ur() ? 'rtl' : 'ltr'"
+  [attr.lang]="settings.ur() ? 'ur' : 'en'"
+  [attr.data-theme]="settings.dark() ? 'dark' : 'light'"
 >
-  <header id="top">
-    <div class="toolbar">
-      <small>{{ reader.demo() ? reader.text('Demo data', 'مثالی خبریں') : '' }}</small>
-      <a class="brand" routerLink="/" [queryParams]="{ lang: reader.mode() }">{{
-        reader.text('The Daily Brief', 'ڈیلی بریف')
-      }}</a>
-      <button
-        (click)="reader.toggle()"
-        [attr.aria-label]="
-          reader.dark()
-            ? reader.text('Light theme', 'روشن رنگ')
-            : reader.text('Dark theme', 'گہرے رنگ')
-        "
-      >
-        <svg
-          width="21"
-          height="21"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          aria-hidden="true"
-        >
-          @if (reader.dark()) {
-            <circle cx="12" cy="12" r="5" />
-            <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
-          } @else {
-            <path d="M21 14A9 9 0 1 1 10 3a8 8 0 0 0 11 11Z" />
-          }
-        </svg>
-      </button>
-    </div>
-    <nav aria-label="Reading language">
-      @for (option of reader.options; track option.id) {
-        <button
-          [attr.data-lang]="option.id"
-          [attr.aria-pressed]="reader.mode() === option.id"
-          (click)="reader.choose(option.id)"
-        >
-          {{ reader.label(option.name) }}
-        </button>
-      }
-    </nav>
-    <nav class="sections" aria-label="Sections">
-      @for (name of primary; track name) {
-        <a
-          [routerLink]="route(name)"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-          [queryParams]="{ lang: reader.mode() }"
-          >{{ reader.label(name) }}</a
-        >
-      }
-      @for (name of others; track name) {
-        <a class="wide" [routerLink]="route(name)" [queryParams]="{ lang: reader.mode() }">{{
-          menuLabel(name)
-        }}</a>
-      }
-      <button (click)="state.menu.update(toggle)" [attr.aria-expanded]="state.menu()">
-        {{ reader.label('More') }} ▾
-      </button>
-    </nav>
-  </header>
-  @if (state.menu()) {
-    <section class="drawer" aria-label="More">
-      <nav>
-        @for (name of others; track name) {
-          <a [routerLink]="route(name)" [queryParams]="{ lang: reader.mode() }">{{
-            menuLabel(name)
-          }}</a>
-        }
-      </nav>
-      <div class="controls">
-        <label
-          >{{ reader.text('Text size', 'حروف کا سائز') }}
-          <select [value]="state.size()" (change)="state.resize(+$any($event.target).value)">
-            @for (n of [0, 1, 2, 3]; track n) {
-              <option [value]="n">{{ n + 1 }}</option>
-            }
-          </select></label
-        >
-        <label
-          >{{ reader.text('Theme', 'رنگ') }}
-          <select [value]="reader.theme()" (change)="reader.setTheme($any($event.target).value)">
-            <option value="system">{{ reader.text('System', 'نظام') }}</option>
-            <option value="light">{{ reader.text('Light', 'روشن') }}</option>
-            <option value="dark">{{ reader.text('Dark', 'گہرا') }}</option>
-          </select></label
-        >
-        <button (click)="state.help.update(toggle)">
-          {{ reader.text('Keyboard help', 'کی بورڈ') }}
-        </button>
-        <button (click)="state.menu.set(false)">{{ reader.text('Close', 'بند کریں') }}</button>
-      </div>
-    </section>
+  <brief-header />
+  @if (reading.menu()) {
+    <brief-settings-menu />
   }
-  @if (state.help()) {
+  @if (reading.help()) {
     <aside>
       J / K · Next / previous &nbsp; Enter · Open &nbsp; S · Save &nbsp; / · Search &nbsp; ? · Help
-      <button (click)="state.help.set(false)">Close</button>
+      <button (click)="reading.help.set(false)">Close</button>
     </aside>
   }
   @if (watch.newer()) {
@@ -110,21 +19,14 @@
       <button type="button" (click)="watch.openNewer()">{{ watch.buttonLabel() }}</button>
     </div>
   }
-  @if (!state.memory()) {
+  @if (!reading.memory()) {
     <aside role="status">Browser storage unavailable. Changes last until reload.</aside>
   }
   <main><router-outlet /></main>
   <div class="toast" role="status">
-    @if (state.message()) {
-      <span>{{ state.message() }}</span>
+    @if (reading.message()) {
+      <span>{{ reading.message() }}</span>
     }
   </div>
-  <nav class="phone" aria-label="Mobile">
-    @for (name of primary; track name) {
-      <a [routerLink]="route(name)" [queryParams]="{ lang: reader.mode() }">{{
-        reader.label(name)
-      }}</a>
-    }
-    <button (click)="menu()" [attr.aria-expanded]="state.menu()">{{ reader.label('More') }}</button>
-  </nav>
+  <brief-phone-bar />
 </div>

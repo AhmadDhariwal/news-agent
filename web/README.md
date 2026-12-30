@@ -19,6 +19,41 @@ npm run live    # Live Neon database (server/server.js --neon + Angular dev serv
 - Before listening, `server/server.js` verifies migration `004_next_phase.sql` columns exist. If the database is older, it stops with: `The database is older than this website. Deploy the news system first.`
 - Every database query runs inside a `BEGIN READ ONLY` transaction. Server logs print only the kind of database error (never addresses, passwords, or article text); the browser shows a simple message.
 
+## Where everything is
+
+One question decides where code goes: does it fetch, does it decide, or does it draw?
+
+```text
+server/                    the read-only API
+  app.js                   puts the routes together
+  server.js                starts it on this computer
+  routes/                  one file per address: checks the input, sends the answer
+  queries/                 one file per kind of answer: talks to the database, nothing else
+  http/                    input checks, filters, errors
+  db/                      the read-only connection and the check of the database version
+
+web/src/app/
+  core/                    no HTML in here
+    api.ts                 the only file that calls the server
+    models.ts              the shape of every answer
+    settings.ts            language, dark mode (and every label in two languages)
+    reading.ts             saved stories, last visit, Full or Quick, text size
+    format.ts, sentences.ts, sections.ts, links.ts     small helpers without state
+  layout/                  what stands around every page: header, menus, phone bar
+  pages/                   one folder per page: loads the data and places the parts
+  shared/                  parts that several pages use: they get inputs and never load data
+web/src/styles/            tokens (colours, sizes), base, typography, print
+```
+
+How one page is made: the browser opens `/section/world`. `app.routes.ts` picks `pages/section`. That page asks `core/api.ts`, which calls `/api/stories`. On the server `routes/stories.js` checks the input and calls `queries/stories.js`. The answer goes back the same way, and the page gives each story to a part in `shared/`.
+
+Rules that keep it simple:
+
+- No SQL in `routes/`. No `req` or `res` in `queries/`.
+- A page never calls the server by itself, and a part in `shared/` never loads anything.
+- One job per file. Over 150 lines is a sign to split it.
+- To add a page: a function in `core/api.ts`, a folder in `pages/`, one line in `app.routes.ts`.
+
 ## Demo data & design notes
 
 - Six fictional editions simulate two publishing days (10 stories each in editions 1–5; 30 stories in edition 6, covering long English and Urdu headlines, missing/broken pictures, non-AI stories, English-only and Urdu-only stories, updates with earlier versions, 8 sources with state/government labels, `Read also`, related stories, older >48h stories, and pre-migration-004 stories without region/country/reading).
@@ -36,7 +71,7 @@ npm run live    # Live Neon database (server/server.js --neon + Angular dev serv
 - **New stories.** `?show=new` in the address shows only stories since the last visit. The API gets `since` (the time of the last visit) and `only=new`, and returns `total` and `new_total` for the two numbers. When more than half are new, single stories are not marked.
 - **Quick view.** `shared/quick-story`: one row per story, with the summary behind the small arrow.
 - **Saved stories.** Only their numbers are kept, in this browser (`localStorage`). A removed story stays on the Saved page until the page is left, so that a mistake can be undone.
-- **Short texts.** `excerpt()` in `core/media.ts` never ends at an abbreviation such as `J.D.`, `Rs.`, `U.S.` or `Dr.`.
+- **Short texts.** `excerpt()` in `core/sentences.ts` never ends at an abbreviation such as `J.D.`, `Rs.`, `U.S.` or `Dr.`.
 
 ## Pictures and video
 

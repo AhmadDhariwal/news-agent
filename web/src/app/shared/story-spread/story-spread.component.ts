@@ -1,8 +1,9 @@
-import { ReadingState } from '../../core/reading-state';
+import { Reading } from '../../core/reading';
 import { RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { SaveButtonComponent } from '../save-button/save-button.component';
-import { excerpt, pictureUrl, videoUrl } from '../../core/media';
+import { excerpt } from '../../core/sentences';
+import { pictureUrl, videoUrl } from '../../core/links';
 import {
   signal,
   effect,
@@ -14,9 +15,10 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { Reader, time, when } from '../../core/reader';
+import { Settings } from '../../core/settings';
+import { time, when } from '../../core/format';
 import { Screen } from '../../core/screen';
-import { Detail, Story } from '../../core/types';
+import { Detail, Story } from '../../core/models';
 
 /**
  * lead: the main story of Today. wide: full width, picture beside the text.
@@ -32,7 +34,7 @@ export type Layout = 'lead' | 'wide' | 'tall' | 'small';
   styleUrl: './story-spread.component.scss',
 })
 export class StorySpreadComponent {
-  state = inject(ReadingState);
+  reading = inject(Reading);
   order = input<number[]>([]);
   level = input(3);
   item = input.required<Story>();
@@ -41,22 +43,22 @@ export class StorySpreadComponent {
   marks = input(true);
   /** An earlier version belongs to a story that has its own bookmark. */
   saving = input(true);
-  reader = inject(Reader);
+  settings = inject(Settings);
   private screen = inject(Screen);
   time = time;
   when = computed(() => {
     const date = new Date(this.item().published_at);
     // "Yesterday" means nothing on paper.
-    return this.reader.printing()
-      ? time(this.item(), false, this.reader.ur())
-      : when(date, this.reader.ur());
+    return this.settings.printing()
+      ? time(this.item(), false, this.settings.ur())
+      : when(date, this.settings.ur());
   });
   short(text: string, lang: string) {
     // 0 is the whole summary. A phone and a tablet have less room for it.
     const wide = [2, 3, 0][this.screen.columns() - 1];
     const tall = this.picture() ? 2 : 0;
     const limit = { lead: 0, wide, tall, small: 2 }[this.layout()];
-    return limit && !this.detail() && !this.reader.printing() ? excerpt(text, lang, limit) : text;
+    return limit && !this.detail() && !this.settings.printing() ? excerpt(text, lang, limit) : text;
   }
   failed = signal<string | null>(null);
   picture = computed(() => {
@@ -74,8 +76,8 @@ export class StorySpreadComponent {
       if (frame && url && this.playing() === url) frame.nativeElement.src = url;
     });
   }
-  en = computed(() => this.reader.english(this.item()));
-  ur = computed(() => this.reader.urdu(this.item()));
+  en = computed(() => this.settings.english(this.item()));
+  ur = computed(() => this.settings.urdu(this.item()));
   /** Both languages stand side by side in the lead, on the story page, and in a wide story without a picture. */
   sideBySide = computed(
     () =>
@@ -85,10 +87,10 @@ export class StorySpreadComponent {
   );
   missing = computed(() => {
     const { content_en, content_ur } = this.item();
-    if (!content_en && this.reader.mode() !== 'ur')
-      return this.reader.text('Urdu only', 'صرف اردو');
-    if (!content_ur && this.reader.mode() !== 'en')
-      return this.reader.text('English only', 'صرف انگریزی');
+    if (!content_en && this.settings.mode() !== 'ur')
+      return this.settings.text('Urdu only', 'صرف اردو');
+    if (!content_ur && this.settings.mode() !== 'en')
+      return this.settings.text('English only', 'صرف انگریزی');
     return '';
   });
   paragraphs = computed(() =>

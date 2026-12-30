@@ -1,0 +1,61 @@
+<p class="print-masthead">The Daily Brief</p>
+<div class="page-head">
+  <h1>{{ title() }}</h1>
+  @if (result.hasValue()) {
+    <brief-tools [total]="total()" [fresh]="fresh()" />
+  }
+</div>
+<div class="filters controls">
+  <label
+    >{{ settings.text('Search in English or Urdu', 'تلاش')
+    }}<input
+      #search
+      type="search"
+      dir="auto"
+      maxlength="100"
+      [value]="filters.value('q')"
+      (input)="type(search.value)"
+  /></label>
+  <label
+    >{{ settings.text('Date', 'تاریخ')
+    }}<input
+      #date
+      type="date"
+      [value]="filters.value('date')"
+      (change)="filters.change('date', date.value)"
+  /></label>
+  <label
+    >{{ settings.text('Order', 'ترتیب')
+    }}<select
+      #sort
+      [value]="filters.value('sort') || 'newest'"
+      (change)="filters.change('sort', sort.value)"
+    >
+      <option value="newest">{{ settings.text('Newest', 'تازہ ترین') }}</option>
+      <option value="important">
+        {{ settings.text('Important (last 2 days)', 'اہم (آخری دو دن)') }}
+      </option>
+    </select></label
+  >
+  <button type="button" (click)="clear()">
+    {{ settings.text('Clear filters', 'فلٹر ہٹائیں') }}
+  </button>
+</div>
+@if (result.error()) {
+  <brief-load-error (retry)="result.reload()" />
+} @else if (result.hasValue()) {
+  @if (stories().length) {
+    <brief-list
+      class="results"
+      [items]="stories()"
+      [order]="order()"
+      [level]="2"
+      [marks]="marks()"
+    />
+  } @else {
+    <p>{{ settings.text('No stories found.', 'کوئی خبر نہیں ملی۔') }}</p>
+  }
+  <brief-pager [more]="more()" />
+} @else {
+  <div class="loading" role="status"></div>
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createApp } from '../../server/app.js';
-import { describeDatabaseError } from '../../server/errors.js';
+import { describeDatabaseError } from '../../server/http/errors.js';
 import { createMigratedDatabase } from './database.js';
 
 let db;

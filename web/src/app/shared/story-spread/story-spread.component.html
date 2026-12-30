@@ -7,7 +7,7 @@
 @let clip = video();
 <section
   [class]="layout()"
-  [class.read]="!d && state.seen().includes(s.story_id)"
+  [class.read]="!d && reading.seen().includes(s.story_id)"
   [class.pair]="e && u"
   [class.spine]="sideBySide()"
   [class.beside]="!d && !sideBySide() && (layout() === 'lead' || layout() === 'wide')"
@@ -42,8 +42,8 @@
         class="headline"
         [routerLink]="['/story', s.story_id]"
         [attr.data-story]="s.story_id"
-        (click)="state.leave(order())"
-        [queryParams]="{ lang: reader.mode() }"
+        (click)="reading.leave(order())"
+        [queryParams]="{ lang: settings.mode() }"
       >
         <span class="row titles"><ng-container *ngTemplateOutlet="words" /></span
       ></a>
@@ -59,13 +59,13 @@
     @if (d) {
       <small>
         @if (s.is_update) {
-          <strong>{{ reader.text('Updated', 'تازہ ترین') }} · </strong>
+          <strong>{{ settings.text('Updated', 'تازہ ترین') }} · </strong>
         }
-        {{ time(s, true, reader.ur()) }}</small
+        {{ time(s, true, settings.ur()) }}</small
       >
       @if (d.what_changed) {
         <p>
-          {{ reader.text('What changed', 'کیا بدلا') }} · <bdi>{{ d.what_changed }}</bdi>
+          {{ settings.text('What changed', 'کیا بدلا') }} · <bdi>{{ d.what_changed }}</bdi>
         </p>
       }
       @if (clip && s.video) {
@@ -94,7 +94,9 @@
             (error)="failed.set(pic)"
           />
           @if (s.sources.length === 1) {
-            <figcaption>{{ reader.text('Picture:', 'تصویر:') }} {{ s.sources[0].name }}</figcaption>
+            <figcaption>
+              {{ settings.text('Picture:', 'تصویر:') }} {{ s.sources[0].name }}
+            </figcaption>
           }
         </figure>
       }
@@ -106,7 +108,7 @@
           <p
             lang="ur"
             dir="rtl"
-            [class.print-only]="!d && !!e && !sideBySide() && !reader.printing()"
+            [class.print-only]="!d && !!e && !sideBySide() && !settings.printing()"
           >
             {{ short(u.what_happened, 'ur') }}
           </p>
@@ -150,8 +152,8 @@
     @if (!d) {
       <div class="meta">
         <small>
-          @if (marks() && state.isNew(s)) {
-            <strong class="new">{{ reader.text('New', 'نئی') }}</strong> ·
+          @if (marks() && reading.isNew(s)) {
+            <strong class="new">{{ settings.text('New', 'نئی') }}</strong> ·
           }
           @if (missing()) {
             {{ missing() }} ·

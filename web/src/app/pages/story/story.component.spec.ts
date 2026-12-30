@@ -6,7 +6,7 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { of } from 'rxjs';
 import { it, expect, vi, afterEach } from 'vitest';
 import { StoryComponent } from './story.component';
-import { ReadingState } from '../../core/reading-state';
+import { Reading } from '../../core/reading';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -64,8 +64,8 @@ it('offers retry when loading fails with 500', async () => {
 
 it('shows originating page in Back link and sets story browser title', async () => {
   setup('51');
-  const state = TestBed.inject(ReadingState);
-  state.returnTarget.set({
+  const reading = TestBed.inject(Reading);
+  reading.returnTarget.set({
     path: '/world',
     query: { region: 'europe' },
     labelEn: 'World',

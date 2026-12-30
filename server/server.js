@@ -1,26 +1,22 @@
 // Starts the read-only backend on this computer: npm run server
 // It reads the local database. To read the cloud database: npm run server -- --neon
-import { connectReadOnly } from '../scripts/lib/database.js';
-import { localDatabaseUrl, readEnvFile, requireVariables } from '../scripts/lib/env.js';
 import { createApp } from './app.js';
-import { describeDatabaseError } from './errors.js';
-import { checkSchema, OLDER_DATABASE_MESSAGE } from './schema.js';
+import { openDatabase } from './db/connection.js';
+import { checkSchema, OLDER_DATABASE_MESSAGE } from './db/version.js';
+import { describeDatabaseError } from './http/errors.js';
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT || 3000);
 const useNeon = process.argv.includes('--neon');
 
-let url;
+let db;
 try {
-  const env = useNeon ? readEnvFile('.env') : {};
-  if (useNeon) requireVariables(env, ['DATABASE_URL']);
-  url = useNeon ? env.DATABASE_URL : localDatabaseUrl();
+  db = openDatabase({ neon: useNeon });
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Configuration is missing.');
   process.exit(1);
 }
 
-const db = connectReadOnly(url);
 try {
   await checkSchema(db);
 } catch (error) {
