@@ -1,0 +1,41 @@
+.drawer {
+  background: var(--soft);
+  border-block-end: 1px solid var(--line);
+  padding-block: 1.5rem;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+}
+.languages {
+  display: none;
+}
+p {
+  margin-block-start: 1.25rem;
+  max-inline-size: 60rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  line-height: var(--tall, 1.55);
+  color: var(--quiet);
+}
+b {
+  font-weight: var(--bold);
+  color: var(--ink);
+}
+@media (max-width: 699px) {
+  .languages {
+    display: block;
+    inline-size: 100%;
+  }
+  .field {
+    flex: 1 1 8rem;
+  }
+  .field select {
+    inline-size: 100%;
+  }
+  .keys {
+    display: none;
+  }
+}

@@ -1,0 +1,179 @@
+:host {
+  display: block;
+  padding-block: 1.5rem 6rem;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: var(--tall, 1.45);
+  color: var(--quiet);
+}
+.back:hover {
+  color: var(--ink);
+}
+.facts {
+  margin-block-start: 0.5rem;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: var(--tall, 1.55);
+  color: var(--quiet);
+}
+.facts a {
+  color: var(--colour);
+  font-weight: var(--bold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+h1 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem 4.5rem;
+  margin-block-start: 1rem;
+  font-size: inherit;
+}
+h1 span {
+  font-size: clamp(2.125rem, 3.4vw, 2.875rem);
+  line-height: var(--tall, 1.1);
+  text-wrap: pretty;
+}
+h1 [lang='ur'] {
+  font-size: clamp(1.5625rem, 2.3vw, 1.9375rem);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 1.75rem;
+}
+figure {
+  --shape: 2;
+  margin: 2.25rem 0 0;
+}
+figure brief-picture {
+  inline-size: 100%;
+  max-block-size: min(52vh, 34rem);
+}
+figcaption {
+  margin-block-start: 0.5rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  color: var(--quiet);
+}
+.what {
+  margin-block-start: 3.5rem;
+}
+.changed {
+  max-inline-size: 66ch;
+  margin-block-end: 1.5rem;
+  color: var(--text);
+}
+.changed b {
+  font-weight: 600;
+}
+section {
+  margin-block-start: 4.5rem;
+}
+h2 {
+  font-size: 1.75rem;
+  margin-block-end: 1.25rem;
+}
+section.why_it_matters {
+  padding: 2.75rem clamp(1.5rem, 4vw, 3.25rem) 3rem;
+  border-radius: 4px;
+  background: var(--tint);
+}
+.why_it_matters h2,
+.more h2 {
+  color: var(--colour);
+}
+.reports small {
+  margin-block-start: 1rem;
+}
+.version {
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--line);
+}
+.version small {
+  margin-block-end: 0.5rem;
+}
+.more {
+  margin-block-start: 5.5rem;
+}
+.more h2 {
+  font-size: 2rem;
+}
+.next {
+  display: inline-flex;
+  align-items: center;
+  margin-block-start: 3rem;
+}
+@media (max-width: 699px) {
+  :host {
+    padding-block: 0.5rem 2.5rem;
+  }
+  .actions {
+    gap: 0.5rem;
+  }
+  .actions .pill {
+    padding-inline: 0.875rem;
+    font-size: 0.9375rem;
+  }
+  figure {
+    --shape: 3 / 2;
+    margin-block-start: 1.5rem;
+  }
+  .what {
+    margin-block-start: 1.75rem;
+  }
+  section {
+    margin-block-start: 3rem;
+  }
+}
+@media print {
+  :host {
+    padding: 0;
+  }
+  h1 {
+    display: flex;
+    gap: 14pt;
+    margin-block-start: 4pt;
+  }
+  h1 span {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    font-size: 15pt;
+  }
+  h1 [lang='ur'] {
+    font-size: 14pt;
+  }
+  /* A small picture beside the text. */
+  .opening {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 12pt;
+    margin-block-start: 8pt;
+  }
+  figure {
+    --shape: 4 / 3;
+    flex: 0 0 42mm;
+    margin: 0;
+  }
+  .what {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+  }
+  section,
+  section.why_it_matters {
+    margin-block-start: 9pt;
+    padding: 0;
+  }
+  h2 {
+    font-size: 11pt;
+    margin-block-end: 3pt;
+  }
+}

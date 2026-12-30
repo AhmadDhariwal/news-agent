@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-block-start: 2rem;
+  font-family: var(--sans);
+}
+.edition {
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: var(--bold);
+}
+/* The list of the browser, without its frame. It is as wide as the chosen edition. */
+select {
+  appearance: none;
+  field-sizing: content;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font-weight: var(--bold);
+}
+option {
+  font-weight: 400;
+  background: var(--paper);
+}
+svg {
+  flex: none;
+  pointer-events: none;
+}
+path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+@media (min-width: 700px) and (max-height: 500px) {
+  .bar {
+    padding-block-start: 0.5rem;
+  }
+}
+@media (max-width: 699px) {
+  .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 1rem;
+    padding-block-start: 1rem;
+  }
+  /* "12 new" stands below the edition, and the switch beside both. */
+  brief-tools {
+    display: contents;
+  }
+  brief-tools ::ng-deep {
+    .news {
+      order: 3;
+      justify-self: start;
+      font-size: 0.9375rem;
+    }
+    brief-switch {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+      align-self: center;
+    }
+  }
+}
+@media print {
+  .print-only h1 {
+    padding-block-end: 4pt;
+    border-block-end: 1pt solid #999;
+  }
+}

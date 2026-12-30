@@ -1,0 +1,19 @@
+@for (part of parts(); track part.lang) {
+  <div
+    [class.second]="part.second"
+    [attr.lang]="part.lang"
+    [attr.dir]="part.lang === 'ur' ? 'rtl' : 'ltr'"
+  >
+    @if (part.headline) {
+      <p class="also">{{ part.headline }}</p>
+    }
+    @if (part.what) {
+      <p class="what">{{ part.what }}</p>
+    }
+    @if (part.why) {
+      <p class="why">
+        <b>{{ part.lang === 'ur' ? 'اہمیت:' : 'Why it matters:' }}</b> {{ part.why }}
+      </p>
+    }
+  </div>
+}

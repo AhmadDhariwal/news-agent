@@ -1,0 +1,47 @@
+<div
+  briefShortcuts
+  [attr.dir]="settings.ur() ? 'rtl' : 'ltr'"
+  [attr.lang]="settings.ur() ? 'ur' : 'en'"
+  [attr.data-theme]="settings.dark() ? 'dark' : 'light'"
+>
+  <button type="button" class="skip pill screen-only" (click)="news.focus()">
+    {{ settings.text('Skip to the news', 'سیدھے خبروں پر جائیں') }}
+  </button>
+  <brief-header />
+  @if (reading.menu() === 'settings') {
+    <brief-settings-menu />
+  }
+  @if (reading.help()) {
+    <aside class="note wrap screen-only">
+      J / K · Next / previous &nbsp; Enter · Open &nbsp; S · Save &nbsp; / · Search &nbsp; ? · Help
+      <button type="button" class="pill" (click)="reading.help.set(false)">
+        {{ settings.text('Close', 'بند کریں') }}
+      </button>
+    </aside>
+  }
+  @if (watch.newer()) {
+    <div class="new-edition screen-only" role="status">
+      <button type="button" class="pill" (click)="watch.openNewer()">
+        {{ watch.buttonLabel() }}
+      </button>
+    </div>
+  }
+  @if (!reading.memory()) {
+    <aside class="note wrap screen-only" role="status">
+      {{
+        settings.text(
+          'This browser does not keep your choices. They last until you close the page.',
+          'یہ براؤزر آپ کی ترتیبات محفوظ نہیں رکھتا۔ یہ صفحہ بند کرنے تک رہیں گی۔'
+        )
+      }}
+    </aside>
+  }
+  <main #news tabindex="-1"><router-outlet /></main>
+  <brief-footer />
+  <div class="toast screen-only" role="status">
+    @if (reading.message()) {
+      <span>{{ reading.message() }}</span>
+    }
+  </div>
+  <brief-phone-bar />
+</div>

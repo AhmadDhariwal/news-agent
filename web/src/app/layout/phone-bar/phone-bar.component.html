@@ -1,0 +1,39 @@
+@if (reading.menu() === 'sections') {
+  <nav class="list" [attr.aria-label]="settings.label('Sections')">
+    @for (page of menu.sections(); track page.link) {
+      <a [routerLink]="page.link" [queryParams]="{ lang: settings.mode() }">{{ page.label }}</a>
+    }
+  </nav>
+}
+<nav class="phone" [attr.aria-label]="settings.text('Main menu', 'مرکزی مینو')">
+  <a
+    [routerLink]="menu.today().link"
+    routerLinkActive="active"
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="{
+      paths: 'exact',
+      queryParams: 'ignored',
+      matrixParams: 'ignored',
+      fragment: 'ignored',
+    }"
+    [queryParams]="{ lang: settings.mode() }"
+    ><brief-icon name="today" />{{ menu.today().label }}</a
+  >
+  <button
+    type="button"
+    [class.active]="reading.menu() === 'sections'"
+    [attr.aria-expanded]="reading.menu() === 'sections'"
+    (click)="reading.menu.set(reading.menu() === 'sections' ? '' : 'sections')"
+  >
+    <brief-icon name="sections" />{{ settings.label('Sections') }}
+  </button>
+  @for (page of menu.tools(); track page.link) {
+    <a
+      [routerLink]="page.link"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      [queryParams]="{ lang: settings.mode() }"
+      ><brief-icon [name]="page.icon" />{{ page.label }}</a
+    >
+  }
+</nav>

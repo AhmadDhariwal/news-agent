@@ -1,0 +1,72 @@
+/* The row around it may give --size and --size-ur for the headline. */
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+.card {
+  position: relative;
+}
+brief-picture {
+  margin-block-end: 1rem;
+}
+.label {
+  margin-block-end: 0.25rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: var(--bold);
+  line-height: var(--tall, 1.45);
+  color: var(--colour);
+  text-transform: capitalize;
+}
+/* The headline takes the place of a missing picture, in the same shape. */
+.box {
+  --title: var(--colour);
+  aspect-ratio: var(--shape, 3 / 2);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.25rem 1.5rem;
+  margin-block-end: 1rem;
+  border-radius: 4px;
+  background: var(--box, var(--tint));
+}
+.quick {
+  --size: 1.3125rem;
+  --size-ur: 1.1875rem;
+  --also-size: 1rem;
+}
+.large {
+  --size: clamp(1.6875rem, 2vw, 2.375rem);
+  --size-ur: clamp(1.5rem, 1.6vw, 1.875rem);
+  --line-height: 1.16;
+  --text-size: clamp(1.0625rem, 0.95vw, 1.1875rem);
+  --also-size: clamp(1.25rem, 1.3vw, 1.4375rem);
+  --also-colour: var(--ink);
+  --also-gap: 1rem;
+  --text-gap: 0.75rem;
+}
+.large :is(brief-picture, .box) {
+  margin-block-end: 1.375rem;
+}
+/* Beside other stories the picture grows a little, so that both sides end together. */
+:host(.fill) .card {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+:host(.fill) :is(brief-picture, .box) {
+  flex: 1 0 auto;
+  max-block-size: 36rem;
+}
+@media (min-width: 1500px) {
+  :host(.fill) .card {
+    --shape: 16 / 9;
+  }
+}
+@media (max-width: 699px) {
+  .large {
+    --size: 1.625rem;
+    --size-ur: 1.4375rem;
+    --also-size: 1.125rem;
+  }
+}

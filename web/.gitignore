@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.angular/
+shots/
+.dev.vars*
+.wrangler/

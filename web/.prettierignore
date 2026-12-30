@@ -1,0 +1,5 @@
+package-lock.json
+shots/
+.angular/
+dist/
+node_modules/

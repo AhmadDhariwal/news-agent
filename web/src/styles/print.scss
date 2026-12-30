@@ -1,0 +1,64 @@
+/* Paper and PDF. The stories themselves are printed by shared/print-stories. */
+@page {
+  size: A4;
+  margin: 15mm 14mm 16mm;
+  @bottom-center {
+    content: counter(page);
+    font:
+      8.5pt 'IBM Plex Sans Variable',
+      sans-serif;
+    color: #444;
+  }
+}
+@media print {
+  html {
+    font-size: 10pt !important;
+  }
+  [data-theme] {
+    --paper: white;
+    --soft: white;
+    --ink: #111;
+    --text: #111;
+    --second: #111;
+    --quiet: #444;
+    --line: #bbb;
+    --edge: #bbb;
+    --accent: #111;
+    --new: #111;
+    --side: 0px;
+    min-height: auto;
+    color-scheme: light;
+  }
+  [data-theme] [data-section] {
+    --colour: #111;
+    --tint: white;
+  }
+  .wrap {
+    max-inline-size: none;
+  }
+  .screen-only,
+  button,
+  iframe {
+    display: none !important;
+  }
+  h1 {
+    font-size: 16pt;
+    line-height: var(--tall, 1.25);
+  }
+  h2 {
+    font-size: 12pt;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  figure {
+    break-inside: avoid;
+  }
+  a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 7.5pt;
+    color: #444;
+  }
+}

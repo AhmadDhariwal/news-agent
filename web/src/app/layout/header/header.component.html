@@ -1,0 +1,26 @@
+<header id="top" class="screen-only">
+  <div class="wrap toolbar">
+    <small class="day">
+      {{ today() }}
+      @if (settings.demo()) {
+        <span>· {{ settings.text('Demo data', 'مثالی خبریں') }}</span>
+      }
+    </small>
+    <a class="brand" lang="en" routerLink="/" [queryParams]="{ lang: settings.mode() }"
+      >The Daily Brief</a
+    >
+    <div class="choices">
+      <brief-language-choice class="languages" />
+      <button
+        type="button"
+        class="settings"
+        [attr.aria-label]="settings.text('Language and settings', 'زبان اور ترتیبات')"
+        [attr.aria-expanded]="reading.menu() === 'settings'"
+        (click)="reading.menu.set(reading.menu() === 'settings' ? '' : 'settings')"
+      >
+        <brief-icon name="settings" [size]="24" />
+      </button>
+    </div>
+  </div>
+  <brief-section-menu />
+</header>

@@ -1,0 +1,51 @@
+:host {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0 0.625rem;
+  margin-block-start: 0.375rem;
+  color: var(--quiet);
+  container-type: inline-size;
+}
+small {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+.short-note {
+  display: none;
+}
+@container (max-width: 24rem) {
+  .full-note {
+    display: none;
+  }
+  .short-note {
+    display: inline;
+  }
+}
+.new {
+  font-weight: var(--bold);
+  color: var(--new);
+}
+.here {
+  flex: none;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  color: var(--quiet);
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-underline-offset: 0.3em;
+}
+.here:hover,
+.here[aria-expanded='true'] {
+  color: var(--ink);
+}
+.here,
+brief-save {
+  position: relative;
+  z-index: 2;
+}
+/* The icon, not its touch area, ends at the edge of the column. */
+brief-save {
+  flex: none;
+  margin-inline-end: -12px;
+}

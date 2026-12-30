@@ -1,0 +1,68 @@
+:host > div {
+  display: flex;
+  flex-direction: column;
+}
+main {
+  flex: 1;
+}
+main:focus {
+  outline: 0;
+}
+/* Only visible after the first Tab, for readers without a mouse. */
+.skip:not(:focus) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  min-block-size: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.skip:focus {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 6;
+}
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  inline-size: 100%;
+  padding-block: 0.75rem;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+.new-edition {
+  display: grid;
+  justify-items: center;
+  margin-block-start: 0.75rem;
+}
+.new-edition button {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: var(--bold);
+}
+.toast {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(1.5rem + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.toast span {
+  max-inline-size: 90%;
+  padding: 0.6rem 1.25rem;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+}
+@media (max-width: 699px) {
+  .toast {
+    inset-block-end: calc(5rem + env(safe-area-inset-bottom));
+  }
+}

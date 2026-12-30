@@ -1,0 +1,83 @@
+/* What all pages with a list share: the title, the filters and the distances. */
+:host {
+  display: block;
+  padding-block: 3rem 5.5rem;
+}
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+}
+/* An edition: the numbers, the view and the button for paper in one row. */
+.head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+}
+h1 {
+  color: var(--colour, var(--ink));
+}
+.explain {
+  max-inline-size: 40rem;
+  margin-block-start: 0.5rem;
+  color: var(--text);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  margin-block-start: 1.75rem;
+}
+.results,
+.group {
+  margin-block-start: 3rem;
+}
+.group .results {
+  margin-block-start: 0;
+}
+.group h2 {
+  margin-block-end: 1.5rem;
+}
+.group + .group {
+  margin-block-start: 4.5rem;
+}
+@media (max-width: 699px) {
+  :host {
+    padding-block: 1.75rem 2.5rem;
+  }
+  .filters {
+    gap: 0.75rem;
+  }
+  .filters .field {
+    flex: 1 1 8rem;
+  }
+  .filters :is(select, input) {
+    inline-size: 100%;
+  }
+  .results,
+  .group {
+    margin-block-start: 1.75rem;
+  }
+  .group .results {
+    margin-block-start: 0;
+  }
+  .group h2 {
+    margin-block-end: 0.75rem;
+  }
+}
+@media print {
+  :host {
+    padding-block: 0;
+  }
+  .page-head {
+    padding-block-end: 4pt;
+  }
+  .results,
+  .group {
+    margin-block-start: 6pt;
+  }
+}

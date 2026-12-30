@@ -1,0 +1,126 @@
+<div class="wrap">
+  <a
+    class="back screen-only"
+    [routerLink]="back().path"
+    [queryParams]="backQuery()"
+    (click)="restoreBack()"
+    >{{ settings.ur() ? '→ ' + backLabel() : '← ' + backLabel() }}</a
+  >
+  @if (story.error()) {
+    @if (notFound()) {
+      <p class="message" role="alert">
+        {{ settings.text('This story was not found.', 'یہ خبر نہیں ملی۔') }}
+      </p>
+    } @else {
+      <brief-load-error (retry)="story.reload()" />
+    }
+  } @else if (story.value(); as s) {
+    <article [attr.data-detail]="s.story_id" [attr.data-section]="s.category">
+      <p class="facts">
+        <a [routerLink]="sectionLink()" [queryParams]="{ lang: settings.mode() }">{{
+          settings.label(sectionName())
+        }}</a>{{ facts() }}
+      </p>
+      <h1>
+        @for (text of texts(); track text.lang) {
+          <span [attr.lang]="text.lang" [attr.dir]="text.lang === 'ur' ? 'rtl' : 'ltr'">{{
+            text.copy.headline
+          }}</span>
+        }
+      </h1>
+      <div class="actions screen-only">
+        <button type="button" class="pill" (click)="saving.toggle(s.story_id)">
+          {{
+            reading.saved().includes(s.story_id)
+              ? settings.text('Remove from saved', 'محفوظ سے ہٹائیں')
+              : settings.text('Save', 'محفوظ کریں')
+          }}
+        </button>
+        <button type="button" class="pill" (click)="copy()">
+          {{ settings.text('Copy link', 'لنک کاپی کریں') }}
+        </button>
+        <button type="button" class="pill" (click)="print()">
+          {{ settings.text('Download PDF', 'پی ڈی ایف') }}
+        </button>
+      </div>
+      <brief-video [video]="s.video" />
+      <div class="opening">
+        @if (pictures.of(s)) {
+          <figure>
+            <brief-picture [item]="s" [first]="true" />
+            @if (s.sources.length === 1) {
+              <figcaption>
+                {{ settings.text('Picture:', 'تصویر:') }} {{ s.sources[0].name }}
+              </figcaption>
+            }
+          </figure>
+        }
+        <div class="what">
+          @if (s.what_changed) {
+            <p class="changed" lang="en" dir="ltr"><b>What changed:</b> {{ s.what_changed }}</p>
+          }
+          <brief-two-languages [sides]="main()" />
+        </div>
+      </div>
+      @for (field of extras(); track field.key) {
+        <section [class]="field.key">
+          <h2>{{ field.title }}</h2>
+          <brief-two-languages [sides]="field.sides" />
+        </section>
+      }
+      <section class="reports">
+        <h2>{{ settings.text('Read the full reports', 'مکمل خبریں پڑھیں') }}</h2>
+        <brief-reports [sources]="s.sources" />
+        <small>{{ origin() }}</small>
+      </section>
+      @if (s.read_also.length) {
+        <section>
+          <h2>{{ settings.text('Read also', 'یہ بھی پڑھیں') }}</h2>
+          <brief-reports [sources]="s.read_also" />
+        </section>
+      }
+      @if (s.earlier.length) {
+        <section class="screen-only">
+          <h2>{{ settings.text('Earlier versions', 'پہلے کی خبریں') }}</h2>
+          @for (item of s.earlier; track $index) {
+            <div class="version">
+              <small>{{ time(item) }}</small>
+              <brief-two-languages [sides]="shortSides(item)" />
+            </div>
+          }
+        </section>
+      }
+      @if (s.related.length) {
+        <section class="screen-only">
+          <h2>{{ settings.text('More about this event', 'اسی واقعے کی مزید خبریں') }}</h2>
+          <brief-grid [items]="s.related" />
+        </section>
+      }
+      @if (reading.next(s.story_id); as next) {
+        <a
+          class="next pill screen-only"
+          [routerLink]="['/story', next]"
+          queryParamsHandling="preserve"
+          >{{ settings.text('Next story →', 'اگلی خبر ←') }}</a
+        >
+      }
+      @if (more().length) {
+        <section class="more screen-only">
+          <h2>
+            {{
+              settings.text(
+                'More from ' + sectionName(),
+                settings.label(sectionName()) + ' کی مزید خبریں'
+              )
+            }}
+          </h2>
+          <brief-grid [items]="more()" />
+        </section>
+      }
+    </article>
+  } @else {
+    <div class="loading" role="status">
+      <span class="unseen">{{ settings.text('Loading', 'لوڈ ہو رہا ہے') }}</span>
+    </div>
+  }
+</div>

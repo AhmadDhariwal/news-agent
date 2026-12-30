@@ -1,0 +1,82 @@
+<div class="wrap">
+  <p class="print-only">The Daily Brief</p>
+  <div class="page-head">
+    <h1>{{ title() }}</h1>
+  </div>
+  <div class="filters screen-only">
+    <label class="field"
+      >{{ settings.text('Region', 'خطہ')
+      }}<select
+        #area
+        [value]="filters.value('region')"
+        (change)="filters.change('region', area.value)"
+      >
+        <option value="">{{ settings.text('All regions', 'تمام خطے') }}</option>
+        @for (r of regions; track r) {
+          <option [value]="r">{{ region(r) }}</option>
+        }
+      </select></label
+    >
+    <label class="field"
+      >{{ settings.text('Date', 'تاریخ')
+      }}<input
+        #date
+        type="date"
+        [value]="filters.value('date')"
+        (change)="filters.change('date', date.value)"
+    /></label>
+    <button type="button" class="pill" (click)="filters.clear()">
+      {{ settings.text('Clear filters', 'فلٹر ہٹائیں') }}
+    </button>
+  </div>
+  @if (result.error()) {
+    <brief-load-error (retry)="result.reload()" />
+  } @else if (result.hasValue()) {
+    @for (g of groups(); track g.name) {
+      <section class="group">
+        <h2>{{ region(g.name) }}</h2>
+        <div class="links">
+          @for (row of rows(g.items); track row[0].id) {
+            <div [class]="'line plain columns-' + row.length">
+              @for (h of row; track h.id) {
+                <article
+                  class="external"
+                  [attr.lang]="h.language === 'ur' ? 'ur' : 'en'"
+                  [attr.dir]="h.language === 'ur' ? 'rtl' : 'ltr'"
+                >
+                  <h3>
+                    @if (safe(h.url); as url) {
+                      <a [href]="url" target="_blank" rel="noopener noreferrer"
+                        >{{ h.title }}<span class="out" aria-hidden="true">&#8288;&nbsp;↗</span></a
+                      >
+                    }
+                  </h3>
+                  @if (h.summary) {
+                    <p>{{ h.summary }}</p>
+                  }
+                  <small lang="en" dir="ltr"
+                    >{{ h.source }}{{ h.label ? ' (' + h.label + ')' : '' }}</small
+                  >
+                </article>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    } @empty {
+      <p class="message">
+        {{
+          settings.text(
+            'Here are links to news of publishers whose texts may not be shown on this site. None was found for this choice.',
+            'یہاں ان اداروں کی خبروں کے لنک ہوتے ہیں جن کا متن اس سائٹ پر نہیں دکھایا جا سکتا۔ اس انتخاب کی کوئی سرخی نہیں ملی۔'
+          )
+        }}
+      </p>
+    }
+    <brief-pager [more]="more()" />
+  } @else {
+    <div class="loading" role="status">
+      <span class="unseen">{{ settings.text('Loading', 'لوڈ ہو رہا ہے') }}</span>
+    </div>
+  }
+</div>

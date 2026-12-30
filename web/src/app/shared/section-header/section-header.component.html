@@ -1,0 +1,9 @@
+<h2>
+  @if (!settings.ur()) {
+    <span lang="en">{{ section().name }}</span>
+  }
+  @if (settings.mode() !== 'en') {
+    <span class="ur" lang="ur">{{ section().ur }}</span>
+  }
+</h2>
+<a [routerLink]="section().link" [queryParams]="{ lang: settings.mode() }">{{ all() }}</a>

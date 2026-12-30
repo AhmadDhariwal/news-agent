@@ -1,0 +1,112 @@
+# The Daily Brief
+
+From the `news-agent-web` worktree root, run `npm --prefix web ci` followed by `npm --prefix web run demo`. The root `start` script belongs to the news pipeline.
+
+## Running locally
+
+Run these commands inside `web/` with Node 24.19 and npm:
+
+```sh
+npm ci
+npm run demo    # Offline demo with 6 fictional editions (30 stories in the latest)
+npm run demo:real  # Offline demo like a real day: 60 invented stories, no sent edition
+npm run local   # Local Docker database (server/server.js + Angular dev server)
+npm run live    # Live Neon database (server/server.js --neon + Angular dev server; owner only)
+```
+
+- All commands check ports `3000` and `4200` before starting and report clearly if either port is busy.
+- `npm run local` and `npm run live` start the read-only API on `127.0.0.1:3000`, wait until `/health` responds, launch Angular on `http://localhost:4200`, and stop both processes on Ctrl+C.
+- Before listening, `server/server.js` verifies migration `004_next_phase.sql` columns exist. If the database is older, it stops with: `The database is older than this website. Deploy the news system first.`
+- Every database query runs inside a `BEGIN READ ONLY` transaction. Server logs print only the kind of database error (never addresses, passwords, or article text); the browser shows a simple message.
+
+## Where everything is
+
+One question decides where code goes: does it fetch, does it decide, or does it draw?
+
+```text
+server/                    the read-only API
+  app.js                   puts the routes together
+  server.js                starts it on this computer
+  worker.js                starts it at Cloudflare, only for readers who logged in
+  routes/                  one file per address: checks the input, sends the answer
+  queries/                 one file per kind of answer: talks to the database, nothing else
+  http/                    input checks, filters, errors, and the check of the login (access.js)
+  db/                      the read-only connections, the check of the database version,
+                           and the database user of the website (web-reader.sql)
+
+web/src/app/
+  core/                    no HTML in here
+    api.ts                 the only file that calls the server
+    models.ts              the shape of every answer
+    settings.ts            language, dark mode (and every label in two languages)
+    reading.ts             saved stories, last visit, Full or Quick, text size
+    arrange.ts             which story stands where, so that no row has a hole
+    story-text.ts          which text of a story is shown, and how much of it
+    format.ts, sentences.ts, sections.ts, links.ts     small helpers without state
+  layout/                  what stands around every page: header, menus, phone bar, footer
+  pages/                   one folder per page: loads the data and places the parts
+  shared/                  parts that several pages use: they get inputs and never load data
+    story-lead             one story over the full width, the picture beside the text
+    story-card             the picture above the text, for rows of 2, 3 or 4 stories
+    story-row              the text with a small picture, for lists and phones
+    story-grid             puts equal stories into full rows
+    story-title, story-text, story-meta     the pieces of all three: headline, text, last line
+web/src/styles/            tokens (colours, sizes), base, typography, print
+```
+
+How one page is made: the browser opens `/world`. `app.routes.ts` picks `pages/section`. That page asks `core/api.ts`, which calls `/api/stories`. On the server `routes/stories.js` checks the input and calls `queries/stories.js`. The answer goes back the same way, and the page gives each story to a part in `shared/`.
+
+Rules that keep it simple:
+
+- No SQL in `routes/`. No `req` or `res` in `queries/`.
+- A page never calls the server by itself, and a part in `shared/` never loads anything.
+- One job per file. Over 150 lines is a sign to split it.
+- To add a page: a function in `core/api.ts`, a folder in `pages/`, one line in `app.routes.ts`.
+
+## Demo data & design notes
+
+- Six fictional editions simulate two publishing days (10 stories each in editions 1–5; 30 stories in edition 6, covering long English and Urdu headlines, missing/broken pictures, non-AI stories, English-only and Urdu-only stories, updates with earlier versions, 8 sources with state/government labels, `Read also`, related stories, older >48h stories, and pre-migration-004 stories without region/country/reading).
+- An email with 30 stories appears completely at every width, also on a phone.
+- `demo:real` (`dev/real-stories.js`) has 30 Pakistan, 12 World, 7 Business, 6 Technology, 4 Sport and 1 Entertainment story from the last 24 hours. Texts are long and short, some stories have no picture and some have one language. Check every design change with both demos.
+- Returning to an open tab after 10 minutes or more checks `/api/editions?page=1` once and displays a small "New edition: ..." button without replacing the page or polling in the background.
+- Newsreader, IBM Plex Sans, and Noto Nastaliq Urdu are self-hosted via npm under SIL OFL 1.1.
+- Print stylesheets format single stories and 30-story editions (about 8 A4 pages) with English and Urdu side by side, small pictures beside the text, page numbers, source URLs, and the edition date/time as the title.
+
+## How the pages work
+
+- **Design.** The look follows `web/design/` and `web/WEB-LIVE.md`. Colours are in `styles/tokens.scss`: an element with `data-section="world"` gives everything inside it the colour of World.
+- **Today, Full.** The main story, four important ones, then the sections. Pakistan and World come first. Two small sections with 3 or more stories stand beside each other; every other one gets the full width. Without a sent email the limits are 10 stories in Pakistan and World and 4 in the others.
+- **Today, Quick.** At most 6 stories in Pakistan and World and 3 in the others, on a phone 3 in each.
+- **Rows.** 3 columns from 1100 px, 2 from 700 px, 1 on phones. `rowSizes()` in `core/arrange.ts` never leaves one story alone below a full row. `e2e/amounts.js` checks 0 to 30 stories in a section.
+- **Texts.** Large stories show the complete `what_happened`. The others show whole sentences up to about 170 letters, and Quick shows one sentence. "Read here" opens the rest in the same place (`core/stay-put.ts` keeps the page still).
+- **No picture.** In a row with pictures the headline stands on a box in the colour of the section. `core/pictures.ts` remembers pictures that did not load, so they get the same box.
+- **Once per page.** The same story, or two stories with the same `event_id`, are never twice on Today. After an email, at most five important new stories stand under "Since the last email".
+- **Order.** `importance × 0.5^(age in days)`, the same rule as the email (`scoreStory` in `src/rank.js`). Without a sent edition, `/api/home` uses it for the lead and for all sections.
+- **New stories.** `?show=new` in the address shows only stories since the last visit. The API gets `since` (the time of the last visit) and `only=new`, and returns `total` and `new_total` for the two numbers. When more than half are new, single stories are not marked.
+- **Saved stories.** Only their numbers are kept, in this browser (`localStorage`). A removed story stays on the Saved page until the page is left, so that a mistake can be undone.
+- **Short texts.** `excerpt()` in `core/sentences.ts` never ends at an abbreviation such as `J.D.`, `Rs.`, `U.S.` or `Dr.`.
+
+## Pictures and video
+
+The demo API generates its SVG illustrations locally. Story 56 has a deliberately broken picture URL (`/api/pictures/missing`) to verify graceful removal. External images use HTTPS without a referrer. A video player appears only after a click (`youtube-nocookie.com`).
+
+## Hosting
+
+Prepared but not deployed. `HOSTING.md` has the steps for the owner, and `wrangler.jsonc` the settings. `npm run test:cloud` starts the Cloudflare version on this computer with invented news and checks right, wrong and missing tokens. `npm run measure:cloud` measures the CPU time of every address. After a new migration, add new columns to `server/db/web-reader.sql` and run it again.
+
+## Verification
+
+- Root tests (including read-only transaction, migration-004 check, email parity, and safe error logging): `npm test` from the repository root.
+- Web unit tests, demo API + port-check tests, and production bundle + 170 kB first-page gzip budget:
+  - `npm test`
+  - `node --test dev/api.test.js`
+  - `npm run build`
+- Full Playwright browser suite. It serves the built `dist/browser` with both demos on free ports, so run `npm run build` first:
+  - `node e2e/run.js` runs all scripts, two at a time. `node e2e/run.js flow.js real.js` runs only these.
+  - `rules.js` holds the rules of the design. `bands.js` checks them on both demos, and `amounts.js` with any number of stories. `real.js` follows a reader through the real demo.
+  - `shots.js` takes full-page pictures of Today in both demos, both views, three languages and four widths. Open `web/shots/full/index.html` to see them all.
+  - Screenshots and PDFs are written to ignored `web/shots/`. Never save screenshots of real news.
+
+## Needed from main
+
+Save an optional video per story version and return it in list and detail responses. Use `null` when absent. Otherwise store `youtube_id` (exactly 11 ASCII letters, digits, underscores or hyphens), `title` and `channel` as plain text from a verified source. Do not store embed code or player URLs. Never attach media to restricted headlines.

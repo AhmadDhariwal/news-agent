@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "cli": { "analytics": false },
+  "projects": {
+    "brief": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "index": "src/index.html",
+            "tsConfig": "tsconfig.json",
+            "styles": [
+              "src/styles/tokens.scss",
+              "src/styles/base.scss",
+              "src/styles/typography.scss",
+              "src/styles/print.scss"
+            ],
+            "outputPath": "dist",
+            "assets": [{ "glob": "**/*", "input": "public" }]
+          },
+          "configurations": {
+            "production": {
+              "optimization": {
+                "scripts": true,
+                "styles": { "minify": true, "inlineCritical": false },
+                "fonts": false
+              },
+              "budgets": [{ "type": "initial", "maximumError": "550kb" }]
+            },
+            "development": { "optimization": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "buildTarget": "brief:build:development" }
+        },
+        "test": { "builder": "@angular/build:unit-test" }
+      }
+    }
+  }
+}

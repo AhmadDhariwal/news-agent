@@ -1,0 +1,42 @@
+nav {
+  border-block: 1px solid var(--line);
+}
+.wrap {
+  display: flex;
+  gap: 0 clamp(0.625rem, 1.4vw, 1.875rem);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+a {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-block-size: 48px;
+  padding-block-start: 3px;
+  border-block-end: 3px solid transparent;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: var(--tall, 1.45);
+}
+@media (max-width: 1099px) {
+  a {
+    font-size: 0.9375rem;
+  }
+}
+a:hover {
+  color: var(--accent);
+}
+.active {
+  border-block-end-color: var(--colour, var(--ink));
+  color: var(--colour, var(--ink));
+  font-weight: var(--bold);
+}
+.space {
+  flex: 1 1 0.5rem;
+}
+/* The line of the keyboard focus would be cut at the edge of a scrolling menu. */
+a:focus-visible {
+  outline-offset: -3px;
+}

@@ -1,0 +1,19 @@
+@let s = item();
+<article
+  class="card"
+  [class.with-picture]="shown()"
+  [class.open]="reading.opened() === s.story_id"
+  [attr.data-section]="s.category"
+>
+  <div class="head">
+    @if (label()) {
+      <p class="label">{{ settings.label(s.category) }}</p>
+    }
+    <brief-title [item]="s" [level]="level()" />
+  </div>
+  @if (shown()) {
+    <brief-picture [item]="s" />
+  }
+  <brief-text [item]="s" [length]="reading.quick() ? 'line' : 'short'" />
+  <brief-meta [item]="s" [place]="!label()" />
+</article>

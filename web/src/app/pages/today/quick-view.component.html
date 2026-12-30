@@ -1,0 +1,14 @@
+<div class="wrap">
+  @if (page().sinceEmail.length) {
+    <section>
+      <h2>{{ settings.text('Since the last email', 'آخری ای میل کے بعد') }}</h2>
+      <brief-grid [items]="picturesFirst(page().sinceEmail)" [label]="true" />
+    </section>
+  }
+  @for (section of page().sections; track section.id) {
+    <section [id]="section.name" [attr.data-section]="section.id">
+      <brief-section-header [section]="section" [total]="totals()[section.id]" link="middle" />
+      <brief-grid [items]="picturesFirst(section.stories)" />
+    </section>
+  }
+</div>

@@ -1,0 +1,19 @@
+:host {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+}
+button.news {
+  color: var(--new);
+  font-weight: var(--half);
+}
+button.news:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+@media (max-width: 699px) {
+  .since {
+    display: none;
+  }
+}

@@ -1,0 +1,67 @@
+<div class="wrap">
+  <p class="print-only">The Daily Brief</p>
+  <div class="page-head">
+    <h1>{{ title() }}</h1>
+  </div>
+  @if (!nothingSent()) {
+    <div class="filters screen-only">
+      <label class="field"
+        >{{ settings.text('Date', 'تاریخ')
+        }}<input
+          #date
+          type="date"
+          [value]="filters.value('date')"
+          (change)="filters.change('date', date.value)"
+      /></label>
+      <button type="button" class="pill" (click)="filters.clear()">
+        {{ settings.text('Clear filters', 'فلٹر ہٹائیں') }}
+      </button>
+    </div>
+  }
+  @if (result.error()) {
+    <brief-load-error (retry)="result.reload()" />
+  } @else if (result.hasValue()) {
+    @for (day of days(); track day.date) {
+      <section class="day">
+        <h2>{{ name(day.date) }}</h2>
+        <ul>
+          @for (e of day.editions; track e.id) {
+            @let main = headline(e);
+            <li>
+              <a [routerLink]="['/edition', e.id]" [queryParams]="{ lang: settings.mode() }">
+                <span class="time">{{ time(e.slot) }}</span>
+                <span
+                  class="main"
+                  [attr.lang]="main.lang"
+                  [attr.dir]="main.lang === 'ur' ? 'rtl' : 'ltr'"
+                  >{{ main.text }}</span
+                >
+                @if (e.story_count) {
+                  <span class="count">{{
+                    settings.text(e.story_count + ' stories', e.story_count + ' خبریں')
+                  }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="message">
+        {{
+          nothingSent()
+            ? settings.text(
+                'Every sent email is kept here automatically. None has been sent from this database yet.',
+                'ہر بھیجی گئی ای میل یہاں خود بخود محفوظ ہو جاتی ہے۔ اس ڈیٹا بیس سے ابھی تک کوئی ای میل نہیں بھیجی گئی۔'
+              )
+            : settings.text('No editions for this date.', 'اس تاریخ کا شمارہ نہیں ملا۔')
+        }}
+      </p>
+    }
+    <brief-pager [more]="editions().length === 20" />
+  } @else {
+    <div class="loading" role="status">
+      <span class="unseen">{{ settings.text('Loading', 'لوڈ ہو رہا ہے') }}</span>
+    </div>
+  }
+</div>

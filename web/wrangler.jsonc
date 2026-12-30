@@ -1,0 +1,22 @@
+// The website at Cloudflare. HOSTING.md explains every step. No password or key belongs in this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "daily-brief",
+  "main": "../server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  // The built website. An unknown page opens index.html, and only /api starts the program.
+  "assets": {
+    "directory": "./dist/browser",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  // The connection to Neon. The number comes from Cloudflare and is not a secret.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+  // The program runs near the database, because it asks it several times for one page.
+  "placement": { "mode": "smart" },
+  // Without these two the website stays closed: npx wrangler secret put TEAM_DOMAIN
+  "secrets": { "required": ["TEAM_DOMAIN", "POLICY_AUD"] },
+}

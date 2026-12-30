@@ -1,0 +1,79 @@
+@use '@fontsource-variable/newsreader';
+@use '@fontsource-variable/ibm-plex-sans';
+@use '@fontsource/noto-nastaliq-urdu/arabic-400.css';
+
+/*
+ * Two sets of type, one for each language. A component writes, for example:
+ *   font-family: var(--serif); font-weight: var(--bold); line-height: var(--tall, 1.24);
+ * In Urdu the same line gives Nastaliq, no false bold and room for its long letters.
+ */
+[lang='en'] {
+  --serif: 'Newsreader Variable', Georgia, serif;
+  --sans: 'IBM Plex Sans Variable', sans-serif;
+  --bold: 600;
+  --half: 500;
+  --close: 1;
+  --tall: initial;
+  --tall-text: initial;
+}
+[lang='ur'] {
+  --serif: 'Noto Nastaliq Urdu', 'Newsreader Variable', serif;
+  --sans: 'Noto Nastaliq Urdu', 'IBM Plex Sans Variable', sans-serif;
+  --bold: 400;
+  --half: 400;
+  --close: 0;
+  --tall: 2.05;
+  --tall-text: 2.2;
+  font-synthesis-weight: none;
+}
+/* Without weight, so that a menu or a button keeps its own letters. */
+:where([lang]) {
+  font-family: var(--serif);
+  overflow-wrap: break-word;
+}
+body {
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  font-weight: 400;
+}
+/* The name of a page and of a section. */
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: var(--bold);
+  line-height: var(--tall, 1.2);
+  letter-spacing: calc(var(--close) * -0.022em);
+}
+h1 {
+  font-size: clamp(2.25rem, 2.2vw, 3rem);
+}
+h2 {
+  font-size: clamp(1.875rem, 1.65vw, 2.375rem);
+}
+small,
+button,
+select,
+input,
+label {
+  font-family: var(--sans);
+  line-height: var(--tall, 1.45);
+}
+small {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--quiet);
+}
+@media (max-width: 699px) {
+  h1 {
+    font-size: 2rem;
+  }
+  h2 {
+    font-size: 1.875rem;
+  }
+}

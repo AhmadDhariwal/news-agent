@@ -1,0 +1,66 @@
+<div class="wrap">
+  <p class="print-only">The Daily Brief</p>
+  <div class="page-head">
+    <h1>{{ title() }}</h1>
+    @if (result.hasValue()) {
+      <brief-tools [total]="total()" [fresh]="fresh()" />
+    }
+  </div>
+  <div class="filters screen-only">
+    <label class="field"
+      >{{ settings.text('Search in English or Urdu', 'تلاش')
+      }}<input
+        #search
+        type="search"
+        dir="auto"
+        maxlength="100"
+        [value]="filters.value('q')"
+        (input)="type(search.value)"
+    /></label>
+    <label class="field"
+      >{{ settings.text('Date', 'تاریخ')
+      }}<input
+        #date
+        type="date"
+        [value]="filters.value('date')"
+        (change)="filters.change('date', date.value)"
+    /></label>
+    <label class="field"
+      >{{ settings.text('Order', 'ترتیب')
+      }}<select
+        #sort
+        [value]="filters.value('sort') || 'newest'"
+        (change)="filters.change('sort', sort.value)"
+      >
+        <option value="newest">{{ settings.text('Newest', 'تازہ ترین') }}</option>
+        <option value="important">
+          {{ settings.text('Important (last 2 days)', 'اہم (آخری دو دن)') }}
+        </option>
+      </select></label
+    >
+    <button type="button" class="pill" (click)="clear()">
+      {{ settings.text('Clear filters', 'فلٹر ہٹائیں') }}
+    </button>
+  </div>
+  @if (result.error()) {
+    <brief-load-error (retry)="result.reload()" />
+  } @else if (result.hasValue()) {
+    @if (stories().length) {
+      <brief-grid class="results" [items]="stories()" [level]="2" [label]="true" />
+    } @else {
+      <p class="message">
+        {{
+          settings.text(
+            'Search finds words in the headlines and texts of all stories. Nothing was found for this choice. Try one word, in English or Urdu.',
+            'تلاش تمام خبروں کی سرخیوں اور متن میں الفاظ ڈھونڈتی ہے۔ اس انتخاب کی کوئی خبر نہیں ملی۔ انگریزی یا اردو کا ایک لفظ آزمائیں۔'
+          )
+        }}
+      </p>
+    }
+    <brief-pager [more]="more()" />
+  } @else {
+    <div class="loading" role="status">
+      <span class="unseen">{{ settings.text('Loading', 'لوڈ ہو رہا ہے') }}</span>
+    </div>
+  }
+</div>

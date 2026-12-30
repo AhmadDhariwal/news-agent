@@ -1,0 +1,93 @@
+.lead {
+  padding-block-start: 1.75rem;
+}
+.four {
+  padding-block: 4.5rem 5.5rem;
+}
+.since {
+  padding-block-end: 5.5rem;
+}
+.since h2 {
+  margin-block-end: 1.75rem;
+}
+.band > .wrap {
+  padding-block: clamp(4.5rem, 4.5vw, 6.25rem) clamp(5rem, 5vw, 6.75rem);
+}
+/* Two bands with the same background: one distance between them, not two. */
+.joined > .wrap {
+  padding-block-end: 0;
+}
+.soft {
+  background: var(--soft);
+  --box: var(--paper);
+}
+.tinted {
+  background: var(--tint);
+  --box: var(--paper);
+  --line: color-mix(in srgb, var(--colour) 26%, var(--tint));
+  --edge: color-mix(in srgb, var(--colour) 40%, var(--tint));
+  --quiet: color-mix(in srgb, var(--ink) 78%, var(--tint));
+}
+brief-section-header {
+  margin-block-end: 2.25rem;
+}
+.world {
+  --shape: 4 / 3;
+}
+.pair {
+  display: grid;
+  gap: 4rem clamp(2.5rem, 4vw, 5rem);
+}
+.pair brief-section-header,
+.band:not(.tinted) [id]:not(#World) brief-section-header {
+  --name: 2rem;
+  --name-ur: 1.25rem;
+  margin-block-end: 1.75rem;
+}
+@media (min-width: 1000px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 700px) and (max-height: 500px) {
+  .lead {
+    padding-block-start: 0.75rem;
+  }
+}
+@media (max-width: 699px) {
+  .lead {
+    padding-block-start: 1rem;
+  }
+  .four {
+    --first-line: 1px;
+    padding-block: 1.25rem 2.5rem;
+  }
+  .since,
+  .band > .wrap {
+    padding-block: 2.5rem 2.75rem;
+  }
+  .since {
+    padding-block-start: 0;
+  }
+  brief-section-header {
+    margin-block-end: 1.25rem !important;
+  }
+}
+@media print {
+  .lead,
+  .since,
+  .band > .wrap {
+    display: block;
+    padding-block: 0;
+  }
+  section {
+    margin-block-start: 8pt;
+    border-block-start: 1pt solid #333;
+  }
+  brief-section-header,
+  .since h2 {
+    --name: 11pt;
+    --name-ur: 11pt;
+    margin-block: 4pt 2pt;
+  }
+}
