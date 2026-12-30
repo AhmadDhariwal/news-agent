@@ -1,6 +1,6 @@
 // What may be sent to Gemini, and what may be accepted from it.
 import { cleanScript, countLongQuotes, fitBoth, inventedNumbers, longestCopiedRun, MIXED_EVENTS, numbersIn, sentencesOf, unequalNumbers } from './check-text.js';
-import { allCountries, countriesIn } from './countries.js';
+import { allCountries, countriesIn, readCountries } from './countries.js';
 import { areOtherNames, conceptsOf, placesOf } from './match.js';
 import { normalizeTitle } from './normalize.js';
 import { isPakistan, TOPICS, WORLD_REGIONS } from './regions.js';
@@ -276,6 +276,10 @@ function checkReading(story, request, knownNumbers, isLastTry) {
   }
   if (wordCount(english) > request.reading_max_words * 1.3) throw new Error('reading version is longer than the source allows');
   if (longestCopiedRun(english.join(' '), request.source_text) >= 20) throw new Error('reading version copies the source');
+  if (!isLastTry) {
+    const wrongSpace = spaceInCountry({ headline: '', what_happened: english.join('\n') }, { headline: '', what_happened: urdu.join('\n') });
+    if (wrongSpace) throw new Error(`reading version: ${wrongSpace}`);
+  }
   return { english, urdu };
 }
 
@@ -328,8 +332,61 @@ function hidesClaim(story, english, urdu) {
     || [urdu.headline, sentencesOf(urdu.what_happened)[0] ?? ''].some((text) => !hasName(text, story.claim_by.urdu) || !URDU_ATTRIBUTION.test(text));
 }
 
-/** The place, and names and numbers that only one language has. @param {any} story @param {any} english @param {any} urdu Checked texts. @param {string} source @returns {string | null} */
-function unequalFact(story, english, urdu, source) {
+/**
+ * Gemini knows who had an office before, and can write that name instead of the one in the source.
+ * Refused in the last try too, so the story keeps the original text of one report.
+ * @param {any} story @param {any} english @param {any} urdu Checked texts. @param {string} source
+ * @returns {string | null}
+ */
+function differentPeople(story, english, urdu, source) {
+  const en = `${english.headline} ${english.what_happened}`;
+  const other = (Array.isArray(story.names) ? story.names : []).filter(isPair)
+    .find((/** @type {any} */ pair) => hasName(en, pair.english) && !hasName(source, pair.english) && areOtherNames(pair.english, pair.urdu));
+  return other ? `the two languages name different people: ${other.english} and ${other.urdu}. Use the name in the source` : null;
+}
+
+const MOON_SIGHTING_EN = /\b(?:sight(?:ed|ing)?|seen|visible|eclipse|crescent|eid|ramazan|ramadan|shawwal|ruet|hilal)\b/i;
+const MOON_SIGHTING_UR = /نظر|گرہن|رویت|ہلال|عید|رمضان|شوال/;
+const SPACE_NOUN_EN = '(?:missions?|bases?|landings?|orbit|surface|networks?|communications?|services?|flights?|exploration|stations?|travel|debris|walks?|operations?|satellites?)';
+const SPACE_BEFORE_IN_EN = new RegExp(`(?:^|\\s)(?:(?:moon|lunar|mars|martian)(?: ${SPACE_NOUN_EN}){0,2}|(?:outer|deep|in|into|to|from|of|exploring|reaching|entering) space|spaceflight|space ${SPACE_NOUN_EN}(?: ${SPACE_NOUN_EN})?)$`, 'i');
+const SPACE_AFTER_IN_UR = /^(?:(?:چاند|قمری|مریخ)(?:\s|$)|(?:بیرونی|گہری)\s+خلا(?:\s|$)|خلا\s+(?:میں|کے\s+(?:مشن|مشنز|سفر|نیٹ|مہم|مہمات|گرد)|کا\s+سفر|کی\s+تسخیر)(?:\s|$)|خلائی\s+(?:مشن|مشنز|سفر|پرواز|پروازیں|اسٹیشن|نیٹ|مواصلات|مہم|مہمات|سیٹلائٹ|سیٹلائٹس|مدار|خدمات)(?:\s|$))/;
+const SPACE_BEFORE_IN_UR = /(?:^|\s)(?:(?:چاند|قمری|مریخ)(?:\s+(?:کے|کی|کا|پر|گرد|مشن|مشنز|مدار|سطح|لینڈنگ|بیس|اڈا|اڈے|نیٹ|ورک|مہم|مہمات|سیٹلائٹ|سیٹلائٹس|خدمات|مواصلات)){0,3}|(?:بیرونی|گہری)\s+خلا|خلا\s+میں|خلائی\s+(?:مشن|مشنز|سفر|پرواز|پروازیں|اسٹیشن|نیٹ|ورک|مواصلات|مہم|مہمات|سیٹلائٹ|سیٹلائٹس|مدار|خدمات))$/;
+
+/**
+ * Finds a text that puts the Moon, Mars or space "in" a country, such as "moon missions in the United States" or
+ * "امریکا میں چاند کے مشنز". Phrases such as "the US space agency" or "launched from Florida" stay allowed.
+ * @param {any} english @param {any} urdu Checked texts.
+ * @returns {string | null}
+ */
+function spaceInCountry(english, urdu) {
+  for (const clause of `${english.headline ?? ''}\n${english.what_happened ?? ''}`.split(/[.!?;:\n]+/)) {
+    if (!clause.trim() || MOON_SIGHTING_EN.test(clause)) continue;
+    const { words, mentions } = readCountries(clause);
+    for (const { start } of mentions) {
+      const inPos = words[start - 1]?.toLowerCase() === 'in' ? start - 1
+        : words[start - 2]?.toLowerCase() === 'in' && words[start - 1]?.toLowerCase() === 'the' ? start - 2 : -1;
+      if (inPos > 0 && SPACE_BEFORE_IN_EN.test(words.slice(Math.max(0, inPos - 4), inPos).join(' '))) {
+        return 'do not put the Moon, Mars or space "in" a country: name the country with the agency, company or launch site (such as "US regulators" or "from Florida") instead';
+      }
+    }
+  }
+  for (const clause of `${urdu.headline ?? ''}\n${urdu.what_happened ?? ''}`.split(/[۔!؟؛:\n]+/)) {
+    if (!clause.trim() || MOON_SIGHTING_UR.test(clause)) continue;
+    const { words, mentions } = readCountries(clause);
+    for (const { start, end } of mentions) {
+      if (words[end] !== 'میں') continue;
+      const after = words.slice(end + 1, end + 5).join(' ');
+      const before = words.slice(Math.max(0, start - 4), start).join(' ');
+      if (SPACE_AFTER_IN_UR.test(after) || SPACE_BEFORE_IN_UR.test(before)) {
+        return 'do not put the Moon, Mars or space "in" a country: name the country with the agency, company or launch site (such as "US regulators" or "from Florida") instead';
+      }
+    }
+  }
+  return null;
+}
+
+/** The place, and names and numbers that only one language has. @param {any} story @param {any} english @param {any} urdu Checked texts. @returns {string | null} */
+function unequalFact(story, english, urdu) {
   const [en, ur] = [english, urdu].map((content) => `${content.headline} ${content.what_happened}`);
   // A reader in Pakistan knows where Rawalpindi is, and that a petrol price is for Pakistan.
   // "The American government" also says where: a country counts in every form.
@@ -337,9 +394,6 @@ function unequalFact(story, english, urdu, source) {
   if (hasPlace(story) && !/^\s*Pakistan\s*$/i.test(story.place.english) && !(isPlaceIn(en, story.place.english) && isPlaceIn(ur, story.place.urdu))) return `the short version does not say in both languages where it happened: ${story.place.english}`;
   const name = (Array.isArray(story.names) ? story.names : []).filter(isPair).find((/** @type {any} */ pair) => hasName(en, pair.english) !== hasName(ur, pair.urdu));
   if (name) return `only one language of the short version names ${name.english}`;
-  // Gemini knows who had an office before, and can write that name instead of the one in the source.
-  const other = (Array.isArray(story.names) ? story.names : []).filter(isPair).find((/** @type {any} */ pair) => hasName(en, pair.english) && !hasName(source, pair.english) && areOtherNames(pair.english, pair.urdu));
-  if (other) return `the two languages name different people: ${other.english} and ${other.urdu}. Use the name in the source`;
   const numbers = unequalNumbers(en, ur);
   return numbers.length > 0 ? `only one language of the short version has the number ${numbers[0]}` : null;
 }
@@ -506,6 +560,9 @@ export function validateWriting(text, requests, { isLastTry = false, mayWait = f
       // Also refused in the last try: a story with two events is confusing, and it can be the first one of the email.
       const strange = secondEvent(story, ...shorts, request.articles);
       if (strange) throw new Error(`${MIXED_EVENTS}. Write only about the main event of the headline, and leave this out: ${strange.slice(0, 100)}`);
+      // Also refused in the last try: English and Urdu must never name different people.
+      const otherPerson = differentPeople(story, ...shorts, request.source_text);
+      if (otherPerson) throw new Error(otherPerson);
       if (shorts.some((content) => IN_THE_WORLD.test(`${content.headline} ${content.what_happened}`))) throw new Error('"Worldwide" is not a place: name a real place or none');
       const official = newestOfficialDeaths(request.articles);
       const isOldNumber = Number.isInteger(story.deaths) && official && !official.counts.includes(story.deaths);
@@ -517,7 +574,7 @@ export function validateWriting(text, requests, { isLastTry = false, mayWait = f
       }
       // A number of deaths from another report says nothing in a story about a court case.
       if (DEATHS.test(shorts[0].conflicting_reports ?? '') && !DEATHS.test(`${shorts[0].headline} ${shorts[0].what_happened}`)) shorts.forEach((content) => { content.conflicting_reports = null; });
-      let note = missingFact(story, ...shorts, request.source_text) ?? unequalFact(story, ...shorts, request.source_text);
+      let note = spaceInCountry(...shorts) ?? missingFact(story, ...shorts, request.source_text) ?? unequalFact(story, ...shorts);
       if (note && (!isLastTry || mayWait)) throw new Error(note);
       try {
         reading = checkReading(story, request, knownNumbers, isLastTry);

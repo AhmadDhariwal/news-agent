@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { validateTriage, validateWriting } from '../../src/ai-schema.js';
 import { allCountries, countriesIn } from '../../src/countries.js';
 import { planEdition } from '../../src/edition-plan.js';
-import { buildEdition, chooseStoriesToWrite, orderOthers, planJoins, sortedStories, storiesToWriteAgain, writtenVersions } from '../../src/editor.js';
+import { buildEdition, chooseStoriesToWrite, orderOthers, originalVersions, planJoins, sortedStories, storiesToWriteAgain, writtenVersions } from '../../src/editor.js';
 import { isPicturePost } from '../../src/rank.js';
 import { areOtherNames } from '../../src/match.js';
 import { articlesOfMainEvent, createStoryComparer, mayBeSameEvent } from '../../src/same-story.js';
@@ -263,7 +263,7 @@ test('the short text is clear alone, and empty sentences are removed in both lan
   assert.match(prompt, /what_happened:.*who, what, where, when, and the result.*only one fact, one sentence is enough/);
 });
 
-test('both languages name the same person, and a name from an older time is refused', () => {
+test('both languages name the same person, and a name from an older time is refused in the last try too', () => {
   for (const [en, ur] of [['Karin Holmström', 'نیلوفر ابدالی'], ['Tomas Brandvik', 'رولف ایکلنڈ']]) assert.equal(areOtherNames(en, ur), true, en);
   for (const [en, ur] of [['Rosalba Quintero', 'روزالبا کوئنٹیرو'], ['Jawad Butt', 'جواد بٹ'], ['Huzaifa Shahid', 'حذیفہ شاہد'], ['United States', 'ریاستہائے متحدہ'], ['Finance Ministry', 'وزارت خزانہ'], ['OGRA', 'اوگرا']]) assert.equal(areOtherNames(en, ur), false, en);
   const names = [{ english: 'Karin Holmström', urdu: 'نیلوفر ابدالی' }];
@@ -271,8 +271,116 @@ test('both languages name the same person, and a name from an older time is refu
     english: { headline: 'Minister opens bridge in Lima', what_happened: 'Minister Karin Holmström opened a bridge in Lima on Monday.', reading: ['A bridge was opened.'] },
     urdu: { headline: 'وزیر نے لیما میں پل کا افتتاح کر دیا', what_happened: 'وزیر نیلوفر ابدالی نے پیر کو لیما میں پل کا افتتاح کیا۔', reading: ['پل کا افتتاح ہوا۔'] },
   };
-  assert.match(write({ ...both, names }, { articles: [{ ...reports[0], language: 'ur', title: 'وزیر نیلوفر ابدالی نے لیما میں پل کا افتتاح کیا', text: '' }] }).refused[0].reason, /different people: Karin Holmström and نیلوفر ابدالی/);
+  const urduArticle = { ...reports[0], ai_mode: 'full', source_name: 'S1', url: 'https://x.example/ur', language: 'ur', title: 'وزیر نیلوفر ابدالی نے لیما میں پل کا افتتاح کیا', snippet: 'وزیر نیلوفر ابدالی نے پیر کو لیما میں پل کا افتتاح کیا۔', text: '' };
+  for (const isLastTry of [false, true]) {
+    const res = write({ ...both, names }, { articles: [urduArticle], isLastTry });
+    assert.deepEqual(res.stories, [], `last try: ${isLastTry}`);
+    assert.match(res.refused[0].reason, /different people: Karin Holmström and نیلوفر ابدالی/, `last try: ${isLastTry}`);
+  }
+  const [fallback] = originalVersions([{ story_id: 7, category: 'world', articles: [urduArticle] }]);
+  assert.deepEqual([fallback.is_ai, fallback.content_en, fallback.content_ur.headline], [false, null, urduArticle.title]);
   assert.equal(write({ ...both, names }, { articles: [{ ...reports[0], title: 'Minister Karin Holmström opens a bridge in Lima', text: '' }] }).stories.length, 1, 'the name is in the source');
+  // Other small differences between the languages stay allowed in the last try.
+  const minor = {
+    names: [{ english: 'Lima', urdu: 'لیما' }],
+    english: { headline: 'Minister opens bridge in Lima', what_happened: 'A minister opened a bridge in Lima on Monday.', reading: ['A bridge was opened.'] },
+    urdu: { headline: 'وزیر نے پل کا افتتاح کر دیا', what_happened: 'ایک وزیر نے پیر کو پل کا افتتاح کیا۔', reading: ['پل کا افتتاح ہوا۔'] },
+  };
+  assert.match(write(minor, { articles: [urduArticle], isLastTry: false }).refused[0].reason, /only one language .* names Lima/);
+  const lastMinor = write(minor, { articles: [urduArticle], isLastTry: true });
+  assert.deepEqual(lastMinor.refused, []);
+  assert.match(lastMinor.stories[0].note, /only one language .* names Lima/);
+});
+
+test('the Moon, Mars and space are not put "in" a country, while space agencies and launches stay allowed', () => {
+  const prompt = readFileSync(new URL('../../prompts/editor.md', import.meta.url), 'utf8');
+  assert.match(prompt, /where the event happened, not where the subject of the story is/i);
+  assert.match(prompt, /Never add a country to a sentence only to name the place/i);
+
+  const spaceStory = (enWhat, urWhat, extra = {}) => write({
+    place: { english: 'United States', urdu: 'ریاستہائے متحدہ' },
+    english: { headline: 'Firm seeks licence for space network', what_happened: enWhat, reading: ['A firm filed an application.'] },
+    urdu: { headline: 'کمپنی کی خلائی نیٹ ورک کے لائسنس کی درخواست', what_happened: urWhat, reading: ['کمپنی نے درخواست دائر کی۔'] },
+    ...extra,
+  }, { articles: [{ ...reports[0], title: 'US firm seeks licence for lunar and Mars missions from Florida', text: 'The US space agency and regulators reviewed the application in Washington, China, India and Russia.' }], ...extra.options });
+
+  // Refused in the first try in English.
+  for (const badEn of [
+    'A firm sought approval to offer communication services for moon missions in the United States.',
+    'Engineers proposed a new mission to Mars in China.',
+    'The company plans networks for outer space in India.',
+    'A startup wants to run space missions in Russia.',
+  ]) {
+    const res = spaceStory(badEn, 'ایک کمپنی نے پیر کو امریکی حکومت سے درخواست کی۔');
+    assert.match(res.refused[0]?.reason ?? '', /Moon, Mars or space "in" a country/, badEn);
+  }
+  // Allowed in the last try with a note.
+  const lastTry = spaceStory(
+    'A firm sought approval to offer communication services for moon missions in the United States.',
+    'ایک کمپنی نے پیر کو امریکی حکومت سے درخواست کی۔',
+    { options: { isLastTry: true } },
+  );
+  assert.deepEqual(lastTry.refused, []);
+  assert.match(lastTry.stories[0].note, /Moon, Mars or space "in" a country/);
+
+  // Refused in the first try in Urdu.
+  for (const badUr of [
+    'ایک کمپنی نے امریکا میں چاند کے مشنز کے لیے مواصلاتی خدمات کی اجازت مانگی۔',
+    'ایک کمپنی نے چین میں مریخ کے مشن کے لیے درخواست دی۔',
+    'ایک کمپنی نے امریکا میں خلائی مشنز کے لیے نیٹ ورک کی اجازت مانگی۔',
+    'چاند کے مشنز امریکا میں شروع کرنے کی درخواست دائر کی گئی۔',
+  ]) {
+    const res = spaceStory('A company asked the American government on Monday for a network licence.', badUr);
+    assert.match(res.refused[0]?.reason ?? '', /Moon, Mars or space "in" a country/, badUr);
+  }
+
+  // Allowed phrasings: space agencies, launches from a place, moon sightings, and non-outer-space uses.
+  for (const [goodEn, goodUr] of [
+    ['The US space agency approved communication services for moon missions on Monday.', 'امریکی خلائی ادارے نے پیر کو چاند کے مشنز کے لیے مواصلاتی خدمات منظور کر لیں۔'],
+    ['A lunar probe launched from Florida on Monday.', 'چاند کا تحقیقی جہاز پیر کو فلوریڈا سے روانہ ہوا۔'],
+    ['A company in the United States sought approval for moon missions.', 'امریکا میں ایک کمپنی نے چاند کے مشنز کے لیے اجازت مانگی۔'],
+    ['The Eid moon was sighted in Pakistan on Monday.', 'پاکستان میں پیر کو عید کا چاند نظر آ گیا۔'],
+  ]) {
+    const res = spaceStory(goodEn, goodUr, { place: null });
+    assert.deepEqual(res.refused, [], `${goodEn} / ${goodUr}`);
+  }
+});
+
+test('deaths from protests are left out of "Reports differ" when a former captain custody story is not about deaths', () => {
+  const articles = [
+    { id: 1, source: 'Dhaka Daily', language: 'en', title: 'Former captain Tariq Hasan sent to six-day custody', text: 'A court in Dhaka sent former national captain Tariq Hasan to six days of police custody on Monday in a case over attacks during protests.', published_ms: 1 },
+    { id: 2, source: 'Metro News', language: 'en', title: 'Former captain Tariq Hasan remanded in protest case', text: 'Police took former captain Tariq Hasan into custody on Monday. Metro News noted that 17 people died in protests across the city.', published_ms: 2 },
+  ];
+  const custody = {
+    place: { english: 'Dhaka, Bangladesh', urdu: 'ڈھاکا، بنگلہ دیش' },
+    deaths: null,
+    higher_deaths: { number: 17, source: { english: 'Metro News', urdu: 'میٹرو نیوز' } },
+    english: {
+      headline: 'Former captain Tariq Hasan sent to six-day custody in Bangladesh',
+      what_happened: 'A court in Dhaka, Bangladesh sent former national captain Tariq Hasan to six days of police custody on Monday over a protest case.',
+      conflicting_reports: 'Metro News reports 17 deaths in the protests.',
+      reading: ['A court placed Tariq Hasan in custody.'],
+    },
+    urdu: {
+      headline: 'بنگلہ دیش میں سابق کپتان طارق حسن چھ روزہ پولیس حراست میں',
+      what_happened: 'بنگلہ دیش کے شہر ڈھاکا کی عدالت نے پیر کو سابق قومی کپتان طارق حسن کو مظاہروں سے جڑے مقدمے میں چھ روزہ پولیس حراست میں بھیج دیا۔',
+      conflicting_reports: 'میٹرو نیوز کے مطابق مظاہروں میں 17 افراد ہلاک ہوئے۔',
+      reading: ['عدالت نے طارق حسن کو حراست میں بھیج دیا۔'],
+    },
+  };
+  const { stories, refused } = write(custody, { articles });
+  assert.deepEqual(refused, []);
+  assert.deepEqual([stories[0].english.conflicting_reports, stories[0].urdu.conflicting_reports], [null, null]);
+
+  // A real disagreement about the custody itself stays.
+  const custodyDiff = write({
+    ...custody,
+    higher_deaths: null,
+    english: { ...custody.english, conflicting_reports: 'Police sought six days of custody while defence lawyers asked for bail.' },
+    urdu: { ...custody.urdu, conflicting_reports: 'پولیس نے چھ روزہ ریمانڈ مانگا جبکہ وکلائے صفائی نے ضمانت کی درخواست کی۔' },
+  }, { articles });
+  assert.deepEqual(custodyDiff.refused, []);
+  assert.equal(custodyDiff.stories[0].english.conflicting_reports, 'Police sought six days of custody while defence lawyers asked for bail.');
 });
 
 test('a place may be named in another form, and deaths of another event are left out', () => {
