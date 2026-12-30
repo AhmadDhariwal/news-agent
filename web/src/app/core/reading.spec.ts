@@ -41,6 +41,8 @@ describe('reader preferences', () => {
     expect(when(new Date('2026-12-28T05:00:00Z'), false, now)).toBe('Mon 28 Dec, 10:00 AM');
     expect(when(new Date('2026-12-29T18:30:00Z'), true, now)).toBe('گزشتہ روز، رات 11:30');
     expect(ago(new Date('2026-12-30T04:35:00Z'), false, now)).toBe('25 minutes ago');
+    expect(ago(new Date('2026-12-30T04:30:00Z'), false, now, true)).toBe('30 min ago');
+    expect(ago(new Date('2026-12-30T03:00:00Z'), false, now, true)).toBe('2 hr ago');
     expect(ago(new Date('2026-12-29T05:31:00Z'), false, now)).toBe('23 hours ago');
     expect(ago(new Date('2026-12-30T04:00:00Z'), true, now)).toBe('1 گھنٹہ پہلے');
     expect(ago(new Date('2026-12-28T05:00:00Z'), false, now)).toBe('Mon 28 Dec, 10:00 AM');

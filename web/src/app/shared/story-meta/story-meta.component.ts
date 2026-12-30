@@ -37,7 +37,7 @@ export class StoryMetaComponent {
   isNew = computed(() => this.reading.marks() && this.reading.isNew(this.item()));
   open = computed(() => this.reading.opened() === this.item().story_id);
 
-  notes = computed(() => {
+  private formatNotes(short: boolean) {
     const item = this.item();
     const ur = this.settings.ur();
     const text = (en: string, urdu: string) => this.settings.text(en, urdu);
@@ -48,7 +48,7 @@ export class StoryMetaComponent {
     return [
       // The countries have only English names.
       this.place() && item.category === 'world' && !ur && item.country,
-      ago(new Date(item.published_at), ur),
+      ago(new Date(item.published_at), ur, new Date(), short),
       this.sources() && count > 1 && text(`${count} sources`, `${count} ذرائع`),
       !item.is_ai && own && text('from ', 'از ') + named(own),
       !item.content_en && mode !== 'ur' && text('Urdu only', 'صرف اردو'),
@@ -59,7 +59,10 @@ export class StoryMetaComponent {
     ]
       .filter(Boolean)
       .join(text(', ', '، '));
-  });
+  }
+
+  notes = computed(() => this.formatNotes(false));
+  shortNotes = computed(() => this.formatNotes(true));
 
   toggle() {
     const story = this.host.closest('.card') ?? this.host;

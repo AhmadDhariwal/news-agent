@@ -59,12 +59,16 @@ export function opening(text: string, lang: string, letters = 170) {
 }
 
 const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const stem = (word: string) =>
+  /^[a-z]{5,}$/.test(word) ? word.replace(/(?:ing|ed|es|s)$/, '') : word;
 
 /** True when a sentence tells almost nothing that the headline does not say. */
 export function repeats(sentence: string, headline: string) {
-  const known = new Set(words(headline));
+  const known = new Set(words(headline).map(stem));
   // Short words such as "the" or "کے" say nothing about the content.
-  const important = words(sentence).filter((word) => word.length > 3 || /\p{N}/u.test(word));
+  const important = [
+    ...new Set(words(sentence).filter((word) => word.length > 3 || /\p{N}/u.test(word)).map(stem)),
+  ];
   const same = important.filter((word) => known.has(word));
   return important.length === 0 ? sentence.length < 4 : same.length / important.length >= 0.7;
 }

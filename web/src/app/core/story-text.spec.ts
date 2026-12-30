@@ -30,16 +30,22 @@ group('the description of a story', () => {
     );
   });
 
-  it('takes one sentence that adds something to the headline', () => {
-    expect(describe(en('A. B.', { why_it_matters: 'Farmers need it. More.' }), 'line')).toBe(
-      'Farmers need it.',
-    );
+  it('takes description only from what_happened, never why_it_matters, and skips repeating first sentences', () => {
+    expect(
+      describe(en('The lower house voted 214 to 61. More follows.', { why_it_matters: 'Farmers need it.' }), 'line'),
+    ).toBe('The lower house voted 214 to 61.');
     const text = 'Parliament approves the water law. It sets fixed shares for dry years.';
     expect(describe(en(text), 'line')).toBe('It sets fixed shares for dry years.');
-    expect(repeats('The water law was approved by parliament.', copy('').headline)).toBe(false);
-    expect(describe(en('Parliament approves the water law.'), 'line')).toBe(
-      'Parliament approves the water law.',
-    );
+    expect(describe(en(text), 'short')).toBe('It sets fixed shares for dry years.');
+    expect(describe(en(text), 'complete')).toBe('It sets fixed shares for dry years.');
+    const passive = 'The water law was approved by parliament. It sets fixed shares for dry years.';
+    expect(repeats('The water law was approved by parliament.', copy('').headline)).toBe(true);
+    expect(describe(en(passive), 'line')).toBe('It sets fixed shares for dry years.');
+    expect(describe(en(passive), 'short')).toBe('It sets fixed shares for dry years.');
+    expect(describe(en('Parliament approves the water law.'), 'line')).toBe('');
+    expect(
+      describe(en('Parliament approves the water law.', { why_it_matters: 'Farmers need it.' }), 'line'),
+    ).toBe('');
   });
 
   it('leaves out a summary that is only the headline', () => {

@@ -49,7 +49,12 @@ export class ArchiveComponent {
   }
   constructor() {
     effect(() => {
-      if (this.result.hasValue()) this.reading.restore(location.pathname + location.search);
+      if (this.result.hasValue()) {
+        this.reading.restore(location.pathname + location.search);
+        if (!this.filters.value('date') && this.filters.page() === 1) {
+          this.settings.hasEditions.set(this.editions().length > 0);
+        }
+      }
     });
     effect(() => {
       this.settings.setTitle(this.title());

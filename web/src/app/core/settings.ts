@@ -70,6 +70,8 @@ export class Settings {
   /** The choice "New since your last visit" is in the address. It needs an earlier visit. */
   onlyNew = computed(() => this.query()?.get('show') === 'new' && !!this.reading.marker());
   demo = signal(false);
+  /** True when at least one email edition exists in this database, false when none has been sent. */
+  hasEditions = signal<boolean | null>(null);
   theme = signal(read('theme') ?? 'system');
   private media = matchMedia('(prefers-color-scheme: dark)');
   private system = signal(this.media.matches);

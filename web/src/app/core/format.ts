@@ -47,13 +47,14 @@ export function when(date: Date, ur = false, now = new Date()) {
   return stamp(date, ur);
 }
 
-/** The time of a story: "36 minutes ago", "2 hours ago", then the day. */
-export function ago(date: Date, ur = false, now = new Date()) {
+/** The time of a story: "36 minutes ago" (or "36 min ago" when short), "2 hours ago", then the day. */
+export function ago(date: Date, ur = false, now = new Date(), short = false) {
   const minutes = Math.round((+now - +date) / 60000);
   if (minutes < 0 || minutes >= 24 * 60) return when(date, ur, now);
   const hours = Math.floor(minutes / 60);
   const count = hours || Math.max(1, minutes);
   if (ur) return count + (hours ? (hours === 1 ? ' گھنٹہ پہلے' : ' گھنٹے پہلے') : ' منٹ پہلے');
+  if (short) return `${count} ${hours ? 'hr' : 'min'} ago`;
   return `${count} ${hours ? 'hour' : 'minute'}${count === 1 ? '' : 's'} ago`;
 }
 

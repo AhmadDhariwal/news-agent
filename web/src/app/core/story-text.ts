@@ -19,17 +19,20 @@ export function textsOf({ content_en, content_ur }: Story, mode: Mode): Text[] {
   return (mode === 'en' ? [...en, ...ur] : [...ur, ...en]).slice(0, 1);
 }
 
-/** One sentence that adds something to the headline: why it matters, or what happened. */
-function oneSentence({ headline, what_happened, why_it_matters }: Copy, lang: Lang) {
-  const all = [...sentences(why_it_matters ?? '', lang), ...sentences(what_happened ?? '', lang)];
-  return all.find((sentence) => !repeats(sentence, headline)) ?? all[0] ?? '';
+/** Sentences from what_happened after skipping opening sentences that only repeat the headline. */
+function freshSentences({ headline, what_happened }: Copy, lang: Lang) {
+  const all = sentences(what_happened ?? '', lang);
+  let start = 0;
+  while (start < all.length && repeats(all[start], headline)) start++;
+  return all.slice(start);
 }
 
+/** Description under a headline: always from what_happened, never from why_it_matters. */
 export function describe({ lang, copy }: Text, length: Length) {
-  const text = (copy.what_happened ?? '').trim();
-  if (length === 'line') return oneSentence(copy, lang);
-  // Some publishers send the headline again as their summary.
-  if (text === copy.headline.trim()) return '';
+  const useful = freshSentences(copy, lang);
+  if (!useful.length) return '';
+  if (length === 'line') return useful[0];
+  const text = useful.join(' ');
   return length === 'complete' ? text : opening(text, lang);
 }
 
