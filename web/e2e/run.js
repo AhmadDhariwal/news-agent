@@ -17,6 +17,8 @@ const all = [
   'real.js',
   'pdf.js',
   'design.js',
+  'loading.js',
+  'keyboard.js',
   'sections.js',
   'media.js',
 ];
