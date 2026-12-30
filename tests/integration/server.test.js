@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createApp } from '../../server/app.js';
+import { createAccessCheck } from '../../server/http/access.js';
 import { describeDatabaseError } from '../../server/http/errors.js';
 import { createMigratedDatabase } from './database.js';
 
@@ -140,4 +141,49 @@ test('describeDatabaseError prints the error kind without leaking addresses, pas
     const text = describeDatabaseError(err);
     assert.ok(!text.includes('supersecret') && !text.includes('neon.tech') && !text.includes('article') && !text.includes('127.0.0.1'));
   }
+});
+
+test('Cloudflare Access: only a right token opens the news, and missing settings keep it closed', async () => {
+  const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) };
+  const pair = await crypto.subtle.generateKey(algorithm, true, ['sign', 'verify']);
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const sign = async (claims, kid = 'one') => {
+    const text = `${encode({ alg: 'RS256', kid })}.${encode(claims)}`;
+    const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, new TextEncoder().encode(text));
+    return new Headers({ 'Cf-Access-Jwt-Assertion': `${text}.${Buffer.from(signature).toString('base64url')}` });
+  };
+  let time = Date.parse('2026-12-30T10:00:00Z');
+  const teamDomain = 'https://example-team.cloudflareaccess.com';
+  const claims = { iss: teamDomain, aud: ['news'], exp: time / 1000 + 60, nbf: time / 1000 };
+  let kid = 'one';
+  let loads = 0;
+  const loadKeys = async (url) => {
+    assert.equal(url, teamDomain + '/cdn-cgi/access/certs');
+    loads++;
+    return { keys: [{ ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), kid }] };
+  };
+  const options = { teamDomain, audience: 'news', loadKeys, now: () => time };
+
+  const check = createAccessCheck(options);
+  assert.equal(await check(await sign(claims)), true);
+  assert.equal(await check(await sign({ ...claims, aud: 'news' })), true);
+  assert.equal(await check(new Headers()), false);
+  for (const wrong of [{ aud: ['other'] }, { aud: undefined }, { iss: 'https://other.cloudflareaccess.com' }, { exp: time / 1000 - 1 }, { exp: undefined }, { nbf: time / 1000 + 600 }])
+    assert.equal(await check(await sign({ ...claims, ...wrong })), false, JSON.stringify(wrong));
+  assert.equal(loads, 1, 'the keys are loaded once');
+
+  // Cloudflare changes its key: the new one is loaded, but wrong tokens cannot cause many requests.
+  kid = 'two';
+  time += 30_000;
+  for (let i = 0; i < 5; i++) assert.equal(await check(await sign(claims, 'two')), false);
+  assert.equal(loads, 1);
+  time += 29_000 + 1_000;
+  assert.equal(await check(await sign({ ...claims, exp: time / 1000 + 60 }, 'two')), true);
+  assert.equal(loads, 2);
+
+  // Not one setting may be missing or strange, and without keys the answer is no.
+  const token = await sign({ ...claims, exp: time / 1000 + 60 }, 'two');
+  for (const wrong of [{ teamDomain: undefined }, { teamDomain: '' }, { teamDomain: 'https://evil.example' }, { teamDomain: 'http://example-team.cloudflareaccess.com' }, { audience: undefined }, { audience: ' ' }])
+    assert.equal(await createAccessCheck({ ...options, ...wrong })(token), false, JSON.stringify(wrong));
+  assert.equal(await createAccessCheck({ ...options, loadKeys: async () => { throw Error('offline'); } })(token), false);
 });

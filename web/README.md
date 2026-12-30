@@ -27,10 +27,12 @@ One question decides where code goes: does it fetch, does it decide, or does it 
 server/                    the read-only API
   app.js                   puts the routes together
   server.js                starts it on this computer
+  worker.js                starts it at Cloudflare, only for readers who logged in
   routes/                  one file per address: checks the input, sends the answer
   queries/                 one file per kind of answer: talks to the database, nothing else
-  http/                    input checks, filters, errors
-  db/                      the read-only connection and the check of the database version
+  http/                    input checks, filters, errors, and the check of the login (access.js)
+  db/                      the read-only connections, the check of the database version,
+                           and the database user of the website (web-reader.sql)
 
 web/src/app/
   core/                    no HTML in here
@@ -87,6 +89,10 @@ Rules that keep it simple:
 ## Pictures and video
 
 The demo API generates its SVG illustrations locally. Story 56 has a deliberately broken picture URL (`/api/pictures/missing`) to verify graceful removal. External images use HTTPS without a referrer. A video player appears only after a click (`youtube-nocookie.com`).
+
+## Hosting
+
+Prepared but not deployed. `HOSTING.md` has the steps for the owner, and `wrangler.jsonc` the settings. `npm run test:cloud` starts the Cloudflare version on this computer with invented news and checks right, wrong and missing tokens. `npm run measure:cloud` measures the CPU time of every address. After a new migration, add new columns to `server/db/web-reader.sql` and run it again.
 
 ## Verification
 

@@ -17,6 +17,8 @@ export function createApp(db, { logError = () => {} } = {}) {
   app.disable('x-powered-by');
   app.use((_request, response, next) => {
     response.set('X-Content-Type-Options', 'nosniff');
+    // The browser of the reader may keep an answer for one minute. Nobody between may keep it.
+    response.set('Cache-Control', 'private, max-age=60');
     next();
   });
   app.use((request, response, next) => {
@@ -36,6 +38,7 @@ export function createApp(db, { logError = () => {} } = {}) {
 
   // Express recognises an error handler by its four parameters.
   app.use((/** @type {any} */ error, /** @type {any} */ _request, /** @type {any} */ response, /** @type {any} */ _next) => {
+    response.set('Cache-Control', 'no-store');
     if (error instanceof HttpError) return response.status(error.status).json({ error: error.message });
     // For example an address with a broken % code.
     if (error.status === 400) return response.status(400).json({ error: 'Bad request' });

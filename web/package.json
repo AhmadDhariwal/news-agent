@@ -10,6 +10,8 @@
     "build": "ng build && node dev/budget.js",
     "dev": "ng serve --proxy-config dev/proxy.json",
     "test": "ng test --watch=false",
+    "test:cloud": "node --test dev/worker.test.js",
+    "measure:cloud": "node dev/measure.js",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -30,10 +32,12 @@
     "@angular/compiler": "^22",
     "@angular/compiler-cli": "^22",
     "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite-socket": "0.3.5",
     "jsdom": "^31.3.0",
     "playwright": "^1.58",
     "prettier": "^3.10.3",
     "typescript": "~6.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "4.177.0"
   }
 }

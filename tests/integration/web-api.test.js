@@ -227,6 +227,84 @@ test('read-only transaction allows all API reads and blocks every write', async 
   assert.equal((await raw.query('SELECT count(*)::int AS n FROM stories')).rows[0].n, before);
 });
 
+test('the database user of the website reads all pages, and nothing else', async (t) => {
+  const db = await createMigratedDatabase();
+  await seed(db);
+  const sql = await readFile(new URL('../../server/db/web-reader.sql', import.meta.url), 'utf8');
+  await db.exec(sql);
+  await db.exec(sql); // Running it again changes nothing.
+  // Without the read-only transaction on purpose: the rights alone must be enough.
+  await db.exec('SET ROLE web_reader');
+  const server = createApp(db).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await db.close();
+  });
+  for (const path of [
+    '/health',
+    '/api/home',
+    '/api/home?edition=1',
+    '/api/stories',
+    '/api/stories?category=world&region=europe&sort=important',
+    '/api/stories?search=train&since=2026-01-01T00:00:00Z&only=new',
+    '/api/stories/51',
+    '/api/stories/83',
+    '/api/editions',
+    '/api/editions/6',
+    '/api/headlines',
+    '/api/sources',
+    '/editions/6/preview',
+  ]) {
+    const res = await fetch('http://127.0.0.1:' + server.address().port + path);
+    assert.equal(res.status, 200, path);
+  }
+
+  const refused = (query) => assert.rejects(() => db.query(query), (error) => error.code === '42501', query);
+  const { rows: tables } = await db.query(
+    `SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public' AND c.relkind IN ('r', 'v')`,
+  );
+  const readable = ['articles', 'categories', 'edition_items', 'editions', 'poems', 'sources', 'stories', 'story_details', 'story_versions'];
+  // A new table is closed until somebody opens it in web-reader.sql.
+  for (const { name } of tables) {
+    if (!readable.includes(name)) await refused(`SELECT * FROM ${name}`);
+    if (name !== 'story_details') {
+      await refused(`DELETE FROM ${name}`);
+      await refused(`TRUNCATE ${name} CASCADE`);
+    }
+  }
+  for (const name of ['settings', 'run_log', 'alerts']) assert.ok(tables.some((table) => table.name === name), name);
+  await refused('SELECT last_error FROM sources');
+  await refused('SELECT error FROM editions');
+  await refused('SELECT title_norm FROM articles');
+  await refused("INSERT INTO stories (category, importance, headline) VALUES ('world', 5, 'x')");
+  await refused("UPDATE stories SET headline = 'changed'");
+  await refused("SELECT claim_edition('2026-12-30', '10:00')");
+  await refused("SELECT reserve_ai_request('test', 'test', 5)");
+  await refused('CREATE TABLE mine (id int)');
+  await refused('CREATE ROLE another');
+  const { rows: [role] } = await db.query(
+    `SELECT rolsuper, rolcreatedb, rolcreaterole, rolcanlogin, rolconfig, rolpassword IS NOT NULL AS has_password,
+       (SELECT count(*)::int FROM pg_auth_members WHERE member = r.oid) AS groups FROM pg_roles r WHERE rolname = 'web_reader'`,
+  );
+  assert.deepEqual([role.rolsuper, role.rolcreatedb, role.rolcreaterole, role.rolcanlogin, role.groups], [false, false, false, true, 0]);
+  assert.ok(role.rolconfig.includes('default_transaction_read_only=on'));
+});
+
+test('the browser keeps an answer for one minute, but never an error', async (t) => {
+  const db = await createMigratedDatabase();
+  const server = createApp(db).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await db.close();
+  });
+  const kept = async (path) => (await fetch('http://127.0.0.1:' + server.address().port + path)).headers.get('cache-control');
+  for (const path of ['/api/home', '/api/stories', '/api/editions', '/api/headlines']) assert.equal(await kept(path), 'private, max-age=60');
+  for (const path of ['/health', '/api/stories/1', '/api/stories?page=0', '/api/nothing']) assert.equal(await kept(path), 'no-store');
+});
+
 test('startup schema check stops with a clear message when migration 004 is missing', async (t) => {
   const db = await createDatabase();
   t.after(() => db.close());

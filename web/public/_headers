@@ -1,0 +1,12 @@
+# What Cloudflare sends with the files of the website.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+
+# The name of these files changes with their content, so the browser may keep them.
+/chunk-*
+  Cache-Control: private, max-age=31536000, immutable
+/media/*
+  Cache-Control: private, max-age=31536000, immutable

@@ -87,13 +87,19 @@ async function run({ width, quick }) {
   await page.addInitScript(visitedBefore, { hours: 0.6, quick });
   let current;
   await page.route('**/api/home*', (route) => route.fulfill({ json: answer(current) }));
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('requestfailed', (r) => errors.push(r.url() + ' ' + r.failure()?.errorText));
   const problems = [];
   for (const [index, one] of cases.entries()) {
     current = one;
     const lang = ['both', 'ur', 'en'][index % 3];
     await page.goto(`${origin}/?lang=${lang}`);
     const total = one.main * 2 + Object.values(one.small).reduce((sum, n) => sum + n, 0);
-    await page.waitForSelector(total ? '.headline' : '.message');
+    await page.waitForSelector(total ? '.headline' : '.message').catch(async () => {
+      const text = await page.evaluate(() => document.body.innerText.slice(0, 400));
+      throw Error(`${width} ${JSON.stringify(one)}: no news. ${errors.join(' | ')} Page: ${text}`);
+    });
     await settle(page);
     const label = [width, quick ? 'quick' : 'full', lang, JSON.stringify(one)].join(' ');
     for (const fault of await page.evaluate(faults)) problems.push(`${label}: ${fault}`);
@@ -111,7 +117,9 @@ async function run({ width, quick }) {
   return problems;
 }
 try {
-  const jobs = [390, 820, 1100, 1440, 1890].flatMap((width) => [
+  // Only some of the widths: WIDTHS=390,820 node e2e/run.js amounts.js
+  const widths = (process.env.WIDTHS ?? '390,820,1100,1440,1890').split(',').map(Number);
+  const jobs = widths.flatMap((width) => [
     { width, quick: false },
     { width, quick: true },
   ]);
