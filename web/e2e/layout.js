@@ -5,7 +5,7 @@ import { choose, settle, theme } from './help.js';
 const origin = process.env.ORIGIN || 'http://localhost:4200';
 if (!(await (await fetch(origin + '/api/home')).json()).demo) throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
-const widths = [320, 360, 390, 430, 600, 768, 820, 1024, 1280, 1440, 1890, 1920, 2560, 844];
+const widths = [320, 360, 390, 768, 1024, 1280, 1366, 1440, 1536, 1920, 2560, 3440, 844];
 let checked = 0;
 
 async function check(page, kind, label, save) {

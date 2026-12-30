@@ -7,6 +7,7 @@ import { host } from './host.js';
 const AT_ONCE = 2;
 // The longest ones first, so that the last ones do not wait for them.
 const all = [
+  'matrix.js',
   'layout.js',
   'alignment.js',
   'pages.js',

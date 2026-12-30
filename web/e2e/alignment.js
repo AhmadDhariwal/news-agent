@@ -74,7 +74,7 @@ async function run(width) {
   await page.close();
 }
 try {
-  const waiting = [360, 390, 768, 820, 1024, 1280, 1440, 1680, 1920, 2560];
+  const waiting = [320, 360, 390, 768, 1024, 1280, 1366, 1440, 1536, 1920, 2560, 3440];
   await Promise.all(
     Array.from({ length: 3 }, async () => {
       while (waiting.length) await run(waiting.shift());

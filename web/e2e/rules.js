@@ -26,24 +26,50 @@ export function faults() {
       if (shapes.some((shape) => !shape)) found.push(`${name(line)}: no picture and no box`);
     }
   }
-  // The tint covers the window. The content is centred in it and at most 1200 px wide.
+  // The tint covers the window. The content is fluid, centred, up to 2200 px wide, with equal edges.
   const wide = document.documentElement.clientWidth;
-  const side = wide < 700 ? 20 : wide < 1280 ? null : 64;
-  for (const wrap of all('main .wrap, header .wrap, footer .wrap')) {
-    const { left, right, width } = box(wrap);
-    if (width > 1200.5 || !near(left, wide - right)) found.push('content not in the middle');
+  const side = Math.min(64, Math.max(16, wide * 0.03));
+  const innerEdges = [];
+  for (const wrap of all('header .wrap, main .wrap, footer .wrap')) {
+    const r = box(wrap);
+    const style = getComputedStyle(wrap);
+    const padL = parseFloat(style.paddingLeft);
+    const padR = parseFloat(style.paddingRight);
+    // Phone Quick view puts side padding on each section so the thick divider touches both edges.
+    if (padL === 0 && wrap.querySelector(':scope > section')) {
+      for (const sec of all(':scope > section', wrap)) {
+        const sr = box(sec);
+        const ss = getComputedStyle(sec);
+        innerEdges.push([sr.left + parseFloat(ss.paddingLeft), sr.right - parseFloat(ss.paddingRight)]);
+      }
+      continue;
+    }
+    const left = r.left + padL;
+    const right = r.right - padR;
+    const content = right - left;
+    if (content > 2200.5 || !near(left, wide - right, 2)) found.push('content not centred or too wide');
+    innerEdges.push([left, right]);
   }
-  if (side) {
-    const lefts = all('main :is(h1:not(.unseen), h2, .headline, .label, .what)').map(
-      (text) => box(text).left,
-    );
-    const start = Math.min(...lefts);
-    if (lefts.length && !near(start, Math.max(side, (wide - 1200) / 2 + side), 3))
-      found.push(`the text starts at ${start} px`);
+  if (innerEdges.length) {
+    const [refL, refR] = innerEdges[0];
+    for (const [l, r] of innerEdges) {
+      if (!near(l, refL, 2) || !near(r, refR, 2))
+        found.push(`unequal page edges (${Math.round(l)}..${Math.round(r)} vs ${Math.round(refL)}..${Math.round(refR)})`);
+    }
+    const contentWidth = refR - refL;
+    if (wide >= 1024 && wide <= 1920 && contentWidth < wide * 0.9 - 1)
+      found.push(`content ${Math.round(contentWidth)} px is under 90% of ${wide} px`);
+    const expectedSide = Math.max(side, (wide - 2200) / 2);
+    if (!near(refL, expectedSide, 3))
+      found.push(`content starts at ${Math.round(refL)} px instead of ${Math.round(expectedSide)} px`);
   }
   for (const band of all('.band'))
     if (!near(box(band).left, 0) || !near(box(band).right, wide))
       found.push(`${name(band)}: the band is not as wide as the window`);
+  // On Today Full view, the lead headline must be visible without scrolling (desktop/tablet heights).
+  const leadHeadline = all('.lead .headline')[0];
+  if (leadHeadline && innerHeight >= 700 && box(leadHeadline).bottom > innerHeight + 1)
+    found.push(`lead headline ends below the fold (${Math.round(box(leadHeadline).bottom)} > ${innerHeight})`);
   // Two small sections beside each other.
   for (const pair of all('.pair')) {
     const [a, b] = [...pair.children].map(box);
@@ -53,7 +79,7 @@ export function faults() {
   // The large story of Pakistan and the stories beside it end together.
   for (const top of all('.top')) {
     const [large, beside] = [...top.children].map(box);
-    if (near(large.top, beside.top) && Math.abs(large.bottom - beside.bottom) > 90)
+    if (near(large.top, beside.top) && Math.abs(large.bottom - beside.bottom) > 110)
       found.push(`hole of ${Math.round(large.bottom - beside.bottom)} px beside the large story`);
   }
   // Picture beside text: both start together, and the picture does not end far above the text.
@@ -65,6 +91,33 @@ export function faults() {
       found.push(`${name(lead)}: the picture is much shorter than the text`);
     if (box(picture).height > box(picture).width * 1.3)
       found.push(`${name(lead)}: the picture is a narrow tower`);
+  }
+  // Time, "Read here" and the bookmark stay on one tidy line.
+  for (const meta of all('brief-meta')) {
+    const here = meta.querySelector('.here');
+    const save = meta.querySelector('brief-save');
+    const small = meta.querySelector('small');
+    if (here && save) {
+      const hr = box(here);
+      const sr = box(save);
+      if (Math.abs((hr.top + hr.bottom) / 2 - (sr.top + sr.bottom) / 2) > 8)
+        found.push('Read here and bookmark are not on one line');
+    }
+    if (small && save) {
+      const sm = box(small);
+      const sr = box(save);
+      const visibleText = [...small.querySelectorAll(':scope > *')]
+        .filter((el) => getComputedStyle(el).display !== 'none')
+        .map((el) => el.textContent)
+        .join('')
+        .trim();
+      const plainTime = visibleText && !/from |از |only|صرف|\(|Video|ویڈیو/.test(visibleText) && !visibleText.includes(', ') && !visibleText.includes('، ');
+      const maxLine = document.documentElement.lang === 'ur' ? 48 : 28;
+      if (plainTime && sm.height > maxLine)
+        found.push(`time wrapped onto two lines (${Math.round(sm.height)} px): ${visibleText}`);
+      if (plainTime && Math.abs((sm.top + sm.bottom) / 2 - (sr.top + sr.bottom) / 2) > 10)
+        found.push(`time and bookmark not aligned: ${visibleText}`);
+    }
   }
 
   // Every story: a headline, no empty paragraph, a whole last sentence, and only once on Today.

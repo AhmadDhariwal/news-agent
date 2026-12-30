@@ -24,9 +24,13 @@ async function run(width) {
   await page.goto(origin + '/?lang=en');
   await page.waitForSelector('.lead .headline');
 
-  // No sent email: no edition list, and the lead is important, not only new.
+  // No sent email: no edition list, footer does not claim newest email, and the lead is important.
   assert.equal(await page.locator('.edition select').count(), 0);
   await page.locator('.edition').getByText('Latest saved news').waitFor();
+  assert.ok(
+    !(await page.locator('footer').textContent()).includes('Today shows the newest email'),
+    'footer must not say Today shows the newest email when none was sent',
+  );
   assert.match(await page.locator('.lead .headline').textContent(), /60-day ceasefire/);
 
   // Without an email each section has a limit: 10 in Pakistan and World, 4 in the others.

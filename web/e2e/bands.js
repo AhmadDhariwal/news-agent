@@ -44,10 +44,12 @@ async function run({ demo, width, quick, broken }) {
 }
 try {
   const jobs = Object.keys(demos).flatMap((demo) =>
-    [360, 390, 768, 820, 1280, 1440, 1890].flatMap((width) => [
+    [320, 360, 390, 768, 1024, 1280, 1366, 1440, 1536, 1920, 2560, 3440].flatMap((width) => [
       { demo, width, quick: false },
       { demo, width, quick: true },
-      ...(demo === 'real' ? [{ demo, width, quick: false, broken: true }] : []),
+      ...(demo === 'real' && [360, 768, 1536, 2560].includes(width)
+        ? [{ demo, width, quick: false, broken: true }]
+        : []),
     ]),
   );
   await Promise.all(

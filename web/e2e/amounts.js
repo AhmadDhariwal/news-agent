@@ -104,9 +104,12 @@ async function run({ width, quick }) {
     const label = [width, quick ? 'quick' : 'full', lang, JSON.stringify(one)].join(' ');
     for (const fault of await page.evaluate(faults)) problems.push(`${label}: ${fault}`);
     const shown = await page.locator('main [data-story]').count();
+    const cols = width >= 2200 ? 5 : width >= 1500 ? 4 : width >= 1100 ? 3 : width >= 700 ? 2 : 1;
+    const quickMain = cols === 1 ? 3 : Math.max(3, cols) * 2;
+    const quickSmall = cols === 1 ? 3 : Math.max(3, cols);
     const most = quick
-      ? [one.main, one.main].reduce((sum, n) => sum + Math.min(n, width < 700 ? 3 : 6), 0) +
-        Object.values(one.small).reduce((sum, n) => sum + Math.min(n, 3), 0)
+      ? [one.main, one.main].reduce((sum, n) => sum + Math.min(n, quickMain), 0) +
+        Object.values(one.small).reduce((sum, n) => sum + Math.min(n, quickSmall), 0)
       : total;
     if (shown !== most) problems.push(`${label}: ${shown} stories, not ${most}`);
     if (index % 8 === 0)
@@ -118,7 +121,7 @@ async function run({ width, quick }) {
 }
 try {
   // Only some of the widths: WIDTHS=390,820 node e2e/run.js amounts.js
-  const widths = (process.env.WIDTHS ?? '390,820,1100,1440,1890').split(',').map(Number);
+  const widths = (process.env.WIDTHS ?? '390,820,1100,1536,1920,2560').split(',').map(Number);
   const jobs = widths.flatMap((width) => [
     { width, quick: false },
     { width, quick: true },

@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { settle, visitedBefore } from './help.js';
 
 const demos = { tidy: process.env.ORIGIN, real: process.env.REAL_ORIGIN };
-const widths = [390, 820, 1440, 1890];
+const widths = [390, 768, 1280, 1536, 1920, 2560];
 const jobs = Object.keys(demos)
   .flatMap((demo) =>
     ['full', 'quick'].flatMap((view) => widths.map((width) => ({ demo, view, width }))),
@@ -24,7 +24,7 @@ async function take({ demo, view, width }) {
     await page.goto(`${demos[demo]}/?lang=${lang}`);
     await page.waitForSelector('.headline');
     // In a picture of the whole page, the menu of the phone would stand in the middle of the news.
-    await page.addStyleTag({ content: '.phone { position: static !important }' });
+    await page.addStyleTag({ content: 'brief-phone-bar, .phone { position: static !important }' });
     await settle(page);
     const name = `${demo}-${view}-${width}-${lang}.png`;
     await page.screenshot({ path: 'shots/full/' + name, fullPage: true });
