@@ -24,6 +24,12 @@ const LOW_PRIORITY_PATTERNS = [
   /(?:آج کا دن کیسا رہے گا|ستاروں کی چال|ستاروں کا حال|زائچہ|پہیلی|کوئز|دلچسپ معلومات)/,
 ];
 
+// A picture with a description. "In pictures" and "Image of the day" are not news.
+const PICTURE_TITLE = /\b(?:apod|(?:picture|photo|photograph|image|video|shot)s? of the (?:day|week|month|year)|(?:in|week in|day in) (?:pictures|photos|images)|photo (?:gallery|essay)|picture gallery|(?:stunning|breathtaking|striking|beautiful|new) (?:image|photo|picture|view)s? (?:of|shows?|captures?|reveals?)|(?:image|photo|photograph|picture|view)s? (?:captures?|features?|depicts?|highlights?)|(?:hubble|webb|jwst|nasa|iss|astronaut|spacecraft)(?:['’]s)?(?: [\w-]+){0,3} (?:captures?|photographs?|snaps?|images?|views?|spots?|peers|gazes?|shows?|looks? (?:at|into)))\b|^\s*(?:photos?|pictures?|images?|gallery)\s*[:|]|(?:آج|دن|ہفتے|ہفتہ) کی (?:بہترین )?(?:تصویر|تصاویر)|تصویری (?:جھلکیاں|جھلک|کہانی|رپورٹ)|تصاویر میں|تصویر میں (?:دیکھا|دکھایا)/i;
+const PICTURE_TEXT = /^\W*(?:in )?(?:this|the|these) (?:\w+[ -]){0,5}(?:image|photo|photograph|picture|view|mosaic)s?\b|^\W*(?:یہ|اس|ناسا کی|خلا سے لی گئی) (?:[^\s۔]+ ){0,4}(?:تصویر|تصاویر)/i;
+// Something new happened, and the picture only shows it.
+const PICTURE_EVENT = /\b(?:discover\w*|detect\w*|confirm\w*|found|finds?|launch\w*|land(?:s|ed|ing)?|crash\w*|announc\w*|kill\w*|dead|died|deaths?|arrest\w*|fake|leak\w*|bann?ed|award\w*|wins?|won|first(?:-ever)?|evidence|proves?|damage\w*|destr\w+|missing|attack\w*|strikes?|flood\w*|fire|court|police|study|scientists? (?:say|have))\b|دریافت|انکشاف|تصدیق|لانچ|ہلاک|جاں بحق|گرفتار|حملہ|حملے|تباہ|جعلی|پہلی بار|پولیس|عدالت|سیلاب/i;
+
 const BREAKING_PATTERNS = [
   /^\s*(?:breaking|urgent|just in|live updates?|developing)\s*[:\-—]/i,
   /\b(?:breaking news|just in|live updates?|developing story)\b/i,
@@ -47,6 +53,14 @@ export function publisherOf(article) {
 export function isLowPriorityTitle(title) {
   const text = String(title ?? '');
   return LOW_PRIORITY_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+/** True for a picture with a description and no new event, such as "Image of the day". @param {string} [title] @param {string} [text] The summary or the short text. */
+export function isPicturePost(title, text) {
+  const [head, body] = [String(title ?? ''), String(text ?? '')];
+  if (/\b(?:picture|photo|photograph|image)s? of the (?:day|week|month)\b|آج کی (?:بہترین )?(?:تصویر|تصاویر)/i.test(`${head} ${body.slice(0, 200)}`)) return true;
+  if (PICTURE_EVENT.test(head)) return false;
+  return PICTURE_TITLE.test(head) || (PICTURE_TEXT.test(body) && !PICTURE_EVENT.test(body.slice(0, 300)));
 }
 
 /** True when a title reports a comment, a demand or a condemnation and not an event. @param {string} [title] */

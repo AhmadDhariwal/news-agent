@@ -2,9 +2,10 @@ import { sortedStories } from '../../../src/editor.js';
 
 const { batch, queue } = $('Take the next batch').all(0, $runIndex)[0].json;
 const { ok, result } = $input.first().json;
+const recentStories = $('Load recent stories').all(0, $runIndex)[0]?.json?.context?.stories ?? [];
 const missing = new Set(ok ? result.missing : batch.candidates.map((candidate) => candidate.id));
 const left = batch.candidates.filter((candidate) => missing.has(candidate.id));
-const stories = ok ? sortedStories(batch.candidates, result.stories) : [];
+const stories = ok ? sortedStories(batch.candidates, result.stories, recentStories) : [];
 const articlesIn = (candidates) => candidates.reduce((sum, candidate) => sum + candidate.full_article_ids.length, 0);
 let byRule = 0;
 if (left.length > 0 && !batch.is_second_try) {

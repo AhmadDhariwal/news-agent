@@ -19,7 +19,8 @@ return [{ json: {
   subject: email.subject,
   html: email.html,
   text: email.text,
-  items: sent.map((story) => ({ version_id: story.version_id, read_also: story.read_also })),
+  // repeats: other stories about the same event. After sending they become one story, so they do not come back in the next email.
+  items: sent.map((story) => ({ version_id: story.version_id, read_also: story.read_also, ...(story.repeats ? { story_id: story.story_id, importance: story.importance, repeats: story.repeats } : {}) })),
   headlines: moreHeadlines.slice(0, email.headlineCount),
   poem_id: poem?.id ?? null,
   numbers: {

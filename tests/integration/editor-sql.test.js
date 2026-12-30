@@ -11,12 +11,12 @@ import { createMigratedDatabase } from './database.js';
 const sql = (name) => readFileSync(new URL(`../../workflows/templates/sql/${name}.sql`, import.meta.url), 'utf8');
 let db;
 const run = async (name, params) => (await db.query(sql(name), params)).rows[0];
-const rows = async (text) => (await db.query(text)).rows;
+const rows = async (text, params) => (await db.query(text, params)).rows;
 const add = async (source, title, hours = 1, agency = null) => (await db.query(
   `INSERT INTO articles (source_id, original_url, canonical_url, title, title_norm, snippet, language, published_at, agency)
    VALUES ($1, $2, $2, $3, $4, 'Short text.', 'en', now() - make_interval(hours => $5), $6) RETURNING id::int`,
   [source, `https://x.example/${encodeURIComponent(title)}`, title, normalizeTitle(title), hours, agency])).rows[0].id;
-const content = (headline) => ({ headline, what_happened: 'It happened.', reading: ['One.', 'Two.'] });
+const content = (headline) => ({ headline, what_happened: 'It happened.', reading: ['One.', 'Two.'], place: null });
 const version = (story_id, headline, extra = {}) => ({ story_id, content_en: content(headline), content_ur: null, is_ai: true, published_at: new Date().toISOString(), text_source: 'feed_full', sources: [{ url: `https://x.example/s${story_id}`, source_name: 'Geo', title: headline, label: null }], ...extra });
 const sorted = (ids, headline, extra = {}) => ({ article_ids: ids, existing_story_id: null, category: 'world', importance: 7, status: 'new', headline, country: 'Cuba', world_region: 'americas', topic: 'economy', ...extra });
 
@@ -42,11 +42,11 @@ test('no new source is enabled, and pages are opened only for checked sources wi
 
 test('from sorting to a sent edition: join, write, refuse, read also, update', async () => {
   const [a, b, c, d] = [await add('geo', 'Cuba power grid fails'), await add('aaj-english', 'Cubans protest after blackout'), await add('geo-business', 'Cuba economy hit by blackout'), await add('geo', 'Kenya votes for new parliament')];
-  await run('save-sorted', [JSON.stringify([sorted([a], 'Cuba power grid fails'), sorted([b], 'Cubans protest'), sorted([c], 'Cuba economy'), sorted([d], 'Kenya votes', { country: 'Kenya', world_region: 'africa', importance: 5 })])]);
+  await run('save-sorted', [JSON.stringify([sorted([a], 'Cuba power grid fails'), sorted([b], 'Cubans protest as power grid fails'), sorted([c], 'Cuba economy hurt as power grid fails'), sorted([d], 'Kenya votes', { country: 'Kenya', world_region: 'africa', importance: 5 })])]);
   const { work: toJoin } = await run('load-stories-to-join');
   assert.equal(toJoin.stories.length, 4);
   const id = Object.fromEntries(toJoin.stories.map((s) => [s.headline, s.story_id]));
-  const plan = planJoins([{ relation: 'same', story_ids: [id['Cuba power grid fails'], id['Cubans protest'], id['Cuba economy']] }], toJoin.stories);
+  const plan = planJoins([{ relation: 'same', story_ids: [id['Cuba power grid fails'], id['Cubans protest as power grid fails'], id['Cuba economy hurt as power grid fails']] }], toJoin.stories);
   assert.equal((await run('save-joins', [JSON.stringify(plan)])).joined, 2);
 
   const restricted = await add('bbc-world', 'Kenya elects a new parliament in a peaceful vote');
@@ -155,4 +155,43 @@ test('a source that is switched off is not used for new stories, also when its a
   await db.exec(`UPDATE sources SET enabled = false WHERE id = 'independent-urdu'`);
   assert.ok(on.news.includes(unsorted) && on.waiting.some((s) => s.story_id === off) && on.ready.includes(done) && on.edition.includes(done) && on.joining.includes(off));
   assert.equal(on.waiting.find((s) => s.story_id === bridge).articles.length, 2);
+});
+
+test('the finished text decides the section, a join takes the place of the newest report, and a repeat becomes one story after sending', async () => {
+  const [a, b, c, d] = [await add('geo', 'Ferry sinks near Sicily'), await add('aaj-english', 'Ferry near Sicily: 40 rescued'), await add('geo', 'Court in Lima jails mayor'), await add('aaj-english', 'Mayor jailed by Lima court')];
+  await run('save-sorted', [JSON.stringify([
+    sorted([a], 'Ferry sinks near Sicily', { category: 'sport', country: 'Malta', world_region: 'other' }), sorted([b], 'Ferry near Sicily: 40 rescued', { country: 'Italy', world_region: 'europe', importance: 5 }),
+    sorted([c], 'Court in Lima jails mayor', { category: 'pakistan', country: 'Pakistan', world_region: 'south-asia' }), sorted([d], 'Mayor jailed by Lima court', { country: 'Peru', world_region: 'americas', importance: 5 }),
+  ])]);
+  const ids = Object.fromEntries((await rows(`SELECT headline, id::int FROM stories WHERE headline LIKE '%Sicily%' OR headline LIKE '%Lima%'`)).map((row) => [row.headline, row.id]));
+  const [ferry, rescued, court, mayor] = ['Ferry sinks near Sicily', 'Ferry near Sicily: 40 rescued', 'Court in Lima jails mayor', 'Mayor jailed by Lima court'].map((title) => ids[title]);
+  const { work } = await run('load-stories-to-join');
+  const own = work.stories.filter((s) => [ferry, rescued].includes(s.story_id)).map((s) => ({ ...s, published_ms: s.story_id === rescued ? 2e12 : 1e12 }));
+  assert.equal((await run('save-joins', [JSON.stringify(planJoins([{ relation: 'same', story_ids: [ferry, rescued] }], own))])).joined, 1);
+  const place = async (id) => (await rows('SELECT category, country, world_region, status FROM stories WHERE id = $1', [id]))[0];
+  assert.deepEqual(await place(ferry), { category: 'world', country: 'Italy', world_region: 'europe', status: 'active' });
+
+  await run('save-versions', [JSON.stringify([version(court, 'Court in Lima jails mayor', { category: 'world', country: 'Peru', world_region: 'americas' }), version(mayor, 'Mayor jailed by Lima court', { category: 'world', country: null, world_region: null })]), '[]', '[]']);
+  assert.deepEqual([await place(court), (await place(mayor)).country], [{ category: 'world', country: 'Peru', world_region: 'americas', status: 'active' }, null]);
+
+  const versionOf = async (id) => (await rows('SELECT max(id)::int AS id FROM story_versions WHERE story_id = $1', [id]))[0].id;
+  const items = JSON.stringify([{ version_id: await versionOf(court), read_also: [], story_id: court, importance: 7, repeats: [{ story_id: mayor, sources: [{ name: 'Other', title: 'Mayor jailed', url: 'https://other.example/mayor', label: null }] }] }]);
+  await run('mark-sent', [0, items, '[]', null, '{}']);
+  assert.equal((await place(mayor)).status, 'active', 'a test email changes nothing');
+  const edition = (await rows(`SELECT claim_edition('2026-12-30', '18:00')::int AS id`))[0].id;
+  assert.equal((await run('mark-sent', [edition, items, '[]', null, '{}'])).joined, 1);
+  assert.equal((await place(mayor)).status, 'closed');
+  assert.equal((await rows(`SELECT count(*)::int AS n FROM story_sources WHERE story_version_id = $1 AND url = 'https://other.example/mayor'`, [await versionOf(court)]))[0].n, 1);
+});
+
+test('an unsent text from before the section check is written once more', async () => {
+  const id = await add('geo', 'Old text about a harbour');
+  await run('save-sorted', [JSON.stringify([sorted([id], 'Old text about a harbour')])]);
+  const story_id = (await rows(`SELECT id::int FROM stories WHERE headline = 'Old text about a harbour'`))[0].id;
+  const isWaiting = async () => (await run('load-stories-to-write')).work.waiting.some((s) => s.story_id === story_id);
+  const { place, ...old } = content('Old text about a harbour');
+  await run('save-versions', [JSON.stringify([version(story_id, 'Old', { content_en: old })]), '[]', '[]']);
+  assert.equal(await isWaiting(), true);
+  await run('save-versions', [JSON.stringify([version(story_id, 'New')]), '[]', '[]']);
+  assert.equal(await isWaiting(), false, place ?? 'no place is also an answer');
 });

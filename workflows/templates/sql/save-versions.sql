@@ -5,4 +5,4 @@ WITH refused AS (
 ), weak AS (
   UPDATE stories SET importance = LEAST(importance, 3) WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($3::jsonb))
 )
-SELECT save_story_versions_with_source($1::jsonb) AS saved
+SELECT save_story_versions_with_place($1::jsonb) AS saved

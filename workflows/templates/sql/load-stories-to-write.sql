@@ -1,10 +1,11 @@
 -- Stories without text, finished stories that were not sent yet, and restricted headlines (only counted in code, never sent to AI).
 WITH cfg AS (SELECT (SELECT value::int FROM settings WHERE key = 'min_importance') AS min_importance
 ), waiting AS (
-  -- A story that has only original text and was not sent gets another chance with Gemini.
+  -- A story that has only original text and was not sent gets another chance with Gemini. So does an unsent text from before
+  -- 30 December, which has no place: its section was never checked.
   SELECT s.* FROM stories s, cfg
   WHERE (s.needs_text OR (
-      SELECT NOT v.is_ai AND NOT EXISTS (SELECT 1 FROM edition_items i WHERE i.story_version_id = v.id)
+      SELECT (NOT v.is_ai OR NOT COALESCE(v.content_en ? 'place', false)) AND NOT EXISTS (SELECT 1 FROM edition_items i WHERE i.story_version_id = v.id)
       FROM story_versions v WHERE v.story_id = s.id ORDER BY v.version DESC LIMIT 1
     )) AND s.status = 'active' AND s.updated_at > now() - interval '24 hours' AND s.importance >= cfg.min_importance
 ), ready AS (

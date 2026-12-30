@@ -219,7 +219,9 @@ test('without a sorting answer, foreign news of a Pakistani website is World new
     const [{ category, country }] = sortedStories([{ id: 1, title, region: 'pakistan', category_hint, source_count: 1, linked_story_id: null, article_ids: [1] }], null);
     return `${category} ${country}`;
   };
-  for (const title of ["Yemen's Houthis say Saudi airstrike kills 28 in Mocha", 'کیوبا پر امریکی حملوں کی حمایت نہیں کرسکتے، برطانوی وزیر خارجہ']) assert.equal(place(title), 'world null', title);
+  // Since December 30 the title also gives the country.
+  assert.equal(place("Yemen's Houthis say Saudi airstrike kills 28 in Mocha"), 'world Yemen');
+  assert.equal(place('کیوبا پر امریکی حملوں کی حمایت نہیں کرسکتے، برطانوی وزیر خارجہ'), 'world Cuba');
   for (const title of ['Pakistan urges restraint after US strikes on Cuba', 'Iranian diesel seized in Karachi', 'Ties with Afghanistan reviewed', 'راولپنڈی میں امریکی شہری گرفتار', 'Budget passed']) assert.equal(place(title), 'pakistan Pakistan', title);
   // A Pakistani leader, party or institution in the title keeps it in Pakistan.
   for (const title of [
@@ -229,6 +231,6 @@ test('without a sorting answer, foreign news of a Pakistani website is World new
   for (const title of [
     'Britain refuses to support US strikes on Cuba', 'Putin phones Cuban president', 'برطانیہ کا کیوبا پر امریکی حملوں کی حمایت سے انکار', 'پیوٹن کا کیوبا کے صدر کو فون',
     'PM Modi arrives in Moscow', 'PM of Japan resigns', 'Bangladesh Jamaat-e-Islami wins seats', 'French police nab two suspects', 'اسرائیلی وزیراعظم کا امریکا کا دورہ', 'اسرائیلی آرمی چیف کا بیان',
-  ]) assert.equal(place(title), 'world null', title);
-  assert.equal(place('US stocks fall', 'business'), 'business null');
+  ]) assert.match(place(title), /^world [A-Z]/, title);
+  assert.equal(place('US stocks fall', 'business'), 'business United States');
 });

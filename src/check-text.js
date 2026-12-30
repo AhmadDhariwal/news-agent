@@ -1,6 +1,9 @@
 // Checks and cleans the text that Gemini wrote. A small fault is repaired, a serious one is refused with a reason.
 import { toAsciiDigits } from './dedupe.js';
 
+/** How a refusal begins when one text tells two events that no source connects. The second try then gets fewer reports. */
+export const MIXED_EVENTS = 'the story mixes two events';
+
 const SCALES = /** @type {Record<string, number>} */ ({
   hundred: 100, thousand: 1e3, lakh: 1e5, lakhs: 1e5, million: 1e6, mn: 1e6, crore: 1e7, crores: 1e7, billion: 1e9, bn: 1e9, trillion: 1e12, k: 1e3, m: 1e6,
   سو: 100, ہزار: 1e3, لاکھ: 1e5, ملین: 1e6, کروڑ: 1e7, ارب: 1e9, بلین: 1e9, کھرب: 1e11, ٹریلین: 1e12,

@@ -1,5 +1,6 @@
 // Finds texts about the same event in code only. Restricted headlines are compared here and never sent to AI.
 // When the evidence is not strong, the answer is "not the same".
+import { allCountries, countriesIn, readCountries } from './countries.js';
 import { extractDirections, extractNumbers } from './dedupe.js';
 import { normalizeTitle } from './normalize.js';
 
@@ -30,25 +31,25 @@ const CONCEPTS = /** @type {Record<string, string>} */ (Object.fromEntries(Objec
   'place:delhi': 'delhi دہلی', 'place:mumbai': 'mumbai ممبئی',
   strike: 'strike strikes airstrike airstrikes attack attacks attacked raid raids حملہ حملے حملوں',
   president: 'president presidential صدر', minister: 'minister pm premier وزیراعظم وزیر', court: 'court courts judge supreme عدالت عدالتی ہائیکورٹ',
-  us: 'us usa american america washington امریکا امریکہ امریکی', india: 'india indian indias بھارت بھارتی', israel: 'israel israeli israels اسرائیل اسرائیلی',
-  gaza: 'gaza gazas palestinian palestinians palestine hamas غزہ فلسطینی فلسطین حماس', russia: 'russia russian russias moscow kremlin روس روسی', ukraine: 'ukraine ukrainian kyiv یوکرین یوکرینی',
-  iran: 'iran iranian irans tehran ایران ایرانی', china: 'china chinese beijing چین چینی', cuba: 'cuba cuban cubas havana کیوبا', pakistan: 'pakistan pakistani pakistans islamabad پاکستان پاکستانی',
-  afghanistan: 'afghanistan afghan kabul taliban افغانستان افغان', finland: 'finland finnish', bangladesh: 'bangladesh bangladeshi dhaka بنگلہ', yemen: 'yemen yemeni یمن', saudi: 'saudi riyadh سعودی', iraq: 'iraq iraqi عراق', lebanon: 'lebanon lebanese beirut لبنان', qatar: 'qatar qatari doha قطر', japan: 'japan japanese tokyo جاپان جاپانی', france: 'france french paris فرانس',
-  venezuela: 'venezuela venezuelan وینزویلا', britain: 'britain british uk برطانیہ برطانوی', syria: 'syria syrian', turkey: 'turkey turkish ترکی ترکیہ', nigeria: 'nigeria nigerian', germany: 'germany german berlin جرمنی',
 }).flatMap(([concept, words]) => words.split(' ').map((word) => [word, concept]))));
 
-const COUNTRIES = new Set('us india israel gaza russia ukraine iran china cuba pakistan afghanistan finland nigeria germany venezuela britain syria turkey bangladesh yemen saudi iraq lebanon qatar japan france'.split(' '));
+/** True for a meaning that is known in both languages, such as "arrest". @param {string} concept */
+export const isKnownConcept = (concept) => KNOWN_CONCEPTS.has(concept);
+const KNOWN_CONCEPTS = new Set(Object.values(CONCEPTS));
+
+const COUNTRY_IDS = new Set(allCountries().map(({ id }) => id));
 
 /** Countries and known places in a text, such as "cuba" or "karachi". @param {string} text @returns {string[]} */
-export const placesOf = (text) => [...conceptsOf(text)].filter((concept) => COUNTRIES.has(concept) || concept.startsWith('place:')).map((concept) => concept.replace('place:', ''));
+export const placesOf = (text) => [...conceptsOf(text)].filter((concept) => COUNTRY_IDS.has(concept) || concept.startsWith('place:')).map((concept) => concept.replace('place:', ''));
 
 const YEAR = /^(?:19|20)\d\d$/;
 
 /** The meaningful words of a text, with one name for words of the same meaning. @param {string} text @returns {Set<string>} */
 export function conceptsOf(text) {
-  // "U.S." and "US" are the same word.
-  const words = normalizeTitle(text.replace(/\b([A-Z])\.([A-Z])\b\.?/g, '$1$2')).split(' ').filter((word) => word && !COMMON_WORDS.has(word) && !/^\d+$/.test(word));
-  return new Set(words.map((word) => CONCEPTS[word] ?? (/^[a-z]+$/.test(word) ? word.replace(/(?:ies)$/, 'y').replace(/(?<=[a-z]{3})(?:ing|ed|es|s)$/, '') : word)));
+  // A country has one name for itself, its people and its capital. "us" that is left over is only a word.
+  const { words: all, mentions, used } = readCountries(text);
+  const words = normalizeTitle(all.filter((_, index) => !used.has(index)).join(' ')).split(' ').filter((word) => word && word !== 'us' && !COMMON_WORDS.has(word) && !/^\d+$/.test(word));
+  return new Set([...mentions.map(({ id }) => id), ...words.map((word) => CONCEPTS[word] ?? (/^[a-z]+$/.test(word) ? word.replace(/(?:ies)$/, 'y').replace(/(?<=[a-z]{3})(?:ing|ed|es|s)$/, '') : word))]);
 }
 
 const URDU_SOUNDS = /** @type {Record<string, string>} */ ({ ب: 'b', پ: 'p', ت: 't', ٹ: 't', ط: 't', ث: 's', س: 's', ص: 's', ش: 's', ج: 'j', چ: 'c', خ: 'k', ک: 'k', ق: 'k', د: 'd', ڈ: 'd', ذ: 'z', ز: 'z', ژ: 'z', ض: 'z', ظ: 'z', ر: 'r', ڑ: 'r', غ: 'g', گ: 'g', ف: 'f', ل: 'l', م: 'm', ن: 'n', ں: 'n' });
@@ -68,8 +69,41 @@ function soundsIn(urdu) {
 
 /** Names in an English text, each with its sounds. @param {string} english @returns {Array<[string, string]>} */
 function namesIn(english) {
-  const names = (english.match(/\b[A-Z][a-z]{3,}\b/g) ?? []).map((word) => word.toLowerCase()).filter((word) => !COMMON_WORDS.has(word) && !CONCEPTS[word]);
+  const names = (english.match(/\b[A-Z][a-z]{3,}\b/g) ?? []).map((word) => word.toLowerCase()).filter((word) => !COMMON_WORDS.has(word) && !CONCEPTS[word] && countriesIn(word[0].toUpperCase() + word.slice(1)).length === 0);
   return [...new Set(names)].map((name) => /** @type {[string, string]} */ ([name, soundsOf(name)])).filter(([, sounds]) => sounds.length >= 3);
+}
+
+/** True when an English and an Urdu text have a name with the same sounds. @param {string} english @param {string} urdu */
+export function sharesName(english, urdu) {
+  const sounds = soundsIn(urdu);
+  return namesIn(english).some(([, sound]) => sounds.has(sound));
+}
+
+/** How many letters two words share in the same order, from 0 to 1. @param {string} left @param {string} right */
+function alike(left, right) {
+  if (!left || !right) return 0;
+  let row = Array(right.length + 1).fill(0);
+  for (const letter of left) {
+    const next = [0];
+    for (let i = 0; i < right.length; i += 1) next.push(right[i] === letter ? row[i] + 1 : Math.max(next[i], row[i + 1]));
+    row = next;
+  }
+  return (2 * row[right.length]) / (left.length + right.length);
+}
+
+// The name of an office or a group is translated, so its sounds say nothing.
+const GROUP_WORD = /\b(?:ministry|minister|council|committee|commission|court|crescent|cross|nations|union|party|movement|league|front|army|force|forces|guard|police|department|agency|authority|office|bank|board|house|company|group|university|institute|federation|association|organi[sz]ation|cup|championship|airport|street|road|river|sea|bay|state|province|district|north|south|east|west|new|central|national|international|federal|supreme|high)\b/i;
+
+/**
+ * True when both languages name two different people, such as "Tzachi Hanegbi" and "نیتزان الون". Only names of two or more
+ * words are compared, because one word is often translated. @param {string} english @param {string} urdu
+ */
+export function areOtherNames(english, urdu) {
+  const words = english.trim().split(/\s+/);
+  if (words.length < 2 || GROUP_WORD.test(english) || !words.every((word) => /^\p{Lu}[\p{L}'’.-]+$/u.test(word)) || words.some((word) => CONCEPTS[word.toLowerCase()]) || countriesIn(english).length > 0) return false;
+  const [left, right] = [words, normalizeTitle(urdu).split(' ')].map((list) => list.map(soundsOf).filter((sounds) => sounds.length > 1));
+  if (left.length < 2 || right.length < 2) return false;
+  return alike(left.join(''), right.join('')) < 0.6 && left.every((one) => right.every((other) => alike(one, other) < 0.6));
 }
 
 /**
@@ -228,9 +262,9 @@ function isSameSubject(concepts, inHeadlines, short, isRare) {
   if (isDisjoint(causesOf(concepts), causesOf(short)) || known.length < 2) return false;
   if (known.length >= 4 && known.filter(isRare).length >= 2) return true;
   // The United States and Pakistan are in too many headlines to show anything.
-  const isPlace = (/** @type {string} */ word) => (COUNTRIES.has(word) || word.startsWith('place:')) && word !== 'us' && word !== 'pakistan';
+  const isPlace = (/** @type {string} */ word) => (COUNTRY_IDS.has(word) || word.startsWith('place:')) && word !== 'us' && word !== 'pakistan';
   // A country together with what happened there, or a country together with a rare name.
-  return known.some(isPlace) && (known.length >= 3 || known.some((word) => !COUNTRIES.has(word) && !isPlace(word) && isRare(word)));
+  return known.some(isPlace) && (known.length >= 3 || known.some((word) => !COUNTRY_IDS.has(word) && !isPlace(word) && isRare(word)));
 }
 
 /**

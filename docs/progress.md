@@ -2,6 +2,31 @@
 
 Read this first when you continue the work. State on 30 December 2026.
 
+## Better email news (30 December, afternoon, pushed, not deployed)
+
+The nine points of the owner are done: entries 64 to 80 in `docs/decisions.md`. Each point has a test in `tests/unit/better-news.test.js`. Migration 005 only adds three functions. 174 unit and integration tests and 4 container tests pass.
+
+Two real TEST emails with the local database:
+
+| | 16:35 | 16:47 |
+| --- | --- | --- |
+| Stories, with AI text | 30, 29 | 30, 29 |
+| Wrong section | 2 | 0 |
+| Two events in one text | 1 | 0 |
+| The same story twice, "Worldwide", picture posts | 0 | 0 |
+| Gemini requests (failed) | 19 (3) | 21 (5) |
+| Seconds, memory | 199 s, 593 MiB | 262 s, 598 MiB |
+
+The faults of the first email were mostly in texts from before the change. They were repaired before the second one. In the second email three texts had smaller faults: another person in English than in Urdu, a number of deaths under a story about a court case, and "moon missions in the United States". They are repaired in code (entries 78 to 80) and checked with tests and with the saved names, not with a third email.
+
+Known weak points:
+
+- Some texts do not say on which day it happened. The rules ask for it, but the code does not check it.
+- English and Urdu reports are joined only with words and names that the code knows. A join that the code refuses can leave two related stories, at most two per email.
+- A wrong name that is in none of the sources is found only when the two languages differ.
+- On the first day after the deployment, Gemini writes older unsent texts once more, inside the same limits.
+- Geo and Global Voices could not be read from this computer (certificate error), so Render will have more World stories than these tests.
+
 ## Corrections after Part A (29 December, not deployed)
 
 | Point | Result |
@@ -28,7 +53,7 @@ A title that names a Pakistani leader, party or institution now stays in Pakista
 
 Real TEST email: 30 of 30 stories with AI text, 31 Gemini requests (5 failed), 422 s, 555 MiB, 90.1 KB. 22 of the 30 were accepted in the first try and 8 in the second. Of 30 more stories for later, 17 were written and 13 wait for the next edition.
 
-Seen in this test: the story "bank deposits secure following cyberattacks in Pakistan" was in World. Gemini joined it to a story from 28 December that the old version had saved as world news without a country, and a joined story keeps the section of the main one. This can also happen after the deployment, mostly on the first day. Not fixed.
+Seen in this test: the story "bank deposits secure following cyberattacks in Pakistan" was in World. Gemini joined it to a story from 28 December that the old version had saved as world news without a country, and a joined story keeps the section of the main one. This can also happen after the deployment, mostly on the first day. Fixed later (entries 64 and 71).
 
 The run was slower than before (263 to 323 s), with two answers 503 and two timeouts. The workflow is stopped after 600 s.
 

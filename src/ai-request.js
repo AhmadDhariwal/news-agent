@@ -25,11 +25,13 @@ function geminiRequest(prompt, task, data, schema) {
   };
 }
 
+/** Day and time in Pakistan, to see which report is the newest. */
+const timeOf = (/** @type {number} */ ms) => new Date(ms + 5 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
 const dayOf = (/** @type {number} */ ms) => new Date(ms + 5 * 3600000).toISOString().slice(0, 10);
 
-/** @param {AiArticle} article @param {string} text */
-const forAi = ({ id, source_name, ownership, language, title, published_ms }, text) => ({
-  id, source: source_name, ...(ownership ? { source_type: ownership === 'state' ? 'state-controlled media' : 'government source' } : {}), language, ...(published_ms ? { published: dayOf(published_ms) } : {}), title, text,
+/** @param {AiArticle} article @param {string} text @param {(ms: number) => string} [format] */
+const forAi = ({ id, source_name, ownership, language, title, published_ms }, text, format = dayOf) => ({
+  id, source: source_name, ...(ownership ? { source_type: ownership === 'state' ? 'state-controlled media' : 'government source' } : {}), language, ...(published_ms ? { published: format(published_ms) } : {}), title, text,
 });
 
 /**
@@ -72,7 +74,7 @@ function storyTexts(articles) {
   return onlyAiAllowed(articles).map((article) => {
     const text = (article.text ?? article.snippet).slice(0, Math.max(room, 500));
     room -= text.length;
-    return forAi(article, text);
+    return forAi(article, text, timeOf);
   });
 }
 
@@ -91,6 +93,7 @@ export function storyRequests(stories) {
       short_max: story.is_lead ? 600 : 400,
       reading_max_words: Math.max(40, Math.min(WORDS_FOR_FULL_READING, Math.round(longest * 0.9))),
       source_text: articles.map(({ title, text }) => `${title}\n${text}`).join('\n') + (story.previous ? `\n${story.previous.headline}\n${story.previous.what_happened}` : ''),
+      articles: articles.map(({ id, source, language, title, text }) => ({ id, source, language, title, text, published_ms: allowed.find((article) => article.id === id)?.published_ms ?? 0 })),
       has_previous: Boolean(story.previous),
       published_ms: Math.max(0, ...allowed.map((article) => article.published_ms ?? 0)) || undefined,
       needs_attribution: allowed.length > 0 && allowed.every(({ ownership }) => Boolean(ownership)),

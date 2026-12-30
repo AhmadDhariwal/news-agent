@@ -1,11 +1,12 @@
 // Decides which stories are in an email, in which section, and why the others are left out.
-import { coverageFactor, isFreshEnough, isReactionTitle, publishedMsOf, publisherOf, scoreStory } from './rank.js';
+import { coverageFactor, isFreshEnough, isPicturePost, isReactionTitle, publishedMsOf, publisherOf, scoreStory } from './rank.js';
 
 const DEFAULT_SECTIONS = {
   pakistan: { min: 8, max: 10 }, world: { min: 8, max: 10 }, business: { min: 2, max: 4 }, technology: { min: 2, max: 4 }, sport: { min: 2, max: 4 }, entertainment: { min: 2, max: 4 },
 };
 const LEAD_CATEGORIES = ['pakistan', 'world', 'business'];
 const MAX_PER_EVENT = 2;
+const MAX_PER_SUBJECT = 2;
 
 /**
  * The publishers of a story that no major publisher reports. A story without AI counts only for the one article it shows.
@@ -30,17 +31,18 @@ const idOf = (story) => story.story_id ?? story.id;
 /**
  * @template {{ category: string, importance: number, major_count?: number, world_region?: string | null, country?: string | null, topic?: string | null, event_id?: number | null, was_sent?: boolean, what_changed?: string | null, is_waiting?: boolean }} T
  * @param {T[]} stories
- * @param {{ settings: any, nowMs: number, slot?: string | null }} options
+ * @param {{ settings: any, nowMs: number, slot?: string | null, isSameSubject?: (a: T, b: T) => boolean }} options isSameSubject: two stories about one larger subject, in any section.
  * @returns {{ chosen: T[], left_out: Array<{ story: T, reason: string }> }} chosen: in the order of the email, the lead first.
  */
-export function planEdition(stories, { settings, nowMs, slot = null }) {
+export function planEdition(stories, { settings, nowMs, slot = null, isSameSubject = () => false }) {
   const limit = settings.max_stories;
   const sections = settings.sections ?? DEFAULT_SECTIONS;
   /** @type {Map<T, string>} */
   const reasons = new Map();
   const score = new Map(stories.map((story) => [story, scoreStory(story, nowMs) * coverageFactor(story.major_count ?? 0)]));
   const ranked = [...stories].sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || b.importance - a.importance).filter((story) => {
-    if (story.importance < (settings.min_importance ?? 4)) reasons.set(story, 'not important enough');
+    if (isPicturePost(story.content_en?.headline ?? story.content_ur?.headline ?? story.headline, (story.content_en ?? story.content_ur)?.what_happened)) reasons.set(story, 'only a picture');
+    else if (story.importance < (settings.min_importance ?? 4)) reasons.set(story, 'not important enough');
     else if (!isFreshEnough(publishedMsOf(story), { nowMs, slot, importance: story.importance, settings })) reasons.set(story, 'too old');
     // The reader already has this story, and nothing new can be named.
     else if (story.was_sent && !story.is_waiting && !story.what_changed) reasons.set(story, 'nothing new since the last email');
@@ -57,6 +59,7 @@ export function planEdition(stories, { settings, nowMs, slot = null }) {
     const section = sections[story.category] ?? { min: 2, max: 4 };
     if (inSection(story.category).length >= section[bound]) return 'section is full';
     if (story.event_id && count((other) => other.event_id === story.event_id) >= MAX_PER_EVENT) return 'enough stories about this event';
+    if (count((other) => isSameSubject(other, story)) >= MAX_PER_SUBJECT) return 'enough stories about this subject';
     if (story.category === 'world') {
       // A story sorted by the version before December 2026 has no region. An unknown region has no limit.
       if (story.world_region && count((other) => other.category === 'world' && other.world_region === story.world_region) >= (settings.max_world_per_region ?? 4)) return 'enough stories from this region';

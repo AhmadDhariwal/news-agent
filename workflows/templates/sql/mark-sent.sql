@@ -8,5 +8,7 @@ WITH done AS (
   SELECT done.id, (x.value->>'version_id')::bigint, x.ordinality, COALESCE(x.value->'read_also', '[]') FROM done, jsonb_array_elements($2::jsonb) WITH ORDINALITY AS x
 ), poem AS (
   UPDATE poems SET last_used_on = done.edition_date FROM done WHERE poems.id = $4
+), repeats AS (
+  SELECT join_sent_repeats($2::jsonb) AS joined FROM done
 )
-SELECT 'sent' AS status, jsonb_array_length($2::jsonb) AS stories, jsonb_array_length($3::jsonb) AS headlines, $5::jsonb AS numbers
+SELECT 'sent' AS status, COALESCE((SELECT joined FROM repeats), 0) AS joined, jsonb_array_length($2::jsonb) AS stories, jsonb_array_length($3::jsonb) AS headlines, $5::jsonb AS numbers
