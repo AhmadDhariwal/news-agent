@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import { settle, visitedBefore } from './help.js';
 
 const demos = { tidy: process.env.ORIGIN, real: process.env.REAL_ORIGIN };
-const widths = [360, 768, 1440, 1920];
+const widths = [390, 820, 1440, 1890];
 const jobs = Object.keys(demos)
   .flatMap((demo) =>
     ['full', 'quick'].flatMap((view) => widths.map((width) => ({ demo, view, width }))),

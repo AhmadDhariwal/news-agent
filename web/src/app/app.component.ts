@@ -10,6 +10,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { Settings } from './core/settings';
 import { Reading } from './core/reading';
 import { EditionWatch } from './core/edition-watch';
+import { FooterComponent } from './layout/footer/footer.component';
 import { HeaderComponent } from './layout/header/header.component';
 import { PhoneBarComponent } from './layout/phone-bar/phone-bar.component';
 import { SettingsMenuComponent } from './layout/settings-menu/settings-menu.component';
@@ -19,6 +20,7 @@ import { ShortcutsDirective } from './layout/shortcuts.directive';
 @Component({
   selector: 'daily-brief',
   imports: [
+    FooterComponent,
     HeaderComponent,
     PhoneBarComponent,
     RouterOutlet,
@@ -43,14 +45,19 @@ export class AppComponent {
   reading = inject(Reading);
   watch = inject(EditionWatch);
   private router = inject(Router);
+  private path = '';
   constructor() {
     this.router.events.subscribe((event) => {
-      if (event instanceof NavigationEnd) {
-        this.reading.menu.set(false);
-        this.reading.help.set(false);
-        this.reading.message.set('');
-        this.reading.marker.set(this.reading.touch());
-      }
+      if (!(event instanceof NavigationEnd)) return;
+      this.reading.marker.set(this.reading.touch());
+      // Another language or filter is still the same page, so an open menu or text stays open.
+      const path = event.urlAfterRedirects.split('?')[0];
+      if (path === this.path) return;
+      this.path = path;
+      this.reading.menu.set('');
+      this.reading.opened.set(null);
+      this.reading.help.set(false);
+      this.reading.message.set('');
     });
     effect(() => {
       const lang = this.settings.ur() ? 'ur' : 'en';

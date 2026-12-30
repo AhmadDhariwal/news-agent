@@ -10,8 +10,13 @@ const EDITION = `e.id::int, to_char(e.edition_date, 'YYYY-MM-DD') AS date, e.slo
 /** @param {Db} db @param {number} page */
 export async function listEditions(db, page, date = null) {
   const { rows } = await db.query(
-    `SELECT ${EDITION}, (SELECT count(*)::int FROM edition_items i WHERE i.edition_id = e.id) AS story_count
-     FROM editions e WHERE e.status='sent' AND ($3::date IS NULL OR e.edition_date=$3) ORDER BY e.edition_date DESC, e.slot DESC LIMIT $1 OFFSET $2`,
+    `SELECT ${EDITION}, (SELECT count(*)::int FROM edition_items i WHERE i.edition_id = e.id) AS story_count,
+       lead.content_en ->> 'headline' AS headline_en, lead.content_ur ->> 'headline' AS headline_ur
+     FROM editions e
+     LEFT JOIN LATERAL (SELECT v.content_en, v.content_ur FROM edition_items i
+       JOIN story_versions v ON v.id = i.story_version_id
+       WHERE i.edition_id = e.id ORDER BY i.position LIMIT 1) lead ON true
+     WHERE e.status='sent' AND ($3::date IS NULL OR e.edition_date=$3) ORDER BY e.edition_date DESC, e.slot DESC LIMIT $1 OFFSET $2`,
     [PAGE_SIZE, (page - 1) * PAGE_SIZE, date],
   );
   return rows;

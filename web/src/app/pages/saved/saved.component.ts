@@ -5,12 +5,12 @@ import { Reading } from '../../core/reading';
 import { Settings } from '../../core/settings';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { PagerComponent } from '../../shared/pager/pager.component';
-import { StoryListComponent } from '../../shared/story-list/story-list.component';
+import { StoryGridComponent } from '../../shared/story-grid/story-grid.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
 
 /** The stories that the reader saved in this browser. The one saved last comes first. */
 @Component({
-  imports: [LoadErrorComponent, PagerComponent, StoryListComponent, ToolsComponent],
+  imports: [LoadErrorComponent, PagerComponent, StoryGridComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './saved.component.html',
   styleUrls: ['../list-page.scss'],
@@ -40,7 +40,8 @@ export class SavedComponent {
     });
     effect(() => {
       this.settings.setTitle(this.title());
-      this.reading.setOrigin('Saved', 'محفوظ خبریں');
+      this.reading.setOrigin('Saved', 'محفوظ', this.order());
+      this.reading.marks.set(true);
     });
   }
 }

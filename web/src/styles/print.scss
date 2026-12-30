@@ -1,7 +1,4 @@
-/* Paper and PDF. */
-.print-masthead {
-  display: none;
-}
+/* Paper and PDF. The stories themselves are printed by shared/print-stories. */
 @page {
   size: A4;
   margin: 15mm 14mm 16mm;
@@ -19,116 +16,49 @@
   }
   [data-theme] {
     --paper: white;
-    --surface: white;
+    --soft: white;
     --ink: #111;
+    --text: #111;
+    --second: #111;
     --quiet: #444;
-    --accent: #111;
     --line: #bbb;
+    --edge: #bbb;
+    --accent: #111;
     --new: #111;
-    padding: 0;
+    --side: 0px;
     min-height: auto;
     color-scheme: light;
   }
-  .print-masthead {
-    display: block !important;
-    font:
-      600 8.5pt 'IBM Plex Sans Variable',
-      sans-serif;
-    letter-spacing: 0.04em;
-    color: #444;
-    margin-block-end: 2pt;
+  [data-theme] [data-section] {
+    --colour: #111;
+    --tint: white;
   }
-  header,
-  nav,
-  .drawer,
-  .controls,
-  .filters,
-  .back,
-  .next,
-  .print-btn,
+  .wrap {
+    max-inline-size: none;
+  }
+  .screen-only,
   button,
-  iframe,
-  aside,
-  brief-tools,
-  .edition select {
+  iframe {
     display: none !important;
   }
-  footer {
-    display: block !important;
+  h1 {
+    font-size: 16pt;
+    line-height: var(--tall, 1.25);
+  }
+  h2 {
+    font-size: 12pt;
   }
   h1,
   h2,
-  h3,
-  .kicker {
+  h3 {
     break-after: avoid;
-    page-break-after: avoid;
   }
-  figure,
-  .row {
+  figure {
     break-inside: avoid;
-    page-break-inside: avoid;
   }
-  article footer {
-    margin-block-start: 10pt;
-    padding-block-start: 6pt;
-    font-size: 8.5pt;
-  }
-  article footer h2 {
-    font-size: 10pt;
-    margin-block: 6pt 2pt;
-  }
-  article footer a.link,
-  article footer a {
-    display: block;
-    min-height: 0;
-    margin-block: 2pt;
-    font-size: 8.5pt;
-  }
-  a[href^='http']:after {
+  a[href^='http']::after {
     content: ' (' attr(href) ')';
     font-size: 7.5pt;
     color: #444;
-  }
-}
-@media screen {
-  .print-only {
-    display: none !important;
-  }
-  .phone a,
-  .phone button {
-    flex: 1 1 auto;
-    padding-inline: 0.15rem;
-  }
-  .phone {
-    font-size: 0.8125rem;
-  }
-}
-@media print {
-  .card .headline:after {
-    display: none;
-  }
-  .print-sources {
-    display: block !important;
-    font:
-      8pt/1.4 'IBM Plex Sans Variable',
-      sans-serif;
-    color: #444;
-    margin-block-start: 4pt;
-  }
-  .print-sources span + span::before {
-    content: ' · ';
-  }
-  .copy > .row {
-    width: auto !important;
-  }
-}
-.print-sources {
-  display: none;
-}
-@media print {
-  .phone,
-  .sections,
-  .toolbar {
-    display: none !important;
   }
 }

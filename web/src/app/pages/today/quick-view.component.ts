@@ -1,0 +1,26 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { picturesFirst, quickPage } from '../../core/arrange';
+import { Story } from '../../core/models';
+import { Screen } from '../../core/screen';
+import { Settings } from '../../core/settings';
+import { SectionHeaderComponent } from '../../shared/section-header/section-header.component';
+import { StoryGridComponent } from '../../shared/story-grid/story-grid.component';
+
+/** Today in Quick view: the name of each section on one side, a few short stories on the other. */
+@Component({
+  selector: 'brief-quick-view',
+  imports: [SectionHeaderComponent, StoryGridComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './quick-view.component.html',
+  styleUrl: './quick-view.component.scss',
+})
+export class QuickViewComponent {
+  settings = inject(Settings);
+  private phone = inject(Screen).phone;
+  stories = input.required<Story[]>();
+  totals = input<Record<string, number>>({});
+  /** False when the reader asked for all new stories. */
+  limited = input(true);
+  picturesFirst = picturesFirst;
+  page = computed(() => quickPage(this.stories(), this.phone(), this.limited()));
+}

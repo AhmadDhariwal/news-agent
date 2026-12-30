@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import { pictureUrl, videoUrl } from './links';
-import { excerpt } from './sentences';
+import { excerpt, opening } from './sentences';
 it('limits summary previews to complete sentences', () => {
   expect(excerpt('First. Second! Third.', 'en')).toBe('First. Second!');
   expect(excerpt('ایک۔ دو۔ تین۔', 'ur')).toBe('ایک۔ دو۔');
@@ -35,6 +35,15 @@ it('does not end a short text after an abbreviation', () => {
     expect(excerpt(first + more, 'en', 1)).toBe(first);
     expect(excerpt(first + more, 'en')).toBe(first + ' Next sentence.');
   }
+});
+it('leaves out a last sentence that the publisher cut', () => {
+  expect(opening('The dam is full. The minister said that…', 'en')).toBe('The dam is full.');
+  expect(opening('The dam is full. The minister said [...]', 'en')).toBe('The dam is full.');
+});
+it('takes whole sentences up to 170 letters, but at least one', () => {
+  const long = 'This sentence is long and ' + 'has many more words '.repeat(9) + 'in it.';
+  expect(opening(long + ' Short one.', 'en')).toBe(long);
+  expect(opening('One. Two. ' + long, 'en')).toBe('One. Two.');
 });
 it('keeps Urdu names of letters together, but ends after normal words', () => {
   expect(excerpt('جے۔ ڈی۔ وینس نے ملاقات کی۔ دوسرا جملہ۔', 'ur', 1)).toBe(

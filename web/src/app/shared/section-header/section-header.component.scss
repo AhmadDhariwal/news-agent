@@ -1,0 +1,57 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  color: var(--colour);
+}
+h2 {
+  display: var(--stack, flex);
+  align-items: baseline;
+  gap: 1.25rem;
+  font-size: var(--name, 2.5rem);
+  line-height: 1.2;
+}
+.ur {
+  display: block;
+  text-align: start;
+  font-size: var(--name-ur, 1.5rem);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 2;
+}
+:host-context([dir='rtl']) .ur {
+  font-size: calc(var(--name, 2.5rem) * 0.85);
+}
+a {
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: var(--bold);
+}
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (max-width: 699px) {
+  :host {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+  }
+  h2 {
+    font-size: 1.875rem;
+    gap: 0.875rem;
+  }
+  .ur {
+    font-size: 1.125rem;
+  }
+  :host-context([dir='rtl']) .ur {
+    font-size: 1.625rem;
+  }
+  a {
+    flex: none;
+  }
+}

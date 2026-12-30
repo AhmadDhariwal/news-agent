@@ -1,0 +1,25 @@
+@if (settings.printing()) {
+  <brief-print-stories [items]="items()" [level]="level()" />
+} @else if (phone()) {
+  @for (story of items(); track story.story_id) {
+    <brief-row [item]="story" [level]="level()" [label]="label()" />
+  }
+} @else {
+  @for (row of rows(); track row.stories[0].story_id) {
+    @if (row.stories.length === 1) {
+      <brief-lead
+        class="single"
+        kind="single"
+        [item]="row.stories[0]"
+        [level]="level()"
+        [label]="label()"
+      />
+    } @else {
+      <div [class]="'line columns-' + row.stories.length" [class.plain]="!row.pictures">
+        @for (story of row.stories; track story.story_id) {
+          <brief-card [item]="story" [level]="level()" [label]="label()" [picture]="row.pictures" />
+        }
+      </div>
+    }
+  }
+}

@@ -26,14 +26,45 @@ function endsWithShortForm(text: string) {
   );
 }
 
+/** The complete sentences of a text. "Dr." or "Rs." does not end one. */
+export function sentences(text: string, lang: string) {
+  const result: string[] = [];
+  let sentence = '';
+  for (const part of new Intl.Segmenter(lang, { granularity: 'sentence' }).segment(text)) {
+    sentence += part.segment;
+    if (endsWithShortForm(sentence)) continue;
+    if (sentence.trim()) result.push(sentence.trim());
+    sentence = '';
+  }
+  if (sentence.trim()) result.push(sentence.trim());
+  // Some publishers cut their own summary: "The minister said that…" is not a sentence.
+  if (result.length > 1 && /(…|\.\.\.)\]?$/.test(result.at(-1)!)) result.pop();
+  return result;
+}
+
 /** The first complete sentences of a text. */
 export function excerpt(text: string, lang: string, limit = 2) {
-  const parts = [...new Intl.Segmenter(lang, { granularity: 'sentence' }).segment(text)];
-  let result = '',
-    count = 0;
-  for (const part of parts) {
-    result += part.segment;
-    if (!endsWithShortForm(result) && ++count === limit) break;
+  return sentences(text, lang).slice(0, limit).join(' ');
+}
+
+/** Complete sentences up to this many letters, but always at least one. */
+export function opening(text: string, lang: string, letters = 170) {
+  let result = '';
+  for (const sentence of sentences(text, lang)) {
+    const longer = result ? result + ' ' + sentence : sentence;
+    if (result && longer.length > letters) break;
+    result = longer;
   }
-  return result.trim();
+  return result;
+}
+
+const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** True when a sentence tells almost nothing that the headline does not say. */
+export function repeats(sentence: string, headline: string) {
+  const known = new Set(words(headline));
+  // Short words such as "the" or "کے" say nothing about the content.
+  const important = words(sentence).filter((word) => word.length > 3 || /\p{N}/u.test(word));
+  const same = important.filter((word) => known.has(word));
+  return important.length === 0 ? sentence.length < 4 : same.length / important.length >= 0.7;
 }

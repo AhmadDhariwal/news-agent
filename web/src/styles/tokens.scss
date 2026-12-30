@@ -1,25 +1,85 @@
 /* The colours and distances of the whole site. */
 [data-theme] {
-  --paper: #f6f8f7;
-  --surface: white;
+  --paper: white;
+  --soft: #f6f8f7;
   --ink: #14201b;
+  --text: #2f3d36;
+  --second: #3c4a43;
   --quiet: #54625b;
   --line: #d8dfdb;
+  --edge: #b9c5bf;
+  --switch: #eef2f0;
+  --chosen: white;
   --accent: #0b5d43;
   --new: #a8321e;
-  --serif: 'Newsreader Variable', Georgia, serif;
+  --footer: #14201b;
+  --side: clamp(20px, 5vw, 64px);
 }
 [data-theme='dark'] {
   color-scheme: dark;
   --paper: #101614;
-  --surface: #18211e;
+  --soft: #151c19;
   --ink: #e8eeeb;
+  --text: #c9d3ce;
+  --second: #b4c0ba;
   --quiet: #9daba4;
   --line: #2b3632;
+  --edge: #33413b;
+  --switch: #1f2925;
+  --chosen: #33413b;
   --accent: #6fcba6;
   --new: #f2937f;
+  --footer: #0a0f0d;
 }
-[data-theme] {
-  --gap: clamp(2rem, 3vw, 3rem);
-  --space: 1rem;
+
+/* One colour for each section: --colour for its names and links, --tint for boxes and Pakistan. */
+[data-section='pakistan'] {
+  --colour: #0b5d43;
+  --tint: #e3efe9;
+}
+[data-section='world'] {
+  --colour: #1c4f7c;
+  --tint: #e3ecf4;
+}
+[data-section='business'] {
+  --colour: #7a5200;
+  --tint: #f4ecda;
+}
+[data-section='technology'] {
+  --colour: #58409a;
+  --tint: #ece8f6;
+}
+[data-section='sport'] {
+  --colour: #a03a12;
+  --tint: #f8e8e0;
+}
+[data-section='entertainment'] {
+  --colour: #93285e;
+  --tint: #f6e4ed;
+}
+[data-theme='dark'] {
+  [data-section='pakistan'] {
+    --colour: #6fcba6;
+    --tint: #17302a;
+  }
+  [data-section='world'] {
+    --colour: #8fbde6;
+    --tint: #182b3b;
+  }
+  [data-section='business'] {
+    --colour: #e0b45c;
+    --tint: #31290f;
+  }
+  [data-section='technology'] {
+    --colour: #bba9ee;
+    --tint: #282140;
+  }
+  [data-section='sport'] {
+    --colour: #f2a07f;
+    --tint: #3a2119;
+  }
+  [data-section='entertainment'] {
+    --colour: #ec9bc3;
+    --tint: #381d2b;
+  }
 }

@@ -31,6 +31,16 @@ function setup(id = '42') {
   });
 }
 
+/** Answers the second request of the page: other stories of the same section. */
+async function answerMore(http: HttpTestingController, stories: object[] = []) {
+  await vi.waitFor(() => {
+    TestBed.tick();
+    http
+      .expectOne(({ url }) => url.startsWith('/api/stories?') || url === '/api/stories')
+      .flush({ stories, total: stories.length, page: 1, page_size: 20 });
+  });
+}
+
 it('shows not found without Try again on 404', async () => {
   setup('42');
   const fixture = TestBed.createComponent(StoryComponent);
@@ -92,6 +102,7 @@ it('shows originating page in Back link and sets story browser title', async () 
     earlier: [],
     read_also: [],
   });
+  await answerMore(http);
   await fixture.whenStable();
   fixture.detectChanges();
   expect(fixture.nativeElement.querySelector('.back').textContent).toContain('← World');
@@ -121,12 +132,13 @@ it('renders older stories without reading, country or region with no empty boxes
     earlier: [],
     read_also: [],
   });
+  await answerMore(http);
   await fixture.whenStable();
   fixture.detectChanges();
   const el: HTMLElement = fixture.nativeElement;
-  expect(el.querySelector('.kicker')?.textContent?.trim()).toBe('world');
+  expect(el.querySelector('.facts a')?.textContent?.trim()).toBe('World');
   expect(el.querySelector('figure')).toBeNull();
-  expect(el.querySelector('.extra')).toBeNull();
-  expect(el.querySelectorAll('.row:not(.titles):not(.intro)').length).toBe(0);
+  expect(el.querySelectorAll('.why_it_matters, .background, .conflicting_reports').length).toBe(0);
+  expect(el.querySelectorAll('article h2').length).toBe(1);
   http.verify();
 });

@@ -1,32 +1,36 @@
-<p class="print-masthead">The Daily Brief</p>
-<div class="page-head">
-  <h1>{{ title() }}</h1>
-  @if (result.hasValue()) {
-    <brief-tools [total]="stories().length" />
-  }
-</div>
-<p class="explain">
-  {{
-    settings.text(
-      'Saved stories are kept only in this browser. They are not on your other devices, and they are gone when you clear the browser data.',
-      'محفوظ خبریں صرف اسی براؤزر میں رہتی ہیں۔ یہ آپ کے دوسرے آلات پر نہیں ہوں گی، اور براؤزر کا ڈیٹا مٹانے سے ختم ہو جائیں گی۔'
-    )
-  }}
-</p>
-@if (result.error()) {
-  <brief-load-error (retry)="result.reload()" />
-} @else if (result.isLoading()) {
-  <div class="loading" role="status"></div>
-} @else if (stories().length) {
-  <brief-list class="results" [items]="stories()" [order]="order()" [level]="2" />
-  <brief-pager [more]="more()" />
-} @else {
-  <p>
+<div class="wrap">
+  <p class="print-only">The Daily Brief</p>
+  <div class="page-head">
+    <h1>{{ title() }}</h1>
+    @if (result.hasValue()) {
+      <brief-tools [total]="stories().length" />
+    }
+  </div>
+  <p class="explain">
     {{
       settings.text(
-        'Nothing is saved yet. Press the bookmark below a story to keep it here.',
-        'ابھی کچھ محفوظ نہیں۔ خبر کو یہاں رکھنے کے لیے اس کے نیچے نشان دبائیں۔'
+        'Saved stories are kept only in this browser. They are not on your other devices, and they are gone when you clear the browser data.',
+        'محفوظ خبریں صرف اسی براؤزر میں رہتی ہیں۔ یہ آپ کے دوسرے آلات پر نہیں ہوں گی، اور براؤزر کا ڈیٹا مٹانے سے ختم ہو جائیں گی۔'
       )
     }}
   </p>
-}
+  @if (result.error()) {
+    <brief-load-error (retry)="result.reload()" />
+  } @else if (result.isLoading()) {
+    <div class="loading" role="status">
+      <span class="unseen">{{ settings.text('Loading', 'لوڈ ہو رہا ہے') }}</span>
+    </div>
+  } @else if (stories().length) {
+    <brief-grid class="results" [items]="stories()" [level]="2" [label]="true" />
+    <brief-pager [more]="more()" />
+  } @else {
+    <p class="message">
+      {{
+        settings.text(
+          'Nothing is saved yet. Press the bookmark below a story to keep it here.',
+          'ابھی کچھ محفوظ نہیں۔ خبر کو یہاں رکھنے کے لیے اس کے نیچے نشان دبائیں۔'
+        )
+      }}
+    </p>
+  }
+</div>

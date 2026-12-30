@@ -4,13 +4,14 @@ import { mkdirSync } from 'node:fs';
 import { host } from './host.js';
 
 // Each script opens up to 4 pages itself. More at once only makes all of them slower.
-const AT_ONCE = 3;
+const AT_ONCE = 2;
 // The longest ones first, so that the last ones do not wait for them.
 const all = [
   'layout.js',
   'alignment.js',
   'pages.js',
   'shots.js',
+  'amounts.js',
   'bands.js',
   'flow.js',
   'real.js',

@@ -40,9 +40,10 @@ describe('reader preferences', () => {
     expect(when(new Date('2026-12-29T18:30:00Z'), false, now)).toBe('Yesterday, 11:30 PM');
     expect(when(new Date('2026-12-28T05:00:00Z'), false, now)).toBe('Mon 28 Dec, 10:00 AM');
     expect(when(new Date('2026-12-29T18:30:00Z'), true, now)).toBe('گزشتہ روز، رات 11:30');
-    expect(ago(new Date('2026-12-30T04:35:00Z'), false, now)).toBe('25 min ago');
-    expect(ago(new Date('2026-12-29T05:31:00Z'), false, now)).toBe('23 h ago');
-    expect(ago(new Date('2026-12-28T05:00:00Z'), false, now)).toBe('Mon 28 Dec');
+    expect(ago(new Date('2026-12-30T04:35:00Z'), false, now)).toBe('25 minutes ago');
+    expect(ago(new Date('2026-12-29T05:31:00Z'), false, now)).toBe('23 hours ago');
+    expect(ago(new Date('2026-12-30T04:00:00Z'), true, now)).toBe('1 گھنٹہ پہلے');
+    expect(ago(new Date('2026-12-28T05:00:00Z'), false, now)).toBe('Mon 28 Dec, 10:00 AM');
   });
   it('retains a visit boundary across refreshes', () => {
     expect(visit(2000000)).toBe(0);

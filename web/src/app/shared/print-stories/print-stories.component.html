@@ -1,0 +1,31 @@
+@for (story of stories(); track story.item.story_id) {
+  <article class="card">
+    <div class="copy" [class.pair]="story.texts.length > 1">
+      @for (text of story.texts; track text.lang) {
+        <div [attr.lang]="text.lang" [attr.dir]="text.lang === 'ur' ? 'rtl' : 'ltr'">
+          @if (level() === 2) {
+            <h2 class="headline">{{ text.copy.headline }}</h2>
+          } @else {
+            <h3 class="headline">{{ text.copy.headline }}</h3>
+          }
+          <p>{{ text.copy.what_happened }}</p>
+        </div>
+      }
+    </div>
+    @if (story.picture) {
+      <img [src]="story.picture" alt="" referrerpolicy="no-referrer" />
+    }
+    <small class="sources">
+      {{ story.time }}
+      @for (source of story.item.sources; track source.url) {
+        <span>
+          · {{ source.name }}
+          @if (source.label) {
+            ({{ source.label }})
+          }
+          ({{ source.url }})</span
+        >
+      }
+    </small>
+  </article>
+}

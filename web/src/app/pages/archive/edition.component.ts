@@ -5,13 +5,13 @@ import { loadEdition, notFound } from '../../core/api';
 import { editionStamp } from '../../core/format';
 import { Reading } from '../../core/reading';
 import { Settings } from '../../core/settings';
+import { FeatureComponent } from '../../shared/feature/feature.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
-import { StoryListComponent } from '../../shared/story-list/story-list.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
 
 /** One email with all its stories, for reading again and for printing. */
 @Component({
-  imports: [LoadErrorComponent, StoryListComponent, ToolsComponent],
+  imports: [FeatureComponent, LoadErrorComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './edition.component.html',
   styleUrls: ['../list-page.scss'],
@@ -27,7 +27,6 @@ export class EditionComponent {
   private all = computed(() => this.edition()?.stories ?? []);
   fresh = computed(() => this.all().filter((s) => this.reading.isNew(s)).length);
   total = computed(() => this.all().length);
-  marks = computed(() => !this.settings.onlyNew() && this.fresh() * 2 <= this.total());
   stories = computed(() =>
     this.all().filter(
       (s) => this.settings.printing() || !this.settings.onlyNew() || this.reading.isNew(s),
@@ -46,7 +45,8 @@ export class EditionComponent {
       if (this.edition()) {
         this.reading.restore(location.pathname + location.search);
         this.settings.setTitle(this.title());
-        this.reading.setOrigin(this.stamp(false), this.stamp(true));
+        this.reading.setOrigin(this.stamp(false), this.stamp(true), this.order());
+        this.reading.marks.set(!this.settings.onlyNew() && this.fresh() * 2 <= this.total());
       } else if (this.missing()) {
         this.settings.setTitle(this.settings.text('Edition not found', 'شمارہ نہیں ملا'));
       }

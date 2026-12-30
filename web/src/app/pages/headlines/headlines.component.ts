@@ -1,18 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { loadHeadlines } from '../../core/api';
+import { rowSizes } from '../../core/arrange';
 import { Filters } from '../../core/filters';
 import { safe } from '../../core/links';
 import { Reading } from '../../core/reading';
 import { Screen } from '../../core/screen';
 import { REGIONS, regionName } from '../../core/sections';
 import { Settings } from '../../core/settings';
-import { ColumnsDirective } from '../../shared/columns/columns.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { PagerComponent } from '../../shared/pager/pager.component';
 
 /** Headlines of publishers whose texts may not be used. Each one is only a link to the publisher. */
 @Component({
-  imports: [ColumnsDirective, LoadErrorComponent, PagerComponent],
+  imports: [LoadErrorComponent, PagerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './headlines.component.html',
   styleUrls: ['../list-page.scss', './headlines.component.scss'],
@@ -33,7 +33,9 @@ export class HeadlinesComponent {
       (group) => group.items.length,
     );
   });
-  columns = (count: number) => Math.min(count, this.screen.columns());
+  /** The width of every headline in sixths of the row, so that no row has a hole. */
+  widths = (count: number) =>
+    rowSizes(count, this.screen.columns()).flatMap((size) => Array<number>(size).fill(6 / size));
   more = computed(
     () => this.result.hasValue() && this.filters.page() * 20 < this.result.value().total,
   );

@@ -3,7 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Reading } from './reading';
-import { Mode, Story } from './models';
+import { Mode } from './models';
 
 function read(key: string) {
   try {
@@ -25,17 +25,12 @@ export class Settings {
   private router = inject(Router);
   private title = inject(Title);
   private query = toSignal(inject(ActivatedRoute).queryParamMap);
-  readonly options = [
-    { id: 'en', name: 'English' },
-    { id: 'ur', name: 'Urdu' },
-    { id: 'both', name: 'Both' },
-  ] as const;
   private printMedia = typeof matchMedia === 'function' ? matchMedia('print') : null;
   printing = signal(this.printMedia?.matches ?? false);
   readonly mode = computed(() => {
     if (this.printing()) return 'both';
     const value = this.query()?.get('lang') ?? read('language');
-    return this.options.find((o) => o.id === value)?.id ?? 'both';
+    return (['en', 'ur', 'both'] as const).find((mode) => mode === value) ?? 'both';
   });
   ur = computed(() => this.mode() === 'ur');
   text(en: string, ur: string) {
@@ -44,13 +39,6 @@ export class Settings {
   setTitle(page?: string | null) {
     const brand = this.text('The Daily Brief', 'ڈیلی بریف');
     this.title.setTitle(page ? `${page} — ${brand}` : brand);
-  }
-  /** The English text to show, or null. If the chosen language is missing, the other one is used. */
-  english({ content_en, content_ur }: Story) {
-    return this.mode() === 'ur' && content_ur ? null : content_en;
-  }
-  urdu({ content_en, content_ur }: Story) {
-    return this.mode() === 'en' && content_en ? null : content_ur;
   }
   label(name: string) {
     const words: Record<string, string> = {
@@ -62,13 +50,10 @@ export class Settings {
       sport: 'کھیل',
       entertainment: 'تفریح',
       more: 'مزید',
-      english: 'انگریزی',
-      urdu: 'اردو',
-      both: 'دونوں',
       headlines: 'سرخیاں',
-      archive: 'گزشتہ شمارے',
+      archive: 'پرانی خبریں',
       search: 'تلاش',
-      saved: 'محفوظ خبریں',
+      saved: 'محفوظ',
       edition: 'شمارہ',
       national: 'قومی',
       provincial: 'صوبائی',
@@ -77,6 +62,7 @@ export class Settings {
       courts: 'عدالتیں',
       other: 'دیگر',
       settings: 'ترتیبات',
+      sections: 'حصے',
     };
     return this.ur() ? (words[name.toLowerCase()] ?? name) : name;
   }
@@ -103,8 +89,5 @@ export class Settings {
       queryParamsHandling: 'merge',
       preserveFragment: true,
     });
-  }
-  toggle() {
-    this.setTheme(this.dark() ? 'light' : 'dark');
   }
 }

@@ -59,16 +59,28 @@ it('handles an empty edition', async () => {
   expect(TestBed.inject(Title).getTitle()).toBe('Today — The Daily Brief');
 });
 
-it('shows 4 stories of a section on a phone and the rest after a click', async () => {
-  const stories = [1, 2, 3, 4, 5, 6, 7].map((id) => make(id));
-  const { el, harness } = await open({ editions: [edition], edition, stories }, { width: 360 });
-  expect(el.querySelectorAll('#Pakistan .card:not(.later)').length).toBe(4);
-  const button = el.querySelector<HTMLButtonElement>('#Pakistan .more')!;
-  expect(button.textContent?.trim()).toBe('Show 2 more');
-  button.click();
-  harness.detectChanges();
-  expect(el.querySelectorAll('#Pakistan .later').length).toBe(0);
-  expect(el.querySelector('#Pakistan .more')).toBeNull();
+it('shows a normal email completely, also on a phone', async () => {
+  const stories = Array.from({ length: 30 }, (_, i) =>
+    make(i + 1, ['pakistan', 'world', 'business', 'technology', 'sport'][i % 5]),
+  );
+  const { el } = await open({ editions: [edition], edition, stories }, { width: 360 });
+  expect(el.querySelectorAll('[data-story]').length).toBe(30);
+  expect(el.querySelector('.more')).toBeNull();
+});
+
+it('shows a story and an event only once', async () => {
+  const twice = [make(1), make(2), { ...make(3), event_id: 7 }, { ...make(4), event_id: 7 }];
+  const { el } = await open({ editions: [edition], edition, stories: [...twice, make(2)] });
+  const ids = [...el.querySelectorAll('[data-story]')].map((a) => a.getAttribute('data-story'));
+  expect(ids.sort()).toEqual(['1', '2', '3']);
+});
+
+it('puts stories after the last email in their own part', async () => {
+  const later = { ...make(9), since_email: true };
+  const { el } = await open({ editions: [edition], edition, stories: [make(1), later] });
+  expect(el.querySelector('.since h2')!.textContent).toBe('Since the last email');
+  expect(el.querySelector('.since [data-story="9"]')).not.toBeNull();
+  expect(el.querySelectorAll('[data-story]').length).toBe(2);
 });
 
 it('limits every section and links to the rest', async () => {
@@ -76,6 +88,7 @@ it('limits every section and links to the rest', async () => {
   const { el } = await open({
     editions: [],
     edition: null,
+    totals: { pakistan: 19, business: 6, sport: 1 },
     stories: [
       make(1),
       ...ids(10, 14).map((id) => make(id)),
@@ -85,27 +98,25 @@ it('limits every section and links to the rest', async () => {
   });
   expect(el.querySelectorAll('#Pakistan .card').length).toBe(10);
   expect(el.querySelectorAll('#Business .card').length).toBe(4);
-  expect(el.querySelectorAll('#Sport .card.large').length).toBe(1);
+  expect(el.querySelectorAll('#Sport .card').length).toBe(1);
   expect(el.querySelector('#Technology')).toBeNull();
-  const link = el.querySelector<HTMLAnchorElement>('#Pakistan .all a')!;
-  expect(link.textContent).toContain('All Pakistan news');
+  const link = el.querySelector<HTMLAnchorElement>('#Pakistan brief-section-header a')!;
+  expect(link.textContent).toBe('All 19 Pakistan stories');
   expect(link.getAttribute('href')).toContain('/pakistan');
-  expect(el.querySelector('#Pakistan .all')!.textContent).toContain('10 of 14 shown here');
 });
 
 it('hides the edition list when no email was sent', async () => {
   const { el } = await open({ editions: [], edition: null, stories: [make(1)] });
   expect(el.querySelector('select')).toBeNull();
-  expect(el.querySelector('.screen-title')!.textContent).toContain('Latest saved news');
+  expect(el.querySelector('.edition')!.textContent).toContain('Latest saved news');
 });
 
-it('counts new stories, names the last visit and marks only a minority', async () => {
+it('counts new stories, says since when and marks only a minority', async () => {
   localStorage.setItem('brief:last', String(now - 5 * 3600000));
   const few = [make(1, 'pakistan', 1), ...[2, 3, 4].map((id) => make(id, 'pakistan', 9))];
   const { el } = await open({ editions: [], edition: null, stories: few });
-  const buttons = [...el.querySelectorAll('.news button')].map((b) => b.textContent!.trim());
-  expect(buttons).toEqual(['All (4)', 'New since your last visit (1)']);
-  expect(el.querySelector('.news small')!.textContent).toMatch(/Last visit: .*\d+:\d\d [AP]M/);
+  const button = el.querySelector('button.news')!;
+  expect(button.textContent!.replace(/\s+/g, ' ')).toMatch(/1 new since .*\d+:\d\d [AP]M/);
   expect(el.querySelectorAll('.new').length).toBe(1);
 });
 
@@ -118,25 +129,49 @@ it('does not mark each story when most are new, and shows only new ones on reque
   );
   expect(el.querySelectorAll('.new').length).toBe(0);
   expect(el.querySelectorAll('[data-story]').length).toBe(3);
-  el.querySelector<HTMLButtonElement>('.news button')!.click();
+  const button = el.querySelector<HTMLButtonElement>('button.news')!;
+  // The number of all stories, not the number of new ones.
+  expect(button.textContent!.trim()).toBe('Show all 4');
+  button.click();
   await harness.fixture.whenStable();
   harness.detectChanges();
   expect(el.querySelectorAll('[data-story]').length).toBe(4);
   expect(el.querySelectorAll('.new').length).toBe(0);
 });
 
-it('opens a summary in Quick view and saves with the bookmark', async () => {
-  localStorage.setItem('brief:quick', 'true');
-  const { el, harness } = await open({ editions: [], edition: null, stories: [make(1), make(2)] });
-  expect(el.querySelectorAll('brief-quick').length).toBe(2);
-  expect(el.textContent).not.toContain('Summary.');
-  const arrow = el.querySelector<HTMLButtonElement>('.open')!;
-  arrow.click();
+it('opens the complete text in the same place, one story at a time', async () => {
+  localStorage.setItem('brief:view', '"quick"');
+  const long = 'First sentence. ' + 'More words follow here. '.repeat(12) + 'The end.';
+  const story = (id: number) => ({
+    ...make(id),
+    content_en: { headline: `Story ${id}`, what_happened: long },
+  });
+  const { el, harness } = await open({ editions: [], edition: null, stories: [1, 2].map(story) });
+  expect(el.textContent).toContain('First sentence.');
+  expect(el.textContent).not.toContain('The end.');
+  const [first, second] = el.querySelectorAll<HTMLButtonElement>('.here');
+  first.click();
   harness.detectChanges();
-  expect(arrow.getAttribute('aria-expanded')).toBe('true');
-  expect(el.querySelector('#' + arrow.getAttribute('aria-controls'))!.textContent).toContain(
-    'Summary.',
+  expect(first.getAttribute('aria-expanded')).toBe('true');
+  expect(first.textContent!.trim()).toBe('Close');
+  expect(el.querySelector('#' + first.getAttribute('aria-controls'))!.textContent).toContain(
+    'The end.',
   );
+  second.click();
+  harness.detectChanges();
+  expect(first.getAttribute('aria-expanded')).toBe('false');
+  expect(second.getAttribute('aria-expanded')).toBe('true');
+});
+
+it('starts in Full view although an old choice says Quick', async () => {
+  localStorage.setItem('brief:quick', 'true');
+  const { el } = await open({ editions: [], edition: null, stories: [make(1), make(2)] });
+  expect(el.querySelector('brief-full-view')).not.toBeNull();
+  expect(el.querySelector('brief-quick-view')).toBeNull();
+});
+
+it('saves with the bookmark', async () => {
+  const { el, harness } = await open({ editions: [], edition: null, stories: [make(1), make(2)] });
   const bookmark = el.querySelector<HTMLButtonElement>('brief-save button')!;
   expect(bookmark.getAttribute('aria-label')).toBe('Save: Story 1');
   expect(bookmark.getAttribute('aria-pressed')).toBe('false');

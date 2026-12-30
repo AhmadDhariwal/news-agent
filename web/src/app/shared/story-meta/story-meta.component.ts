@@ -1,0 +1,73 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import { ago } from '../../core/format';
+import { videoUrl } from '../../core/links';
+import { Source, Story } from '../../core/models';
+import { Reading } from '../../core/reading';
+import { Settings } from '../../core/settings';
+import { StayPut } from '../../core/stay-put';
+import { SaveButtonComponent } from '../save-button/save-button.component';
+
+/** The last line of a story: place and time, "Read here" and the bookmark. */
+@Component({
+  selector: 'brief-meta',
+  imports: [SaveButtonComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './story-meta.component.html',
+  styleUrl: './story-meta.component.scss',
+})
+export class StoryMetaComponent {
+  settings = inject(Settings);
+  reading = inject(Reading);
+  private stay = inject(StayPut);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  item = input.required<Story>();
+  /** A large story shows its complete text already. */
+  readHere = input(true);
+  /** The country, where the line has room for it. */
+  place = input(false);
+  /** The main story says how many sources it has. */
+  sources = input(false);
+  isNew = computed(() => this.reading.marks() && this.reading.isNew(this.item()));
+  open = computed(() => this.reading.opened() === this.item().story_id);
+
+  notes = computed(() => {
+    const item = this.item();
+    const ur = this.settings.ur();
+    const text = (en: string, urdu: string) => this.settings.text(en, urdu);
+    const mode = this.settings.mode();
+    const count = item.sources.length;
+    const named = (source: Source) => source.name + (source.label ? ` (${source.label})` : '');
+    const [own, ...others] = item.sources;
+    return [
+      // The countries have only English names.
+      this.place() && item.category === 'world' && !ur && item.country,
+      ago(new Date(item.published_at), ur),
+      this.sources() && count > 1 && text(`${count} sources`, `${count} ذرائع`),
+      !item.is_ai && own && text('from ', 'از ') + named(own),
+      !item.content_en && mode !== 'ur' && text('Urdu only', 'صرف اردو'),
+      !item.content_ur && mode !== 'en' && text('English only', 'صرف انگریزی'),
+      videoUrl(item.video?.youtube_id) && text('Video', 'ویڈیو'),
+      // The reader should know when a government owns a source.
+      ...(item.is_ai ? item.sources : others).filter((source) => source.label).map(named),
+    ]
+      .filter(Boolean)
+      .join(text(', ', '، '));
+  });
+
+  toggle() {
+    const story = this.host.closest('.card') ?? this.host;
+    // On opening, the top of the story stays. On closing, the button stays under the finger,
+    // but only when the top of the story is no longer on the screen.
+    const above = this.open() && story.getBoundingClientRect().top < 0;
+    this.stay.around(above ? this.host : story, () =>
+      this.reading.opened.set(this.open() ? null : this.item().story_id),
+    );
+  }
+}

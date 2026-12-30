@@ -1,29 +1,40 @@
-<section class="drawer" aria-label="More">
-  <nav>
-    @for (page of menu.others(); track page.link) {
-      <a [routerLink]="page.link" [queryParams]="{ lang: settings.mode() }">{{ page.label }}</a>
-    }
-  </nav>
-  <div class="controls">
-    <label
-      >{{ settings.text('Text size', 'حروف کا سائز') }}
-      <select [value]="reading.size()" (change)="reading.resize(+$any($event.target).value)">
-        @for (n of [0, 1, 2, 3]; track n) {
-          <option [value]="n">{{ n + 1 }}</option>
-        }
-      </select></label
-    >
-    <label
-      >{{ settings.text('Theme', 'رنگ') }}
-      <select [value]="settings.theme()" (change)="settings.setTheme($any($event.target).value)">
-        <option value="system">{{ settings.text('System', 'نظام') }}</option>
-        <option value="light">{{ settings.text('Light', 'روشن') }}</option>
-        <option value="dark">{{ settings.text('Dark', 'گہرا') }}</option>
-      </select></label
-    >
-    <button (click)="reading.help.set(!reading.help())">
-      {{ settings.text('Keyboard help', 'کی بورڈ') }}
-    </button>
-    <button (click)="reading.menu.set(false)">{{ settings.text('Close', 'بند کریں') }}</button>
+<section class="drawer screen-only" [attr.aria-label]="settings.label('Settings')">
+  <div class="wrap">
+    <div class="controls">
+      <brief-language-choice class="languages" />
+      <label class="field"
+        >{{ settings.text('Colours', 'رنگ') }}
+        <select [value]="settings.theme()" (change)="settings.setTheme($any($event.target).value)">
+          <option value="system">{{ settings.text('Like this device', 'آلے کے مطابق') }}</option>
+          <option value="light">{{ settings.text('Light', 'روشن') }}</option>
+          <option value="dark">{{ settings.text('Dark', 'گہرا') }}</option>
+        </select></label
+      >
+      <label class="field"
+        >{{ settings.text('Text size', 'حروف کا سائز') }}
+        <select [value]="reading.size()" (change)="reading.resize(+$any($event.target).value)">
+          @for (size of sizes; track size.en) {
+            <option [value]="$index" [selected]="$index === reading.size()">
+              {{ settings.text(size.en, size.ur) }}
+            </option>
+          }
+        </select></label
+      >
+      <button type="button" class="pill keys" (click)="reading.help.set(!reading.help())">
+        {{ settings.text('Keyboard help', 'کی بورڈ') }}
+      </button>
+      <button type="button" class="pill" (click)="reading.menu.set('')">
+        {{ settings.text('Close', 'بند کریں') }}
+      </button>
+    </div>
+    <p>
+      <b>{{ settings.text('When does this change?', 'یہ صفحہ کب بدلتا ہے؟') }}</b>
+      {{
+        settings.text(
+          'Today shows the newest email. It changes after every email: 10 AM, 11 AM, 3 PM, 6 PM and 9 PM. Older stories stay on the section pages and in Archive.',
+          'صفحہ "آج" پر تازہ ترین ای میل ہوتی ہے۔ یہ ہر ای میل کے بعد بدلتا ہے: صبح 10 اور 11 بجے، دوپہر 3 بجے، شام 6 بجے اور رات 9 بجے۔ پرانی خبریں حصوں کے صفحات اور پرانی خبروں میں رہتی ہیں۔'
+        )
+      }}
+    </p>
   </div>
 </section>

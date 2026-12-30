@@ -13,17 +13,14 @@ export class Menu {
     const saved = name === 'Saved' ? this.reading.saved().length : 0;
     return { link, label: this.settings.label(name) + (saved ? ` (${saved})` : '') };
   }
-  private sections = (main: boolean) =>
-    SECTIONS.filter((s) => s.main === main).map((s) => this.entry(s.name, s.link));
-  primary = computed(() => [
-    this.entry('Today', '/'),
-    ...this.sections(true),
-    this.entry('Headlines', '/headlines'),
+  today = computed(() => ({ id: null as string | null, ...this.entry('Today', '/') }));
+  sections = computed(() => [
+    ...SECTIONS.map(({ id, name, link }) => ({ id, ...this.entry(name, link) })),
+    { id: null, ...this.entry('Headlines', '/headlines') },
   ]);
-  others = computed(() => [
-    ...this.sections(false),
-    this.entry('Search', '/search'),
-    this.entry('Archive', '/archive'),
-    this.entry('Saved', '/saved'),
+  tools = computed(() => [
+    { icon: 'search' as const, ...this.entry('Search', '/search') },
+    { icon: 'archive' as const, ...this.entry('Archive', '/archive') },
+    { icon: 'saved' as const, ...this.entry('Saved', '/saved') },
   ]);
 }

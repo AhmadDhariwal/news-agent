@@ -1,0 +1,18 @@
+<small>
+  @if (isNew()) {
+    <strong class="new">{{ settings.text('New', 'نئی') }}</strong>,
+  }
+  {{ notes() }}
+</small>
+@if (readHere()) {
+  <button
+    type="button"
+    class="here"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="'text-' + item().story_id"
+    (click)="toggle()"
+  >
+    {{ open() ? settings.text('Close', 'بند کریں') : settings.text('Read here', 'یہیں پڑھیں') }}
+  </button>
+}
+<brief-save [item]="item()" />

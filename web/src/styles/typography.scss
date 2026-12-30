@@ -2,63 +2,78 @@
 @use '@fontsource-variable/ibm-plex-sans';
 @use '@fontsource/noto-nastaliq-urdu/arabic-400.css';
 
-/* Fonts and sizes of English and Urdu text. */
+/*
+ * Two sets of type, one for each language. A component writes, for example:
+ *   font-family: var(--serif); font-weight: var(--bold); line-height: var(--tall, 1.24);
+ * In Urdu the same line gives Nastaliq, no false bold and room for its long letters.
+ */
+[lang='en'] {
+  --serif: 'Newsreader Variable', Georgia, serif;
+  --sans: 'IBM Plex Sans Variable', sans-serif;
+  --bold: 600;
+  --half: 500;
+  --close: 1;
+  --tall: initial;
+  --tall-text: initial;
+}
+[lang='ur'] {
+  --serif: 'Noto Nastaliq Urdu', 'Newsreader Variable', serif;
+  --sans: 'Noto Nastaliq Urdu', 'IBM Plex Sans Variable', sans-serif;
+  --bold: 400;
+  --half: 400;
+  --close: 0;
+  --tall: 2.05;
+  --tall-text: 2.2;
+  font-synthesis-weight: none;
+}
+/* Without weight, so that a menu or a button keeps its own letters. */
+:where([lang]) {
+  font-family: var(--serif);
+  overflow-wrap: break-word;
+}
 body {
-  font:
-    1rem 'IBM Plex Sans Variable',
-    sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  font-weight: 400;
+}
+/* The name of a page and of a section. */
+h1,
+h2 {
+  font-family: var(--serif);
+  font-weight: var(--bold);
+  line-height: var(--tall, 1.2);
+  letter-spacing: calc(var(--close) * -0.022em);
+}
+h1 {
+  font-size: 2.5rem;
+}
+h2 {
+  font-size: 2rem;
 }
 small,
-.kicker span {
-  color: var(--quiet);
-  font:
-    14px 'IBM Plex Sans Variable',
-    sans-serif;
+button,
+select,
+input,
+label {
+  font-family: var(--sans);
+  line-height: var(--tall, 1.45);
 }
 small {
   display: block;
+  font-size: 0.9375rem;
+  color: var(--quiet);
 }
-strong {
-  color: var(--new);
-}
-.kicker,
-.link {
-  font:
-    600 15px 'IBM Plex Sans Variable',
-    sans-serif;
-}
-.kicker {
-  text-transform: capitalize;
-  margin-block-end: 16px;
-}
-[lang='ur']:not([data-theme]) {
-  font:
-    400 1.08em/2.15 'Noto Nastaliq Urdu',
-    serif;
-  font-synthesis-weight: none;
-  letter-spacing: normal;
-  text-transform: none;
-  padding-inline: 0.22em;
-  overflow-wrap: break-word;
-}
-.kicker span {
-  text-transform: none;
-}
-[lang='ur'] {
-  text-wrap: normal;
-  overflow-wrap: break-word;
-}
-[data-theme][dir='rtl'] :is(h1, h2) {
-  padding-inline: 0.35em;
-  overflow-wrap: break-word;
-}
-h3 {
-  margin: 0;
-  font: inherit;
-}
-.new {
-  font:
-    600 1rem 'IBM Plex Sans Variable',
-    sans-serif;
-  color: var(--new);
+@media (max-width: 699px) {
+  h1 {
+    font-size: 2rem;
+  }
+  h2 {
+    font-size: 1.875rem;
+  }
 }

@@ -45,7 +45,7 @@ try {
               : name === 'headlines'
                 ? '.external'
                 : name === 'archive'
-                  ? '.archive a'
+                  ? '.day a'
                   : '.headline',
             { timeout: 12000 },
           )
@@ -66,7 +66,7 @@ try {
         await page.screenshot({ path: 'shots/' + file });
         count++;
         if (
-          (width === 1440 && lang === 'both') ||
+          ((width === 1440 || width === 360) && lang === 'both') ||
           (width === 360 && lang === 'ur' && ['today', 'story', 'world'].includes(name))
         ) {
           const results = await new AxeBuilder({ page })

@@ -1,6 +1,6 @@
 // The only file that calls the server. Call these functions while a component is being created.
 import { HttpClient, httpResource } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { Detail, Edition, EditionDetail, HeadlinePage, Home, StoryPage } from './models';
 
 type Query = Record<string, string | number | null | undefined>;
@@ -12,28 +12,34 @@ function address(path: string, query: Query = {}) {
   return '/api/' + path + (text && '?' + text);
 }
 
+/** Loads again only when the address is another one, so not after a change of the language. */
+function load<T>(find: () => string | undefined) {
+  const url = computed(find);
+  return httpResource<T>(() => url());
+}
+
 /** The newest edition, or an older one. */
 export const loadHome = (edition: () => string | null | undefined) =>
-  httpResource<Home>(() => address('home', { edition: edition() }));
+  load<Home>(() => address('home', { edition: edition() }));
 
 export const loadStory = (id: () => string) =>
-  httpResource<Detail>(() => address('stories/' + encodeURIComponent(id())));
+  load<Detail>(() => address('stories/' + encodeURIComponent(id())));
 
 /** A page of stories. Without a query nothing is loaded. */
 export const loadStories = (query: () => Query | undefined) =>
-  httpResource<StoryPage>(() => {
+  load<StoryPage>(() => {
     const filters = query();
     return filters && address('stories', filters);
   });
 
 export const loadHeadlines = (query: () => Query) =>
-  httpResource<HeadlinePage>(() => address('headlines', query()));
+  load<HeadlinePage>(() => address('headlines', query()));
 
 export const loadEditions = (query: () => Query) =>
-  httpResource<{ editions: Edition[] }>(() => address('editions', query()));
+  load<{ editions: Edition[] }>(() => address('editions', query()));
 
 export const loadEdition = (id: () => string) =>
-  httpResource<EditionDetail>(() => address('editions/' + encodeURIComponent(id())));
+  load<EditionDetail>(() => address('editions/' + encodeURIComponent(id())));
 
 /** Asks once for the newest editions, when the reader comes back to an open page. */
 @Injectable({ providedIn: 'root' })

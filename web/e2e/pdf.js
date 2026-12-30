@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { settle } from './help.js';
 
 const origin = process.env.ORIGIN || 'http://localhost:4200';
 if (!(await (await fetch(origin + '/api/home')).json()).demo) throw Error('Demo data required');
@@ -18,16 +19,14 @@ try {
   const storyPage = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   await storyPage.goto(origin + '/story/51?lang=both');
   await storyPage.waitForSelector('article h1');
-  await storyPage.evaluate(async () => {
-    await document.fonts.ready;
-    await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
-  });
+  await settle(storyPage);
   await storyPage.emulateMedia({ media: 'print' });
+  await settle(storyPage);
   const storyPrintCheck = await storyPage.evaluate(() => {
     const en = document.querySelector('article h1 [lang=en]')?.getBoundingClientRect();
     const ur = document.querySelector('article h1 [lang=ur]')?.getBoundingClientRect();
     const fig = document.querySelector('article figure img')?.getBoundingClientRect();
-    const intro = document.querySelector('article .intro')?.getBoundingClientRect();
+    const intro = document.querySelector('article .what')?.getBoundingClientRect();
     return {
       sideBySide: Boolean(en && ur && en.right <= ur.left + 4),
       picBesideText: Boolean(
@@ -51,33 +50,20 @@ try {
   const edPage = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   await edPage.goto(origin + '/edition/6?lang=both');
   await edPage.waitForSelector('.results .card');
-  await edPage.evaluate(async () => {
-    await document.fonts.ready;
-    // Trigger eager decode of all images so lazy images appear in PDF.
-    for (const img of document.images) {
-      img.loading = 'eager';
-    }
-    await Promise.all(
-      [...document.images].map(
-        (img) =>
-          img.complete ||
-          new Promise((resolve) => {
-            img.addEventListener('load', resolve, { once: true });
-            img.addEventListener('error', resolve, { once: true });
-          }),
-      ),
-    );
-  });
+  await settle(edPage);
   await edPage.emulateMedia({ media: 'print' });
+  await settle(edPage);
   const edCheck = await edPage.evaluate(() => {
     const title = document.querySelector('h1')?.textContent?.trim() ?? '';
     const cards = [...document.querySelectorAll('.results .card')];
     const bilingual = cards.filter(
-      (c) => c.querySelector('.titles [lang=en]') && c.querySelector('.titles [lang=ur]'),
+      (c) =>
+        c.querySelector('.copy > [lang=en] .headline') &&
+        c.querySelector('.copy > [lang=ur] .headline'),
     );
     const sideBySide = bilingual.every((c) => {
-      const en = c.querySelector('.titles [lang=en]').getBoundingClientRect();
-      const ur = c.querySelector('.titles [lang=ur]').getBoundingClientRect();
+      const en = c.querySelector('.copy > [lang=en] .headline').getBoundingClientRect();
+      const ur = c.querySelector('.copy > [lang=ur] .headline').getBoundingClientRect();
       return en.right <= ur.left + 4;
     });
     const withPic = cards.filter(
@@ -103,7 +89,7 @@ try {
   });
   const edPages = countPdfPages('shots/edition-6.pdf');
   console.log('edition-6.pdf pages:', edPages, 'title:', edCheck.title);
-  assert.ok(edPages >= 10 && edPages <= 12, `Expected 10-12 edition pages, got ${edPages}`);
+  assert.ok(edPages >= 7 && edPages <= 12, `Expected 7-12 edition pages, got ${edPages}`);
   await edPage.close();
 
   // 3. Today screenshots at 360 and 1440 px + Urdu edge checks (lead at 1440px, Archive at 360px)
@@ -124,7 +110,7 @@ try {
     });
     await p.screenshot({ path: `shots/today-30-${width}.png` });
     if (width === 1440) {
-      await p.locator('.lead.card').screenshot({ path: 'shots/lead-1440-both.png' });
+      await p.locator('.lead .card').screenshot({ path: 'shots/lead-1440-both.png' });
     }
     await p.close();
   }

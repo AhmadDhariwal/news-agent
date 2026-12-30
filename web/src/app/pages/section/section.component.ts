@@ -14,14 +14,21 @@ import { Story } from '../../core/models';
 import { Reading } from '../../core/reading';
 import { REGIONS, SECTIONS, TOPICS, regionName } from '../../core/sections';
 import { Settings } from '../../core/settings';
+import { FeatureComponent } from '../../shared/feature/feature.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { PagerComponent } from '../../shared/pager/pager.component';
-import { StoryListComponent } from '../../shared/story-list/story-list.component';
+import { StoryGridComponent } from '../../shared/story-grid/story-grid.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
 
 /** All stories of one section, 20 on a page. World is divided into parts of the world. */
 @Component({
-  imports: [LoadErrorComponent, PagerComponent, StoryListComponent, ToolsComponent],
+  imports: [
+    FeatureComponent,
+    LoadErrorComponent,
+    PagerComponent,
+    StoryGridComponent,
+    ToolsComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './section.component.html',
   styleUrls: ['../list-page.scss'],
@@ -53,8 +60,6 @@ export class SectionComponent {
   private data = computed(() => (this.result.hasValue() ? this.result.value() : undefined));
   total = computed(() => this.data()?.total ?? 0);
   fresh = computed(() => this.data()?.new_total ?? 0);
-  /** A mark on more than half of the stories says nothing. */
-  marks = computed(() => !this.settings.onlyNew() && this.fresh() * 2 <= this.total());
   more = computed(
     () => this.filters.page() * 20 < (this.settings.onlyNew() ? this.fresh() : this.total()),
   );
@@ -78,7 +83,14 @@ export class SectionComponent {
     });
     effect(() => {
       this.settings.setTitle(this.title());
-      this.reading.setOrigin(this.section()?.name ?? this.id(), this.section()?.ur ?? this.id());
+      this.reading.setOrigin(
+        this.section()?.name ?? this.id(),
+        this.section()?.ur ?? this.id(),
+        this.order(),
+      );
     });
+    effect(() =>
+      this.reading.marks.set(!this.settings.onlyNew() && this.fresh() * 2 <= this.total()),
+    );
   }
 }

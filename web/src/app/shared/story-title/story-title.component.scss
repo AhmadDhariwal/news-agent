@@ -1,0 +1,39 @@
+/* The part around it gives the sizes: --size in English, --size-ur in Urdu. */
+:host {
+  display: block;
+}
+h2,
+h3 {
+  letter-spacing: normal;
+  line-height: normal;
+}
+.headline {
+  display: block;
+  color: var(--title, var(--ink));
+  font-size: var(--size);
+  font-weight: var(--bold);
+  line-height: var(--tall, var(--line-height, 1.25));
+  letter-spacing: calc(var(--close) * -0.012em);
+  text-wrap: pretty;
+}
+.headline[lang='ur'] {
+  font-size: var(--size-ur);
+}
+.headline:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+.read {
+  color: var(--title, var(--quiet));
+}
+/* A click on the picture or the text also opens the story. Buttons lie above this link. */
+.headline::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+:host-context(.open) .headline::after {
+  display: none;
+}

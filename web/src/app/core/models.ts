@@ -26,6 +26,11 @@ export interface Story {
   content_ur: Copy | null;
   is_ai: boolean;
   is_update: boolean;
+  importance?: number;
+  /** Stories about the same event have the same number. */
+  event_id?: number | null;
+  /** Saved after the newest email was sent. */
+  since_email?: boolean;
   sources: Source[];
 }
 export interface Detail extends Story {
@@ -39,10 +44,16 @@ export interface Edition {
   date: string;
   slot: string;
   sent_at?: string;
+  /** The main story, only in the list of the editions. */
+  headline_en?: string | null;
+  headline_ur?: string | null;
+  story_count?: number;
 }
 export interface Home {
   editions: Edition[];
   edition: Edition | null;
+  /** The number of stories on each section page. */
+  totals?: Record<string, number>;
   stories: Story[];
 }
 

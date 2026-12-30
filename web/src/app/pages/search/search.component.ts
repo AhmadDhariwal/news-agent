@@ -15,12 +15,12 @@ import { Reading } from '../../core/reading';
 import { Settings } from '../../core/settings';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { PagerComponent } from '../../shared/pager/pager.component';
-import { StoryListComponent } from '../../shared/story-list/story-list.component';
+import { StoryGridComponent } from '../../shared/story-grid/story-grid.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
 
 /** Finds words in the English and Urdu texts of all stories. */
 @Component({
-  imports: [LoadErrorComponent, PagerComponent, StoryListComponent, ToolsComponent],
+  imports: [LoadErrorComponent, PagerComponent, StoryGridComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
   styleUrls: ['../list-page.scss'],
@@ -40,7 +40,6 @@ export class SearchComponent implements OnDestroy {
   stories = computed(() => this.data()?.stories ?? []);
   total = computed(() => this.data()?.total ?? 0);
   fresh = computed(() => this.data()?.new_total ?? 0);
-  marks = computed(() => !this.settings.onlyNew() && this.fresh() * 2 <= this.total());
   more = computed(
     () => this.filters.page() * 20 < (this.settings.onlyNew() ? this.fresh() : this.total()),
   );
@@ -68,7 +67,10 @@ export class SearchComponent implements OnDestroy {
     effect(() => {
       const words = this.filters.value('q').trim();
       this.settings.setTitle(words ? `${this.title()}: ${words}` : this.title());
-      this.reading.setOrigin('Search', 'تلاش');
+      this.reading.setOrigin('Search', 'تلاش', this.order());
     });
+    effect(() =>
+      this.reading.marks.set(!this.settings.onlyNew() && this.fresh() * 2 <= this.total()),
+    );
   }
 }

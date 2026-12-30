@@ -1,103 +1,116 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { loadHome } from '../../core/api';
-import { Story } from '../../core/models';
-import { SECTIONS } from '../../core/sections';
-import { Settings } from '../../core/settings';
-import { editionStamp, stamp } from '../../core/format';
-import { Reading } from '../../core/reading';
+import { FullPage, fullPage, onePerEvent } from '../../core/arrange';
 import { EditionWatch } from '../../core/edition-watch';
-import { StorySpreadComponent } from '../../shared/story-spread/story-spread.component';
-import { StoryListComponent } from '../../shared/story-list/story-list.component';
+import { editionName, editionStamp, stamp } from '../../core/format';
+import { Edition } from '../../core/models';
+import { Reading } from '../../core/reading';
+import { Settings } from '../../core/settings';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
+import { FullViewComponent } from './full-view.component';
+import { QuickViewComponent } from './quick-view.component';
 
+const allOf = ({ lead, four, sections, sinceEmail }: FullPage) => [
+  ...(lead ? [lead] : []),
+  ...four,
+  ...sinceEmail,
+  ...sections.flatMap((section) => section.stories),
+];
+
+/** The newest email, or an older one. It loads the news and chooses between Full and Quick. */
 @Component({
-  imports: [
-    LoadErrorComponent,
-    RouterLink,
-    ToolsComponent,
-    StoryListComponent,
-    StorySpreadComponent,
-  ],
+  imports: [FullViewComponent, LoadErrorComponent, QuickViewComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './today.component.html',
   styleUrl: './today.component.scss',
 })
 export class TodayComponent {
   settings = inject(Settings);
-  router = inject(Router);
-  params = toSignal(inject(ActivatedRoute).queryParamMap);
+  reading = inject(Reading);
+  private router = inject(Router);
+  private watch = inject(EditionWatch);
+  private params = toSignal(inject(ActivatedRoute).queryParamMap);
   // Only this part of the address, so that another language does not load the same news again.
   private chosen = computed(() => this.params()?.get('edition'));
   home = loadHome(this.chosen);
-  reading = inject(Reading);
-  private watch = inject(EditionWatch);
-  private lastTick = this.watch.refreshTick();
-  private restoreScroll = effect(() => {
-    if (this.home.hasValue()) {
-      this.reading.restore(location.pathname + location.search);
-      this.watch.record(this.home.value().editions[0]?.id);
-    }
+  private data = computed(() => (this.home.hasValue() ? this.home.value() : undefined));
+  totals = computed(() => this.data()?.totals ?? {});
+  quick = computed(() => this.reading.quick() && !this.settings.printing());
+
+  /** An email is complete. Without an email the server sends more than one page should show. */
+  private complete = computed(() => !!this.data()?.edition || this.settings.printing());
+  /** The stories that belong to this page. Both numbers in the row above count only these. */
+  private all = computed(() => {
+    const stories = onePerEvent(this.data()?.stories ?? []);
+    const shown = allOf(fullPage(stories, this.complete()));
+    return stories.filter((story) => shown.includes(story));
   });
-  private reloadOnDemand = effect(() => {
-    const tick = this.watch.refreshTick();
-    if (tick !== this.lastTick) {
+  total = computed(() => this.all().length);
+  fresh = computed(() => this.all().filter((story) => this.reading.isNew(story)).length);
+  onlyNew = computed(() => this.settings.onlyNew() && !this.settings.printing());
+  stories = computed(() =>
+    this.onlyNew() ? this.all().filter((story) => this.reading.isNew(story)) : this.all(),
+  );
+
+  private lastTick = this.watch.refreshTick();
+  constructor() {
+    effect(() => {
+      const data = this.data();
+      if (!data) return;
+      this.reading.restore(location.pathname + location.search);
+      this.watch.record(data.editions[0]?.id);
+    });
+    effect(() => {
+      const tick = this.watch.refreshTick();
+      if (tick === this.lastTick) return;
       this.lastTick = tick;
       this.home.reload();
-    }
-  });
-  private syncMeta = effect(() => {
-    const selected = this.params()?.get('edition');
-    const edition = this.home.hasValue() ? this.home.value().edition : null;
-    if (selected && edition) {
-      const label = editionStamp(edition.date, edition.slot, this.settings.ur(), true);
-      this.settings.setTitle(label);
-      this.reading.setOrigin(
-        editionStamp(edition.date, edition.slot, false),
-        editionStamp(edition.date, edition.slot, true),
-      );
-    } else {
-      this.settings.setTitle(this.settings.label('Today'));
-      this.reading.setOrigin('Today', 'آج');
-    }
-  });
-  quick = computed(() => this.reading.quick() && !this.settings.printing());
+    });
+    effect(() => this.reading.marks.set(!this.onlyNew() && this.fresh() * 2 <= this.total()));
+    effect(() => {
+      const edition = this.chosen() ? this.data()?.edition : null;
+      const listed = allOf(fullPage(this.stories(), true)).map((story) => story.story_id);
+      if (edition) {
+        this.settings.setTitle(this.stamp(edition, true));
+        this.reading.setOrigin(
+          this.stamp(edition, false, false),
+          this.stamp(edition, false, true),
+          listed,
+        );
+      } else {
+        this.settings.setTitle(this.settings.label('Today'));
+        this.reading.setOrigin('Today', 'آج', listed);
+      }
+    });
+  }
+
+  private stamp = ({ date, slot }: Edition, full: boolean, ur = this.settings.ur()) =>
+    editionStamp(date, slot, ur, full);
+  name = (edition: Edition) => editionName(edition, this.settings.ur());
   latest = computed(() => this.settings.text('Latest saved news', 'تازہ ترین محفوظ خبریں'));
-  today() {
-    return stamp(new Date(), this.settings.ur(), true);
+  /** The title on paper. */
+  paperTitle() {
+    const edition = this.data()?.edition;
+    return edition
+      ? this.stamp(edition, true)
+      : `${this.latest()}, ${stamp(new Date(), false, true)}`;
   }
-  private stories = computed(() => this.home.value()?.stories ?? []);
-  fresh = computed(() => this.stories().filter((s) => this.reading.isNew(s)).length);
-  /** A mark on more than half of the stories says nothing. The number above the list is enough. */
-  marks = computed(() => !this.settings.onlyNew() && this.fresh() * 2 <= this.stories().length);
-  visible = computed(() =>
-    this.stories().filter(
-      (s) => this.settings.printing() || !this.settings.onlyNew() || this.reading.isNew(s),
-    ),
-  );
-  bands = computed(() => {
-    const rows = this.visible().slice(1);
-    return SECTIONS.map(({ id, name, ur, main, link }) => {
-      const items = rows.filter((s) => s.category === id);
-      const limit = this.settings.printing() ? items.length : main ? 10 : 4;
-      return { name, ur, main, link, total: items.length, items: items.slice(0, limit) };
-    }).filter((band) => band.items.length);
+  empty = computed(() => {
+    if (this.settings.onlyNew())
+      return this.settings.text(
+        'Nothing new since your last visit.',
+        'آخری بار کے بعد کوئی نئی خبر نہیں۔',
+      );
+    if (this.data()?.edition)
+      return this.settings.text('No stories in this edition.', 'اس شمارے میں خبریں نہیں ہیں۔');
+    return this.settings.text(
+      'Today shows the newest news. No news has been saved yet.',
+      'یہاں تازہ ترین خبریں ہوتی ہیں۔ ابھی کوئی خبر محفوظ نہیں ہوئی۔',
+    );
   });
-  allQuery = computed(() => ({
-    lang: this.settings.mode(),
-    show: this.settings.onlyNew() ? 'new' : null,
-  }));
-  ids(stories: Story[]) {
-    return stories.map((s) => s.story_id);
-  }
-  order = computed(() =>
-    this.ids([...this.visible().slice(0, 1), ...this.bands().flatMap((band) => band.items)]),
-  );
-  editionLabel(date: string, slot: string, full = false) {
-    return editionStamp(date, slot, this.settings.ur(), full);
-  }
   select(edition: string) {
     this.router.navigate([], {
       queryParams: { edition: edition || null },

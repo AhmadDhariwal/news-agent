@@ -47,13 +47,22 @@ export class Reading {
   touch() {
     return visit(Date.now());
   }
-  quick = signal(read('quick', false));
+  /** The old choice "quick" is not read any more: everybody starts once in the new Full view. */
+  quick = signal(read<string>('view', 'full') === 'quick');
+  /** The story whose text is open. Only one at a time. */
+  opened = signal<number | null>(null);
+  /** The stories of this page in reading order. */
+  listed: number[] = [];
+  /** A mark on more than half of the stories says nothing, so then no story has one. */
+  marks = signal(true);
   size = signal(Math.max(0, Math.min(3, read('size', 1))));
   returnPosition: { url: string; y: number } | null = null;
   currentOrigin: { labelEn: string; labelUr: string } = { labelEn: 'Today', labelUr: 'آج' };
   returnTarget = signal<ReturnTarget | null>(null);
-  setOrigin(labelEn: string, labelUr: string) {
+  /** The name of this page for the link back, and its stories in reading order. */
+  setOrigin(labelEn: string, labelUr: string, listed: number[] = []) {
     this.currentOrigin = { labelEn, labelUr };
+    this.listed = listed;
   }
   captureReturn() {
     if (location.pathname.startsWith('/story/')) return;
@@ -72,9 +81,9 @@ export class Reading {
     });
   }
   /** Before a story opens: remembers the page, and the order for "Next story". */
-  leave(order: number[]) {
+  leave() {
     this.captureReturn();
-    if (order.length) this.order.set(order);
+    if (this.listed.length) this.order.set(this.listed);
   }
   restore(url: string) {
     const position = this.returnPosition;
@@ -84,7 +93,7 @@ export class Reading {
   }
   order = signal<number[]>([]);
   help = signal(false);
-  menu = signal(false);
+  menu = signal<'' | 'settings' | 'sections'>('');
   message = signal('');
   private messageTimer?: ReturnType<typeof setTimeout>;
   /** Shows a short message at the bottom of the page. */
@@ -118,7 +127,8 @@ export class Reading {
   }
   setQuick(quick: boolean) {
     this.quick.set(quick);
-    write('quick', quick);
+    this.opened.set(null);
+    write('view', quick ? 'quick' : 'full');
   }
   resize(size: number) {
     this.size.set(size);

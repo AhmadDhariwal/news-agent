@@ -2,46 +2,18 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: 0.5rem 1.75rem;
 }
-.news {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
+button.news {
+  color: var(--new);
+  font-weight: var(--half);
 }
-/* One control with two choices, not two separate buttons. */
-.choice {
-  display: flex;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--surface);
+button.news:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
 }
-.choice button {
-  font-size: 0.9375rem;
-  padding: 0.4rem 0.8rem;
-}
-.choice button + button {
-  border-inline-start: 1px solid var(--line);
-}
-.choice [aria-pressed='true'] {
-  color: var(--accent);
-  font-weight: 600;
-  box-shadow: inset 0 -3px var(--accent);
-}
-.choice :disabled {
-  color: var(--quiet);
-  cursor: default;
-}
-@media (max-width: 759px) {
-  .news {
-    order: 1;
-    inline-size: 100%;
-  }
-  .news .choice {
-    inline-size: 100%;
-  }
-  .news button:last-child {
-    flex: 1;
+@media (max-width: 699px) {
+  .since {
+    display: none;
   }
 }

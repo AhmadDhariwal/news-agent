@@ -7,18 +7,29 @@ import { Settings } from '../../core/settings';
   selector: 'brief-pager',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav aria-label="Pagination">
+    <nav class="screen-only" [attr.aria-label]="settings.text('More pages', 'مزید صفحات')">
       @if (filters.page() > 1) {
-        <button type="button" (click)="filters.change('page', filters.page() - 1)">
+        <button type="button" class="pill" (click)="filters.change('page', filters.page() - 1)">
           {{ settings.text('Previous', 'پچھلا') }}
         </button>
       }
       @if (more()) {
-        <button type="button" (click)="filters.change('page', filters.page() + 1)">
+        <button type="button" class="pill" (click)="filters.change('page', filters.page() + 1)">
           {{ settings.text('Next', 'اگلا') }}
         </button>
       }
     </nav>
+  `,
+  styles: `
+    nav {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-block-start: 3.5rem;
+    }
+    nav:empty {
+      display: none;
+    }
   `,
 })
 export class PagerComponent {

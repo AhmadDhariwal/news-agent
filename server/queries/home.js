@@ -14,10 +14,11 @@ export async function home(db, id) {
     WHERE status = 'sent' ORDER BY sent_at DESC, id DESC LIMIT 30`);
   const edition = id === null ? editions[0] : editions.find((e) => e.id === id);
   if (id !== null && !edition) return null;
-  if (!edition) return { editions, edition: null, stories: await latestStories(db) };
+  const totals = await countSections(db);
+  if (!edition) return { editions, edition: null, totals, stories: onePerEvent(await latestStories(db)) };
   const { rows: stories } = await db.query(
     `
-    SELECT ${SUMMARY} FROM story_details d
+    SELECT ${SUMMARY}, i.position IS NULL AS since_email FROM story_details d
     LEFT JOIN edition_items i ON i.story_version_id = d.version_id AND i.edition_id = $1
     WHERE i.position IS NOT NULL OR ($2 AND ${NEWEST}
       AND d.created_at > $3 AND d.importance >= 6
@@ -27,7 +28,36 @@ export async function home(db, id) {
     ORDER BY i.position NULLS LAST, ${score} DESC, d.published_at DESC, d.story_id DESC LIMIT 60`,
     [edition.id, id === null, edition.sent_at],
   );
-  return { editions, edition, stories };
+  return { editions, edition, totals, stories: onePerEvent(stories) };
+}
+
+/** Between two emails at most this many new stories appear on Today. */
+const MOST_SINCE_EMAIL = 5;
+
+/**
+ * Removes a story about an event that is already in the list. The first one is more important, so it stays.
+ * The stories of an email are always complete here, and Today leaves out the second one of an event.
+ * @param {any[]} stories
+ */
+function onePerEvent(stories) {
+  const events = new Set();
+  let extra = 0;
+  return stories.filter((story) => {
+    const inEmail = story.since_email === false;
+    if (!inEmail && story.event_id !== null && events.has(story.event_id)) return false;
+    if (story.since_email && ++extra > MOST_SINCE_EMAIL) return false;
+    events.add(story.event_id);
+    return true;
+  });
+}
+
+/** How many stories each section page has, for the links "All 30 Pakistan stories". @param {import('./editions.js').Db} db */
+async function countSections(db) {
+  const { rows } = await db.query(`
+    SELECT category, count(*)::int AS total FROM stories s
+    WHERE status = 'active' AND EXISTS (SELECT 1 FROM story_versions v WHERE v.story_id = s.id)
+    GROUP BY category`);
+  return Object.fromEntries(rows.map(({ category, total }) => [category, total]));
 }
 
 /**

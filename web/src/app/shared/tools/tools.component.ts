@@ -1,15 +1,18 @@
-import { Component, ChangeDetectionStrategy, inject, input, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
+import { when } from '../../core/format';
 import { Reading } from '../../core/reading';
 import { Settings } from '../../core/settings';
-import { when } from '../../core/format';
+import { SwitchComponent } from '../switch/switch.component';
 
-/** Two choices above a list: how much text, and all stories or only the new ones. */
+/** The quiet row above the news: how many stories are new, and Full or Quick. */
 @Component({
   selector: 'brief-tools',
+  imports: [SwitchComponent],
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'screen-only' },
 })
 export class ToolsComponent {
   reading = inject(Reading);
@@ -19,9 +22,9 @@ export class ToolsComponent {
   /** How many stories are new. Null: this page has no such choice. */
   fresh = input<number | null>(null);
   since = computed(() => when(new Date(this.reading.marker()), this.settings.ur()));
-  show(onlyNew: boolean) {
+  toggle() {
     this.router.navigate([], {
-      queryParams: { show: onlyNew ? 'new' : null, page: null },
+      queryParams: { show: this.settings.onlyNew() ? null : 'new', page: null },
       queryParamsHandling: 'merge',
     });
   }

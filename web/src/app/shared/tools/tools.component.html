@@ -1,30 +1,15 @@
 @if (fresh() !== null && reading.marker()) {
-  <div class="news">
-    <div
-      class="choice"
-      role="group"
-      [attr.aria-label]="settings.text('Which stories', 'کون سی خبریں')"
-    >
-      <button type="button" [attr.aria-pressed]="!settings.onlyNew()" (click)="show(false)">
-        {{ settings.text('All', 'تمام') }} ({{ total() }})
-      </button>
-      <button
-        type="button"
-        [attr.aria-pressed]="settings.onlyNew()"
-        [disabled]="!fresh() && !settings.onlyNew()"
-        (click)="show(true)"
-      >
-        {{ settings.text('New since your last visit', 'آخری بار کے بعد نئی') }} ({{ fresh() }})
-      </button>
-    </div>
-    <small>{{ settings.text('Last visit: ', 'آخری بار: ') }}{{ since() }}</small>
-  </div>
+  @if (settings.onlyNew()) {
+    <button type="button" class="news" (click)="toggle()">
+      {{ settings.text('Show all ' + total(), 'تمام ' + total() + ' دکھائیں') }}
+    </button>
+  } @else if (fresh()) {
+    <button type="button" class="news" (click)="toggle()">
+      {{ settings.text(fresh() + ' new', fresh() + ' نئی خبریں') }}
+      <span class="since">{{ settings.text('since ' + since(), since() + ' کے بعد') }}</span>
+    </button>
+  } @else {
+    <small class="news">{{ settings.text('Nothing new', 'کوئی نئی خبر نہیں') }}</small>
+  }
 }
-<div class="choice" role="group" [attr.aria-label]="settings.text('View', 'انداز')">
-  <button type="button" [attr.aria-pressed]="!reading.quick()" (click)="reading.setQuick(false)">
-    {{ settings.text('Full', 'تفصیل') }}
-  </button>
-  <button type="button" [attr.aria-pressed]="reading.quick()" (click)="reading.setQuick(true)">
-    {{ settings.text('Quick', 'مختصر') }}
-  </button>
-</div>
+<brief-switch />

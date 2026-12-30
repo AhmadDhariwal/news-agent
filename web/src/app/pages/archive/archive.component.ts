@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { RouterLink } from '@angular/router';
 import { loadEditions } from '../../core/api';
 import { Filters } from '../../core/filters';
-import { editionStamp } from '../../core/format';
+import { formatSlotTime, longDay } from '../../core/format';
+import { Edition } from '../../core/models';
 import { Reading } from '../../core/reading';
 import { Settings } from '../../core/settings';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
@@ -29,8 +30,22 @@ export class ArchiveComponent {
       !this.filters.value('date') &&
       this.filters.page() === 1,
   );
-  stamp(date: string, slot: string) {
-    return editionStamp(date, slot, this.settings.ur());
+  /** The editions of each day together, the newest day first. */
+  days = computed(() => {
+    const days: { date: string; editions: Edition[] }[] = [];
+    for (const edition of this.editions()) {
+      const last = days.at(-1);
+      if (last?.date === edition.date) last.editions.push(edition);
+      else days.push({ date: edition.date, editions: [edition] });
+    }
+    return days;
+  });
+  name = (date: string) => longDay(new Date(date + 'T12:00:00+05:00'), this.settings.ur());
+  time = (slot: string) => formatSlotTime(slot, this.settings.ur());
+  /** The main headline in the chosen language, or in the other one. */
+  headline({ headline_en: en, headline_ur: ur }: Edition) {
+    const urdu = this.settings.ur() ? !!ur : !en;
+    return { lang: urdu ? 'ur' : 'en', text: (urdu ? ur : en) ?? '' };
   }
   constructor() {
     effect(() => {
@@ -38,7 +53,7 @@ export class ArchiveComponent {
     });
     effect(() => {
       this.settings.setTitle(this.title());
-      this.reading.setOrigin('Archive', 'گزشتہ شمارے');
+      this.reading.setOrigin('Archive', 'پرانی خبریں');
     });
   }
 }

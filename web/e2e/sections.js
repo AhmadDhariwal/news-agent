@@ -25,7 +25,7 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       String(width),
     );
-    await page.locator('.lead.card').click();
+    await page.locator('.lead .headline').click();
     await page.waitForSelector('article');
     assert.ok(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

@@ -23,7 +23,7 @@ try {
   });
   await page.goto(origin + '/?lang=both');
   await page.waitForSelector('.lead small:has-text("Video")');
-  await page.locator('.lead.card').click();
+  await page.locator('.lead .headline').click();
   await page.waitForSelector('.play');
   assert.equal(await page.locator('iframe').count(), 0);
   assert.equal(requests, 0);
@@ -36,7 +36,7 @@ try {
   await page.waitForSelector('figcaption:has-text("Picture: Harbour Post")');
   await page.goto(origin + '/story/56');
   await page.waitForSelector('article');
-  await page.waitForFunction(() => !document.querySelector('article img'));
+  await page.waitForFunction(() => !document.querySelector('article figure'));
   assert.equal(await page.locator('figcaption').count(), 0);
   console.log('Click-only video, image credits and broken picture passed');
 } finally {

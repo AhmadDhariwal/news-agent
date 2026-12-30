@@ -11,33 +11,36 @@ try {
     await page.goto(origin + '/?lang=both');
     await page.waitForSelector('.lead .headline');
     assert.equal(await page.title(), 'Today — The Daily Brief');
-    // Phone shows first 4 per section and expands with "Show all N"; tablet/desktop show all.
-    if (width < 760) {
-      assert.equal(await page.locator('#Pakistan .card:visible').count(), 4);
-      const showAll = page.locator('#Pakistan .more');
-      assert.equal((await showAll.textContent()).trim(), 'Show 5 more');
-      await showAll.click();
-      await showAll.waitFor({ state: 'hidden' });
-      assert.equal(await page.locator('#Pakistan .card:visible').count(), 9);
-    } else {
-      assert.equal(await page.locator('#Pakistan .card:visible').count(), 9);
-      assert.equal(await page.locator('#Pakistan .more').isVisible(), false);
-    }
-    // Desktop "More" opens only settings (no duplicate section nav links).
-    if (width >= 1100) {
-      await page.locator('.sections button').click();
-      await page.waitForSelector('.drawer');
-      assert.equal(await page.locator('.drawer nav').isVisible(), false);
-      assert.equal(await page.locator('.drawer .controls').isVisible(), true);
-      await page.getByRole('button', { name: 'Close', exact: true }).click();
-    }
+    // The email is complete at every width. Two of its 30 stories are about the same event, so
+    // Today shows one of them. The page of the edition shows all 30.
+    const all = page.locator('main [data-story]');
+    assert.equal(await all.count(), 29);
+    // The settings open below the header, without a second menu of the sections.
+    await page.locator('button.settings').click();
+    await page.waitForSelector('.drawer');
+    assert.equal(await page.locator('.drawer nav').count(), 0);
+    await page.locator('.drawer').getByText('When does this change?').waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.drawer', { state: 'detached' });
+    // Quick: at most 6 stories in Pakistan and World and 3 in the others, on a phone 3 in each.
     await page.getByRole('button', { name: 'Quick', exact: true }).click();
-    await page.waitForSelector('brief-quick');
-    assert.equal(await page.locator('brief-quick').count(), 30);
-    await page.locator('brief-quick .open').first().click();
-    await page.locator('brief-quick .summary p').first().waitFor();
+    await page.waitForSelector('brief-quick-view');
+    for (const [id, most] of [
+      ['Pakistan', width < 700 ? 3 : 6],
+      ['World', width < 700 ? 3 : 6],
+      ['Business', 3],
+    ])
+      assert.equal(await page.locator(`#${id} .card`).count(), most, id);
+    await page.locator('brief-quick-view .here').first().click();
+    await page.locator('brief-quick-view .card.open .what').first().waitFor();
     await page.getByRole('button', { name: 'Full', exact: true }).click();
     await page.waitForSelector('.band');
+    if (width < 700) {
+      // The bar at the bottom opens the list of the sections.
+      await page.locator('.phone button').click();
+      await page.locator('nav.list').getByText('World').waitFor();
+      await page.locator('.phone button').click();
+    }
     await page.keyboard.press('j');
     await page.keyboard.press('Enter');
     await page.waitForSelector('article h1');
@@ -82,7 +85,7 @@ try {
     await page.goto(origin + '/saved?lang=both');
     await page.waitForSelector('.headline');
     await page.goto(origin + '/archive?lang=both');
-    await page.locator('.archive a').first().click();
+    await page.locator('.day a').first().click();
     await page.waitForURL('**/edition/6*');
     await page.waitForSelector('.results .headline');
     const editionHeading = (await page.locator('h1').textContent()).trim();

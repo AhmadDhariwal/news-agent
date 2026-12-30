@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { choose, theme } from './help.js';
 
 const origin = process.env.ORIGIN || 'http://localhost:4200';
 if (!(await (await fetch(origin + '/api/home')).json()).demo) throw Error('Demo data required');
@@ -18,17 +19,17 @@ try {
       await page.screenshot({ path: 'shots/' + name + '-' + width + '.png' });
     }
     await page.goto(origin + '/?lang=both');
-    await page.waitForSelector('.lead.card', { timeout: 15000 });
+    await page.waitForSelector('.lead .headline', { timeout: 15000 });
     await shot('today');
-    await page.locator('.lead.card').click();
+    await page.locator('.lead .headline').click();
     await page.waitForSelector('article');
     await shot('story');
-    await page.getByRole('button', { name: 'Urdu', exact: true }).click();
+    await choose(page, 'ur');
     await page.waitForSelector('article [lang=en]', { state: 'detached' });
     await shot('urdu');
-    await page.getByRole('button', { name: 'انگریزی' }).click();
+    await choose(page, 'en');
     await page.waitForSelector('article [lang=ur]', { state: 'detached' });
-    await page.getByRole('button', { name: 'Dark theme' }).click();
+    await theme(page, 'dark');
     await shot('dark');
     await page.locator('.back').click();
     await page.locator('.edition select').selectOption('1');

@@ -47,21 +47,35 @@ export function when(date: Date, ur = false, now = new Date()) {
   return stamp(date, ur);
 }
 
-/** The shortest time, for Quick view: "25 min ago", "3 h ago", then the date. */
+/** The time of a story: "36 minutes ago", "2 hours ago", then the day. */
 export function ago(date: Date, ur = false, now = new Date()) {
   const minutes = Math.round((+now - +date) / 60000);
-  if (minutes < 0) return when(date, ur, now);
-  if (minutes < 60) {
-    const some = Math.max(1, minutes);
-    return ur ? `${some} منٹ پہلے` : `${some} min ago`;
-  }
+  if (minutes < 0 || minutes >= 24 * 60) return when(date, ur, now);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return ur ? `${hours} گھنٹے پہلے` : `${hours} h ago`;
-  // The date without the hour, which comes after the last comma.
-  return stamp(date, ur)
-    .split(/(?=[,،])/)
-    .slice(0, -1)
-    .join('');
+  const count = hours || Math.max(1, minutes);
+  if (ur) return count + (hours ? (hours === 1 ? ' گھنٹہ پہلے' : ' گھنٹے پہلے') : ' منٹ پہلے');
+  return `${count} ${hours ? 'hour' : 'minute'}${count === 1 ? '' : 's'} ago`;
+}
+
+/** The day in full: "Wednesday, 30 December 2026". */
+export function longDay(date: Date, ur = false) {
+  const locale = ur ? 'ur-PK' : 'en-GB';
+  const weekday = date.toLocaleDateString(locale, { timeZone, weekday: 'long' });
+  const day = date.toLocaleDateString(locale, {
+    timeZone,
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return weekday + (ur ? '، ' : ', ') + day.replace(/[،,]/g, '');
+}
+
+/** The name of an edition: "3:00 PM edition" today, with the day before that. */
+export function editionName(edition: { date: string; slot: string }, ur = false, now = new Date()) {
+  const today = now.toLocaleDateString('en-CA', { timeZone });
+  if (edition.date !== today) return editionStamp(edition.date, edition.slot, ur);
+  const time = formatSlotTime(edition.slot, ur);
+  return ur ? `${time} کا شمارہ` : `${time} edition`;
 }
 
 export function editionStamp(date: string, slot: string, ur = false, full = false) {

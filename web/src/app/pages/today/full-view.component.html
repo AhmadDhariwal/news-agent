@@ -1,0 +1,57 @@
+@if (page().lead; as lead) {
+  <div class="wrap lead">
+    @if (settings.printing()) {
+      <brief-print-stories [items]="[lead].concat(page().four)" [level]="2" />
+    } @else {
+      <brief-lead kind="main" [item]="lead" [level]="2" />
+    }
+  </div>
+}
+@if (page().four.length && !settings.printing()) {
+  <div class="wrap four">
+    <brief-grid [items]="page().four" [level]="2" [label]="true" [four]="true" />
+  </div>
+}
+@if (page().sinceEmail.length) {
+  <section class="wrap since">
+    <h2>{{ settings.text('Since the last email', 'آخری ای میل کے بعد') }}</h2>
+    <brief-grid [items]="picturesFirst(page().sinceEmail)" [label]="true" />
+  </section>
+}
+@for (band of bands(); track band.group[0].id) {
+  <div
+    [class]="'band ' + band.back"
+    [class.joined]="bands()[$index + 1]?.back === band.back"
+    [attr.data-section]="band.group.length === 1 ? band.group[0].id : null"
+  >
+    <div class="wrap" [class.pair]="band.kind === 'pair'">
+      @for (section of band.group; track section.id) {
+        <section [id]="section.name" [attr.data-section]="section.id">
+          <brief-section-header
+            [section]="section"
+            [total]="totals()[section.id]"
+            [link]="band.kind === 'pair' || band.kind === 'wide' ? 'short' : 'long'"
+          />
+          @if (settings.printing()) {
+            <brief-print-stories [items]="section.stories" />
+          } @else {
+            @switch (band.kind) {
+              @case ('pakistan') {
+                <brief-main-section [stories]="section.stories" />
+              }
+              @case ('world') {
+                <brief-grid class="world" [items]="picturesFirst(section.stories)" />
+              }
+              @case ('pair') {
+                <brief-pair-section [stories]="section.stories" />
+              }
+              @default {
+                <brief-wide-section [stories]="section.stories" [flip]="band.flip" />
+              }
+            }
+          }
+        </section>
+      }
+    </div>
+  </div>
+}

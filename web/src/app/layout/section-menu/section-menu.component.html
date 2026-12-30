@@ -1,19 +1,30 @@
-<nav class="sections" aria-label="Sections">
-  @for (page of menu.primary(); track page.link) {
-    <a
-      [routerLink]="page.link"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      [queryParams]="{ lang: settings.mode() }"
-      >{{ page.label }}</a
-    >
-  }
-  @for (page of menu.others(); track page.link) {
-    <a class="wide" [routerLink]="page.link" [queryParams]="{ lang: settings.mode() }">{{
-      page.label
-    }}</a>
-  }
-  <button (click)="reading.menu.set(!reading.menu())" [attr.aria-expanded]="reading.menu()">
-    {{ settings.label('More') }} ▾
-  </button>
+<nav class="sections" [attr.aria-label]="settings.label('Sections')">
+  <div class="wrap">
+    @for (page of [menu.today()].concat(menu.sections()); track page.link) {
+      <a
+        [attr.data-section]="page.id"
+        [routerLink]="page.link"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{
+          paths: 'exact',
+          queryParams: 'ignored',
+          matrixParams: 'ignored',
+          fragment: 'ignored',
+        }"
+        [queryParams]="{ lang: settings.mode() }"
+        >{{ page.label }}</a
+      >
+    }
+    <span class="space"></span>
+    @for (page of menu.tools(); track page.link) {
+      <a
+        [routerLink]="page.link"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [queryParams]="{ lang: settings.mode() }"
+        >{{ page.label }}</a
+      >
+    }
+  </div>
 </nav>

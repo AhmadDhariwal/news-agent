@@ -26,53 +26,69 @@ async function run(width) {
 
   // No sent email: no edition list, and the lead is important, not only new.
   assert.equal(await page.locator('.edition select').count(), 0);
-  await page.getByText('Latest saved news').first().waitFor();
+  await page.locator('.edition').getByText('Latest saved news').waitFor();
   assert.match(await page.locator('.lead .headline').textContent(), /60-day ceasefire/);
 
-  // New stories: right numbers, last visit, and no mark on each story because most are new.
-  const fresh = page.getByRole('button', { name: /^New since your last visit/ });
-  const count = Number(/\((\d+)\)/.exec(await fresh.textContent())[1]);
-  assert.equal(count, 38);
-  assert.equal(await page.getByRole('button', { name: 'All (60)' }).count(), 1);
-  assert.match(await page.locator('.news small').textContent(), /Last visit: .*\d:\d\d [AP]M/);
+  // Without an email each section has a limit: 10 in Pakistan and World, 4 in the others.
+  const shown = page.locator('main [data-story]');
+  const total = await shown.count();
+  assert.ok(total > 30 && total < 60, String(total));
+  // New stories: right numbers, since when, and no mark on each story because most are new.
+  const fresh = page.locator('button.news');
+  const words = (await fresh.textContent()).replace(/\s+/g, ' ').trim();
+  assert.match(words, /^\d+ new since .*\d:\d\d [AP]M$/);
+  const count = parseInt(words);
   assert.equal(await page.locator('.new').count(), 0);
   let requests = 0;
   page.on('request', (r) => (requests += r.url().includes('/api/home') ? 1 : 0));
-  await page.getByRole('button', { name: 'Quick', exact: true }).click();
-  await page.waitForSelector('brief-quick');
-  assert.equal(await page.locator('brief-quick').count(), 60);
   await fresh.click();
   await page.waitForURL(/show=new/);
-  assert.equal(await page.locator('brief-quick').count(), count);
+  assert.equal(await shown.count(), count, 'the number of new stories is right');
+  assert.equal((await fresh.textContent()).trim(), 'Show all ' + total);
+  await page.getByRole('button', { name: 'Quick', exact: true }).click();
+  await page.waitForSelector('brief-quick-view');
+  assert.equal(await shown.count(), count, 'also in Quick view');
   assert.equal(requests, 0, 'the same news is not loaded again');
-  await axe('quick');
-  await page.getByRole('button', { name: 'All (60)' }).click();
+  await fresh.click();
   await page.waitForURL((url) => !url.search.includes('show'));
+  assert.ok((await shown.count()) <= 24, 'never one long list');
+  await axe('quick');
 
-  // An open summary only moves the stories below it.
-  const second = page.locator('brief-quick').nth(1);
-  const before = await second.boundingBox();
-  await page.locator('brief-quick .open').first().click();
-  await page.locator('brief-quick .summary p').first().waitFor();
-  if (width >= 760) assert.deepEqual(await second.boundingBox(), before);
+  // The complete text opens in the same place. The story itself stays where it is.
+  const story = page.locator('#World .card').nth(1);
+  const button = story.locator('.here');
+  await button.scrollIntoViewIfNeeded();
+  const top = async () => (await story.boundingBox()).y;
+  const before = await top();
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await story.locator('.what').first().waitFor();
+  assert.equal(await button.getAttribute('aria-expanded'), 'true');
+  assert.ok(Math.abs((await top()) - before) < 1, 'the page does not jump');
+  await page.locator('#World .here').nth(2).click();
+  assert.equal(await page.locator('.card.open').count(), 1, 'only one story is open');
+  await page.locator('.card.open .here').click();
+  assert.equal(await page.locator('.card.open').count(), 0);
 
   // Save from Quick and Full view. The menu counts, and a short message appears.
-  await page.locator('brief-save button').first().click();
+  const mark = page.locator('#World brief-save button').first();
+  const saved = await page.locator('#World [data-story]').first().getAttribute('data-story');
+  await mark.click();
   await page.locator('.toast').getByText('Saved', { exact: true }).waitFor();
-  assert.equal(
-    await page.locator('brief-save button').first().getAttribute('aria-pressed'),
-    'true',
-  );
+  assert.equal(await mark.getAttribute('aria-pressed'), 'true');
   await page.getByRole('button', { name: 'Full', exact: true }).click();
   await page.waitForSelector('.band');
-  assert.equal(await page.locator('.lead brief-save button').getAttribute('aria-pressed'), 'true');
-  await page.locator('#World brief-save button:visible').first().click();
-  await axe('full');
+  const same = page.locator('.card', { has: page.locator(`[data-story="${saved}"]`) });
+  assert.equal(await same.locator('brief-save button').getAttribute('aria-pressed'), 'true');
+  await page.locator('#Pakistan brief-save button').first().click();
+  // At the end of the page nothing lies half under the menu or the message.
   await page.waitForFunction(() => !document.querySelector('.toast span'));
-  if (width < 1100) {
-    await page.getByRole('button', { name: /^More/ }).locator('visible=true').first().click();
-    await page.locator('.drawer').getByText('Saved (2)').click();
-  } else await page.locator('.sections').getByText('Saved (2)').click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await axe('full');
+  await page
+    .locator(width < 700 ? '.phone' : '.sections')
+    .getByText('Saved (2)')
+    .click();
   await page.waitForURL(/\/saved/);
   await page.getByText('kept only in this browser').waitFor();
   await page.waitForSelector('.results .headline');
@@ -92,17 +108,17 @@ async function run(width) {
   // The section page counts all pages on the server.
   await page.goto(origin + '/pakistan?lang=en');
   await page.waitForSelector('.results .headline');
-  assert.equal(await page.getByRole('button', { name: 'All (30)' }).count(), 1);
   const expected = home.stories.filter(
     (s) => s.category === 'pakistan' && Date.now() - Date.parse(s.created_at) < 12.4 * 3600000,
   ).length;
-  const only = page.getByRole('button', { name: `New since your last visit (${expected})` });
-  await only.click();
+  assert.equal(parseInt(await fresh.textContent()), expected);
+  await fresh.click();
   await page.waitForURL(/show=new/);
   await page.waitForFunction(
     (n) => document.querySelectorAll('.results .headline').length === n,
     Math.min(20, expected),
   );
+  assert.equal((await fresh.textContent()).trim(), 'Show all 30');
 
   await page.goto(origin + '/archive?lang=en');
   await page
@@ -113,12 +129,12 @@ async function run(width) {
   await axe('archive');
 
   // Paper always gets the full text of all stories, also from Quick view.
-  await page.evaluate(() => localStorage.setItem('brief:quick', 'true'));
+  await page.evaluate(() => localStorage.setItem('brief:view', '"quick"'));
   await page.goto(origin + '/?lang=en');
-  await page.waitForSelector('brief-quick');
+  await page.waitForSelector('brief-quick-view');
   await page.emulateMedia({ media: 'print' });
   await page.waitForSelector('.band');
-  assert.equal(await page.locator('.band .card').count(), 59);
+  assert.equal(await page.locator('main .card').count(), 60);
   assert.equal(await page.locator('brief-save').first().isVisible(), false);
   await settle(page);
   assert.deepEqual(issues, []);

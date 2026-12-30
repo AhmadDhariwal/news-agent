@@ -25,8 +25,13 @@ export class ShortcutsDirective {
       return;
     const key = e.key.toLowerCase();
     if (key === 'escape') {
+      // The focus goes back to the button that opened the menu.
+      if (this.reading.menu())
+        document
+          .querySelector<HTMLElement>('button[aria-expanded=true]:is(.settings, .active)')
+          ?.focus();
       this.reading.help.set(false);
-      this.reading.menu.set(false);
+      this.reading.menu.set('');
       return;
     }
     if (!['j', 'k', 's', '/', '?'].includes(key)) return;

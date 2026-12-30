@@ -1,33 +1,37 @@
-:host {
-  display: contents;
+nav {
+  border-block: 1px solid var(--line);
 }
-.sections {
-  gap: clamp(1rem, 3vw, 3rem);
+.wrap {
+  display: flex;
+  gap: 0 1.875rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  white-space: nowrap;
 }
-.sections a {
-  display: grid;
-  place-items: center;
+a {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-block-size: 48px;
+  padding-block-start: 3px;
+  border-block-end: 3px solid transparent;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: var(--tall, 1.45);
 }
-
-/* These pages are under "More" when the menu has no room for them. */
-@media (max-width: 1099px) {
-  .sections .wide {
-    display: none;
-  }
+a:hover {
+  color: var(--accent);
 }
-@media (max-width: 759px) {
-  .sections {
-    display: none;
-  }
+.active {
+  border-block-end-color: var(--colour, var(--ink));
+  color: var(--colour, var(--ink));
+  font-weight: var(--bold);
 }
-@media (min-width: 1100px) and (min-height: 500px) {
-  .sections {
-    justify-content: flex-end;
-    gap: clamp(1rem, 2vw, 2rem);
-  }
+.space {
+  flex: 1 1 1.25rem;
 }
-@media (max-height: 499px) {
-  .sections {
-    display: none !important;
-  }
+/* The line of the keyboard focus would be cut at the edge of a scrolling menu. */
+a:focus-visible {
+  outline-offset: -3px;
 }

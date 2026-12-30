@@ -1,107 +1,45 @@
 @if (home.error()) {
   <brief-load-error (retry)="home.reload()" />
 } @else if (home.value(); as data) {
-  <p class="print-masthead">The Daily Brief</p>
-  <div class="edition">
-    <div class="screen-title">
-      <h1>{{ settings.label('Today') }}</h1>
-      @if (!data.edition && data.stories.length) {
-        <small>{{ latest() }}</small>
-      }
-    </div>
-    <h1 class="print-title">
-      @if (data.edition; as ed) {
-        {{ editionLabel(ed.date, ed.slot, true) }}
-      } @else {
-        {{ latest() }}, {{ today() }}
-      }
-    </h1>
-    <brief-tools [total]="data.stories.length" [fresh]="fresh()" />
-    @if (data.editions.length) {
-      <select
-        [attr.aria-label]="settings.text('Edition in Karachi time', 'کراچی کے وقت کے مطابق شمارہ')"
-        #picker
-        (change)="select(picker.value)"
-      >
-        @for (e of data.editions; track e.id) {
-          <option [value]="$first ? '' : e.id" [selected]="e.id === data.edition?.id">
-            {{ editionLabel(e.date, e.slot) }}
-          </option>
-        }
-      </select>
-    }
+  <h1 class="unseen screen-only">{{ settings.label('Today') }}</h1>
+  <div class="print-only">
+    <p>The Daily Brief</p>
+    <h1>{{ paperTitle() }}</h1>
   </div>
-  @if (!visible().length) {
-    <p>
-      {{
-        settings.onlyNew()
-          ? settings.text(
-              'Nothing new since your last visit.',
-              'آخری بار کے بعد کوئی نئی خبر نہیں۔'
-            )
-          : data.edition
-            ? settings.text('No stories in this edition.', 'اس شمارے میں خبریں نہیں ہیں۔')
-            : settings.text('No news has been saved yet.', 'ابھی کوئی خبر محفوظ نہیں ہوئی۔')
-      }}
-    </p>
-  } @else if (quick()) {
-    <brief-list [items]="visible()" [order]="ids(visible())" [level]="2" [marks]="marks()" />
-  } @else {
-    @let lead = visible()[0];
-    <div class="lead card">
-      <div class="kicker">
-        @if (settings.ur()) {
-          <bdi dir="rtl" lang="ur">{{ settings.label(lead.category) }} · اہم خبر</bdi>
-        } @else {
-          {{ lead.category }} <span>· Lead story</span>
-        }
-      </div>
-      <brief-spread [order]="order()" [item]="lead" [marks]="marks()" />
-      <div class="print-sources">
-        @for (source of lead.sources; track source.url) {
-          <span
-            >{{ source.name }}
-            @if (source.label) {
-              ({{ source.label }})
-            }
-            ({{ source.url }})</span
-          >
-        }
-      </div>
-    </div>
-    @for (band of bands(); track band.name) {
-      <section class="band" [id]="band.name">
-        <h2>
-          @if (!settings.ur()) {
-            <span>{{ band.name }}</span>
+  <div class="wrap bar screen-only">
+    @if (data.editions.length) {
+      <span class="edition">
+        <select
+          [attr.aria-label]="
+            settings.text('Edition in Karachi time', 'کراچی کے وقت کے مطابق شمارہ')
+          "
+          #picker
+          (change)="select(picker.value)"
+        >
+          @for (e of data.editions; track e.id) {
+            <option [value]="$first ? '' : e.id" [selected]="e.id === data.edition?.id">
+              {{ name(e) }}
+            </option>
           }
-          @if (settings.mode() !== 'en') {
-            <bdi dir="rtl" lang="ur">{{ band.ur }}</bdi>
-          }
-        </h2>
-        <brief-list
-          [items]="band.items"
-          [order]="order()"
-          [first]="band.main"
-          [marks]="marks()"
-          [phoneLimit]="4"
-        />
-        <p class="all">
-          <a [routerLink]="band.link" [queryParams]="allQuery()">{{
-            settings.text('All ' + band.name + ' news →', band.ur + ' کی تمام خبریں ←')
-          }}</a>
-          @if (band.total > band.items.length) {
-            <small>{{
-              settings.text(
-                band.items.length + ' of ' + band.total + ' shown here',
-                band.total + ' میں سے ' + band.items.length + ' یہاں ہیں'
-              )
-            }}</small>
-          }
-        </p>
-      </section>
+        </select>
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+          <path d="M2 5l5 5 5-5" />
+        </svg>
+      </span>
+    } @else {
+      <span class="edition">{{ latest() }}</span>
     }
+    <brief-tools [total]="total()" [fresh]="fresh()" />
+  </div>
+  @if (!stories().length) {
+    <p class="wrap message">{{ empty() }}</p>
+  } @else if (quick()) {
+    <brief-quick-view [stories]="stories()" [totals]="totals()" [limited]="!onlyNew()" />
+  } @else {
+    <brief-full-view [stories]="stories()" [totals]="totals()" />
   }
 } @else {
-  <div class="loading" role="status"></div>
+  <div class="loading" role="status">
+    <span class="unseen">{{ settings.text('Loading', 'لوڈ ہو رہا ہے') }}</span>
+  </div>
 }

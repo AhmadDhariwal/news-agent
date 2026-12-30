@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Reading } from '../../core/reading';
 import { Settings } from '../../core/settings';
 import { Menu } from '../menu';
 
-/** The sections in one line, for screens that are wide enough. */
+/** All pages in one line. On a narrow screen the line scrolls. */
 @Component({
   selector: 'brief-section-menu',
   imports: [RouterLink, RouterLinkActive],
@@ -14,6 +13,5 @@ import { Menu } from '../menu';
 })
 export class SectionMenuComponent {
   settings = inject(Settings);
-  reading = inject(Reading);
   menu = inject(Menu);
 }

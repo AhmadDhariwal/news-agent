@@ -1,0 +1,137 @@
+:host {
+  display: block;
+}
+.card {
+  --size: clamp(1.625rem, 2.4vw, 2rem);
+  --size-ur: clamp(1.4375rem, 1.9vw, 1.6875rem);
+  --line-height: 1.16;
+  --text-size: 1.125rem;
+  --also-size: 1.25rem;
+  --also-colour: var(--ink);
+  --also-gap: 1rem;
+  --text-gap: 0.875rem;
+  position: relative;
+  display: grid;
+  gap: 1.5rem 4rem;
+}
+.main {
+  --size: clamp(2.0625rem, 3.4vw, 2.875rem);
+  --size-ur: clamp(1.75rem, 2.7vw, 2.3125rem);
+  --line-height: 1.09;
+  --text-size: 1.1875rem;
+  --also-size: clamp(1.3125rem, 1.75vw, 1.5625rem);
+  --ur-size: 1.125rem;
+}
+.single {
+  --size: 1.5625rem;
+  --size-ur: 1.375rem;
+  --also-size: 1.0625rem;
+  --also-colour: var(--second);
+  --also-gap: 0.625rem;
+  --text-gap: 0.5rem;
+}
+.words,
+.side,
+.other {
+  min-inline-size: 0;
+}
+.label {
+  margin-block-end: 0.5rem;
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: var(--bold);
+  line-height: var(--tall, 1.45);
+  color: var(--colour);
+  text-transform: capitalize;
+}
+.box {
+  --title: var(--colour);
+  aspect-ratio: var(--shape, 3 / 2);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: 4px;
+  background: var(--box, var(--tint));
+}
+.main {
+  --shape: 4 / 3;
+}
+
+/* Picture beside the text. The picture is about as tall as the text, but never a narrow tower. */
+@mixin beside($picture, $text) {
+  grid-template-columns: minmax(0, $picture) minmax(0, $text);
+  .side {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+  }
+  .side > * {
+    flex: 1 0 auto;
+    max-block-size: 125cqi;
+  }
+  &.flip {
+    grid-template-columns: minmax(0, $text) minmax(0, $picture);
+    .side {
+      order: 1;
+    }
+    .other {
+      order: 2;
+    }
+  }
+  .other {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 700px) {
+  .section,
+  .single {
+    @include beside(1fr, 1fr);
+    column-gap: clamp(2rem, 5vw, 4rem);
+  }
+  .single:not(.plain) .words,
+  .section:not([data-rows]):not(.apart) .words {
+    align-self: center;
+  }
+  /* With more stories below the text, the picture is larger and taller. */
+  [data-rows='1'] {
+    --shape: 5 / 4;
+    @include beside(1.15fr, 1fr);
+  }
+  [data-rows='2'] {
+    --shape: 1;
+    @include beside(1.35fr, 1fr);
+  }
+}
+/* Alone and without a picture: the headline on one side, the text on the other. */
+.plain {
+  --text-gap: 0;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--line);
+}
+@media (min-width: 1100px) {
+  .main {
+    @include beside(1.5fr, 1fr);
+    column-gap: 3.5rem;
+  }
+}
+/* On a phone the picture of the main story reaches both edges of the screen. */
+@media (max-width: 699px) {
+  .card {
+    gap: 1.125rem;
+  }
+  .section {
+    --size: 1.625rem;
+    --also-size: 1.125rem;
+  }
+  .main .side {
+    margin-inline: calc(var(--side) * -1);
+  }
+  .main brief-picture,
+  .main .box {
+    border-radius: 0;
+  }
+  .main .box {
+    padding: 1.5rem var(--side);
+  }
+}
