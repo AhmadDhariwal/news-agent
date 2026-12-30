@@ -20,8 +20,19 @@ const towns = [
   ['Sahilpur', 'ساحل پور'],
   ['Nahrabad', 'نہر آباد'],
 ];
-const basePics = ['train', 'library', 'ferry', 'solar', 'lake', null, 'market', null, null, 'cinema'];
-const picUrl = (name) => (name ? 'https://example.org/pic/' + name : null);
+const basePics = [
+  'train',
+  'library',
+  'ferry',
+  'solar',
+  'lake',
+  null,
+  'market',
+  null,
+  null,
+  'cinema',
+];
+export const picUrl = (name) => (name ? 'https://example.org/pic/' + name : null);
 
 const reports = [
   [
@@ -86,7 +97,7 @@ const reports = [
   ],
 ];
 
-const sourceNames = [
+export const sourceNames = [
   'Harbour Post',
   'Rail Ledger',
   'Valley Wire',
@@ -173,12 +184,14 @@ function finalEditionStories() {
         what_changed: 'Evening hours were extended to 8 PM across all fourteen district branches.',
         oldEn: {
           headline: 'Nahrabad prepares to open school libraries to residents',
-          what_happened: 'District officials announced a pilot plan to open six school reading rooms next month.',
+          what_happened:
+            'District officials announced a pilot plan to open six school reading rooms next month.',
           reading: null,
         },
         oldUr: {
           headline: 'نہر آباد میں اسکولوں کی لائبریریاں عوام کے لیے کھولنے کی تیاری',
-          what_happened: 'ضلعی حکام نے آئندہ ماہ چھ اسکولوں کی مطالعہ گاہیں کھولنے کے منصوبے کا اعلان کیا۔',
+          what_happened:
+            'ضلعی حکام نے آئندہ ماہ چھ اسکولوں کی مطالعہ گاہیں کھولنے کے منصوبے کا اعلان کیا۔',
           reading: null,
         },
       },
@@ -250,7 +263,8 @@ function finalEditionStories() {
         reading: null,
       },
       ur: {
-        headline: 'عدالت عالیہ کا بلدیاتی رجسٹری کو اراضی انتقال میں تاخیر کی فہرست شائع کرنے کا حکم',
+        headline:
+          'عدالت عالیہ کا بلدیاتی رجسٹری کو اراضی انتقال میں تاخیر کی فہرست شائع کرنے کا حکم',
         what_happened:
           'بینچ نے رجسٹرار کو چودہ دن کے اندر زیر التوا درخواستوں کی ماہانہ فہرست جمع کرانے کی ہدایت کی۔ سائلین نے معمولی درستگیوں میں چھ ماہ کی تاخیر کی شکایت کی تھی۔',
         reading: null,
@@ -334,7 +348,8 @@ function finalEditionStories() {
           'Mill owners in Sahilpur installed washable filter banks across five ginning halls after workers complained of heavy lint during night shifts.',
           'Local health officers welcomed the trial and said dust counts will be measured weekly outside the factory gates.',
         ],
-        why_it_matters: 'Seasonal lint affects thousands of seasonal labourers and families living beside ginning yards.',
+        why_it_matters:
+          'Seasonal lint affects thousands of seasonal labourers and families living beside ginning yards.',
       },
       ur: {
         headline: 'ساحل پور کی کاٹن جننگ ملوں میں کم دھول والے ایئر فلٹرز کا تجربہ',
@@ -344,7 +359,8 @@ function finalEditionStories() {
           'رات کی شفٹ میں مزدوروں کی شکایات کے بعد ساحل پور کی پانچ جننگ ملوں میں دھونے کے قابل ایئر فلٹر لگائے گئے ہیں۔',
           'مقامی محکمہ صحت کے افسران نے اس اقدام کا خیر مقدم کیا اور کہا کہ فیکٹری کے باہر ہر ہفتے گرد کا معائنہ کیا جائے گا۔',
         ],
-        why_it_matters: 'موسمی دھول ہزاروں مزدوروں اور ملوں کے قریب رہنے والے خاندانوں کی صحت کو متاثر کرتی ہے۔',
+        why_it_matters:
+          'موسمی دھول ہزاروں مزدوروں اور ملوں کے قریب رہنے والے خاندانوں کی صحت کو متاثر کرتی ہے۔',
       },
     },
     // 60: Pakistan — bilingual, ferry pic
@@ -435,7 +451,8 @@ function finalEditionStories() {
         reading: null,
       },
       ur: {
-        headline: 'نورلینڈ کی پارلیمان نے دو سال تک اندرون ملک ریل کرایوں میں اضافے کی حد مقرر کر دی',
+        headline:
+          'نورلینڈ کی پارلیمان نے دو سال تک اندرون ملک ریل کرایوں میں اضافے کی حد مقرر کر دی',
         what_happened:
           'ارکان نے سالانہ کرایوں کو ایندھن کے بجائے علاقائی اجرت میں اضافے سے منسلک کر دیا۔ مسافر تنظیموں نے ماہانہ پاس کی قیمت برقرار رکھنے کا خیر مقدم کیا۔',
         reading: null,
@@ -746,7 +763,8 @@ function finalEditionStories() {
         reading: null,
       },
       ur: {
-        headline: 'ساحلی روئنگ کلبوں نے سالانہ کشتی رانی کے مقابلے کے لیے فروری کی تاریخ مقرر کر دی',
+        headline:
+          'ساحلی روئنگ کلبوں نے سالانہ کشتی رانی کے مقابلے کے لیے فروری کی تاریخ مقرر کر دی',
         what_happened:
           'چار شہروں کی سولہ ٹیموں نے پانچ کلومیٹر کی لکڑی کی کشتیوں کی دوڑ میں اندراج کرایا ہے۔ اس مرتبہ نوجوانوں کا الگ مرحلہ بھی شامل کیا گیا ہے۔',
         reading: null,
@@ -910,7 +928,9 @@ export async function seed(db) {
           ]);
           const {
             rows: [{ old_vid }],
-          } = await db.query('SELECT max(id) AS old_vid FROM story_versions WHERE story_id=$1', [id]);
+          } = await db.query('SELECT max(id) AS old_vid FROM story_versions WHERE story_id=$1', [
+            id,
+          ]);
           await db.query(
             'INSERT INTO edition_items(edition_id,story_version_id,position) VALUES ($1,$2,$3)',
             [5, old_vid, 11],
@@ -967,7 +987,14 @@ export async function seed(db) {
         is_ai: true,
         image_url: null,
         published_at: fourDaysAgo,
-        sources: [{ source_name: 'Harbour Post', title: 'Old accord', url: 'https://example.org/old-big', label: null }],
+        sources: [
+          {
+            source_name: 'Harbour Post',
+            title: 'Old accord',
+            url: 'https://example.org/old-big',
+            label: null,
+          },
+        ],
       },
     ]),
   ]);
@@ -993,7 +1020,14 @@ export async function seed(db) {
         is_ai: true,
         image_url: null,
         published_at: threeDaysAgo,
-        sources: [{ source_name: 'Bay News', title: 'Archive dispatch', url: 'https://example.org/legacy', label: null }],
+        sources: [
+          {
+            source_name: 'Bay News',
+            title: 'Archive dispatch',
+            url: 'https://example.org/legacy',
+            label: null,
+          },
+        ],
       },
     ]),
   ]);
@@ -1004,8 +1038,13 @@ export async function seed(db) {
      VALUES ('pakistan',7,'closed','Joined coastal train notice',51)`,
   );
 
+  await db.exec('UPDATE story_versions SET created_at = published_at');
+  await seedHeadlines(db);
+}
+
+/** Links to restricted sources, for the Headlines page. */
+export async function seedHeadlines(db) {
   await db.exec(`
- UPDATE story_versions SET created_at = published_at;
  INSERT INTO sources(id,name,feed_url,language,region,category_hint,ai_mode,enabled,show_summary,ownership)
  VALUES ('bay','Bay Dispatch','https://example.org/bay','en','europe','world','headline_only',true,true,null),
  ('hill','Hill Post','https://example.org/hill','ur','pakistan','pakistan','headline_only',true,false,null),

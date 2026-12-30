@@ -2,11 +2,13 @@ import express from 'express';
 import { createMigratedDatabase } from '../../tests/integration/database.js';
 import { createApp } from '../../server/app.js';
 import { seed } from './data.js';
+import { seedReal } from './real.js';
 import { illustration, illustrated } from './illustrations.js';
 
-export async function demo() {
+/** @param {'tidy' | 'real'} [kind] The tidy demo has 6 sent editions. The real one is uneven and has none. */
+export async function demo(kind = 'tidy') {
   const db = await createMigratedDatabase();
-  await seed(db);
+  await (kind === 'real' ? seedReal : seed)(db);
   const app = express();
   app.disable('x-powered-by');
   app.get('/api/pictures/:name', (req, res) => {

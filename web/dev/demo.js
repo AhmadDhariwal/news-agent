@@ -17,7 +17,7 @@ try {
   process.exit(1);
 }
 const { demo } = await import('./app.js');
-const { app, db } = await demo();
+const { app, db } = await demo(process.argv.includes('real') ? 'real' : 'tidy');
 const server = app.listen(3000, '127.0.0.1', () => {
   const ng = spawn(
     process.execPath,

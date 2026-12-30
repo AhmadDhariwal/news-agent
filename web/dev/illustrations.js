@@ -88,17 +88,75 @@ const scenes = {
     rect(160, 80, 880, 535, paper) +
     path('M529 200L763 347 529 485Z', red) +
     repeat(10, (i) => rect(i * 125, 698, 118, 210, red, 55)),
+  dam:
+    rect(0, 330, 1200, 570, green) +
+    path('M120 300H1080L1010 760H190Z', paper) +
+    repeat(6, (i) => rect(230 + i * 130, 360, 70, 400, i % 2 ? '#80b6a6' : '#4d899d', 6)) +
+    rect(100, 280, 1000, 34, ink) +
+    repeat(11, (i) => rect(130 + i * 92, 244, 10, 40, ink)) +
+    path('M0 740H1200V900H0Z', '#357c86') +
+    repeat(24, (i) => rect((i * 211) % 1150, 770 + (i % 6) * 20, 70, 4, '#8ebfb3')),
+  mountain:
+    path('M-60 900L330 250 560 560 780 180 1260 900Z', '#508e89') +
+    path('M330 250L236 407 300 380 350 430 402 372 446 406Z', paper) +
+    path('M780 180L640 420 724 380 790 440 850 376 944 426Z', paper) +
+    path('M0 720Q320 640 640 730T1200 700V900H0Z', ink) +
+    repeat(15, (i) => path(`M${i * 86 + 10} 640l-30 130h60z`, green)),
+  field:
+    rect(0, 340, 1200, 560, '#e6a343') +
+    repeat(13, (i) => path(`M600 330L${i * 200 - 660} 900h90Z`, i % 2 ? '#28756b' : '#af673d')) +
+    rect(860, 230, 150, 120, red) +
+    path('M840 236L935 160 1030 236Z', ink) +
+    rect(912, 280, 46, 70, paper),
+  clinic:
+    rect(0, 620, 1200, 280, ink) +
+    rect(210, 210, 780, 470, paper) +
+    rect(210, 180, 780, 44, green) +
+    rect(560, 260, 80, 200, red) +
+    rect(500, 320, 200, 80, red) +
+    repeat(4, (i) => rect(260 + i * 190, 500, 110, 90, '#4d899d', 6)) +
+    rect(540, 520, 120, 160, ink),
+  city:
+    repeat(12, (i) =>
+      rect(i * 104 - 10, 220 + ((i * 97) % 190), 96, 700, [ink, green, '#805957'][i % 3]),
+    ) +
+    repeat(12, (i) =>
+      repeat(10, (j) =>
+        (i * 7 + j * 5) % 4
+          ? rect(i * 104 + 8 + (j % 2) * 34, 440 + Math.floor(j / 2) * 62, 20, 30, paper)
+          : '',
+      ),
+    ) +
+    rect(0, 780, 1200, 120, '#112e39'),
+  stadium:
+    rect(0, 300, 1200, 600, green) +
+    path('M0 260Q600 420 1200 260V400Q600 540 0 400Z', ink) +
+    repeat(46, (i) => {
+      const x = i * 27 - 8;
+      return `<circle cx="${x}" cy="${372 + Math.sin((x / 1200) * Math.PI) * 74 - (i % 3) * 22}" r="9" fill="${[red, paper, '#efae40'][i % 3]}"/>`;
+    }) +
+    '<ellipse cx="600" cy="690" rx="480" ry="150" fill="#508e89"/>' +
+    rect(540, 610, 120, 170, '#ffdd9b') +
+    repeat(3, (i) => rect(582 + i * 14, 596, 6, 46, ink)),
+};
+// The ending b or c is the same scene in other colours, so that a long page does not repeat itself.
+const variants = {
+  b: ['hue-rotate(38deg) saturate(.85)', 'translate(1200 0) scale(-1 1)'],
+  c: ['hue-rotate(-32deg) saturate(.8)', 'translate(-150 -90) scale(1.25)'],
 };
 export function illustration(name) {
+  const [filter, transform] = (!Object.hasOwn(scenes, name) && variants[name.at(-1)]) || [];
+  if (filter) name = name.slice(0, -1);
   if (!Object.hasOwn(scenes, name)) return null;
   const height = name === 'train' ? 420 : name === 'library' ? 1485 : name === 'ferry' ? 675 : 900;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}" viewBox="0 0 1200 ${height}">
   <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e68b61"/><stop offset="1" stop-color="#ffdd9b"/></linearGradient></defs>
+  <g${filter ? ` style="filter:${filter}" transform="${transform}"` : ''}>
   ${rect(0, 0, 1200, height, 'url(#sky)')}
   <circle cx="793" cy="128" r="81" fill="#fff1bc"/>
   ${path('M0 130L240 84 550 204 676 145 872 212 1100 90 1200 110V370H0Z', '#cb7655')}
   ${path('M0 104L309 210 475 146 717 243 942 159 1200 108V360H0Z', '#805957')}
-  ${scenes[name]}</svg>`;
+  ${scenes[name]}</g></svg>`;
 }
 export function illustrated(item) {
   const match = item.image_url?.match(/^https:\/\/example\.org\/pic\/([a-z]+)$/);

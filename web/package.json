@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "demo": "node dev/demo.js",
+    "demo:real": "node dev/demo.js real",
     "local": "node dev/launch.js local",
     "live": "node dev/launch.js live",
     "build": "ng build && node dev/budget.js",
