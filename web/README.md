@@ -9,11 +9,12 @@ Run these commands inside `web/` with Node 24.19 and npm:
 ```sh
 npm ci
 npm run demo    # Offline demo with 6 fictional editions (30 stories in the latest)
+npm run demo:real  # Offline demo like a real day: 60 invented stories, no sent edition
 npm run local   # Local Docker database (server/server.js + Angular dev server)
 npm run live    # Live Neon database (server/server.js --neon + Angular dev server; owner only)
 ```
 
-- All three commands check ports `3000` and `4200` before starting and report clearly if either port is busy.
+- All commands check ports `3000` and `4200` before starting and report clearly if either port is busy.
 - `npm run local` and `npm run live` start the read-only API on `127.0.0.1:3000`, wait until `/health` responds, launch Angular on `http://localhost:4200`, and stop both processes on Ctrl+C.
 - Before listening, `server/server.js` verifies migration `004_next_phase.sql` columns exist. If the database is older, it stops with: `The database is older than this website. Deploy the news system first.`
 - Every database query runs inside a `BEGIN READ ONLY` transaction. Server logs print only the kind of database error (never addresses, passwords, or article text); the browser shows a simple message.
@@ -21,14 +22,25 @@ npm run live    # Live Neon database (server/server.js --neon + Angular dev serv
 ## Demo data & design notes
 
 - Six fictional editions simulate two publishing days (10 stories each in editions 1–5; 30 stories in edition 6, covering long English and Urdu headlines, missing/broken pictures, non-AI stories, English-only and Urdu-only stories, updates with earlier versions, 8 sources with state/government labels, `Read also`, related stories, older >48h stories, and pre-migration-004 stories without region/country/reading).
-- Wide layout pairs English (LTR) and Urdu (RTL) across a thin centre spine; phone layout stacks translations and shows the first 4 stories per section on Today with a "Show all N" button (tablet, desktop and print always show all).
+- Wide layout pairs English (LTR) and Urdu (RTL) across a thin centre spine; phone layout stacks translations and shows the first 4 stories per section on Today with a "Show N more" button. Tablet, desktop and print show them at once.
+- `demo:real` (`dev/real-stories.js`) has 30 Pakistan, 12 World, 7 Business, 6 Technology, 4 Sport and 1 Entertainment story from the last 24 hours. Texts are long and short, some stories have no picture and some have one language. Check every design change with both demos.
 - Returning to an open tab after 10 minutes or more checks `/api/editions?page=1` once and displays a small "New edition: ..." button without replacing the page or polling in the background.
 - Newsreader, IBM Plex Sans, and Noto Nastaliq Urdu are self-hosted via npm under SIL OFL 1.1.
 - Print stylesheets format single stories and 30-story editions (10–12 A4 pages) with English and Urdu side by side, small pictures beside the text, page numbers, source URLs, and the edition date/time as the title.
 
+## How the pages work
+
+- **Bands.** Today shows the lead, then each section as a full-width band. Pakistan and World start with one large story and show at most 10; the others show at most 4. A link leads to the rest.
+- **Columns.** 3 from 1280 px, 2 from 760 px, 1 on phones, and never more than there are stories. `core/balance.ts` divides the stories by their measured height. No column may be shorter than the longest one by more than one story. When one column still ends early, `[briefColumns]` lets its large pictures grow a little (`--grow`).
+- **Order.** `importance × 0.5^(age in days)`, the same rule as the email (`scoreStory` in `src/rank.js`). Without a sent edition, `/api/home` uses it for the lead and for all sections.
+- **New stories.** `?show=new` in the address shows only stories since the last visit. The API gets `since` (the time of the last visit) and `only=new`, and returns `total` and `new_total` for the two numbers. When more than half are new, single stories are not marked.
+- **Quick view.** `shared/quick-story`: one row per story, with the summary behind the small arrow.
+- **Saved stories.** Only their numbers are kept, in this browser (`localStorage`). A removed story stays on the Saved page until the page is left, so that a mistake can be undone.
+- **Short texts.** `excerpt()` in `core/media.ts` never ends at an abbreviation such as `J.D.`, `Rs.`, `U.S.` or `Dr.`.
+
 ## Pictures and video
 
-The demo API generates seven SVG illustrations locally. Story 56 has a deliberately broken picture URL (`/api/pictures/missing`) to verify graceful removal. External images use HTTPS without a referrer. A video player appears only after a click (`youtube-nocookie.com`).
+The demo API generates its SVG illustrations locally. Story 56 has a deliberately broken picture URL (`/api/pictures/missing`) to verify graceful removal. External images use HTTPS without a referrer. A video player appears only after a click (`youtube-nocookie.com`).
 
 ## Verification
 
@@ -37,8 +49,10 @@ The demo API generates seven SVG illustrations locally. Story 56 has a deliberat
   - `npm test`
   - `node --test dev/api.test.js`
   - `npm run build`
-- Full Playwright browser suite (runs cleanly against the built `dist/browser` + demo API on an ephemeral port):
-  - `node e2e/run.js` (runs `pdf.js`, `flow.js`, `alignment.js`, `media.js`, `design.js`, `sections.js`, `pages.js`, `layout.js`)
+- Full Playwright browser suite. It serves the built `dist/browser` with both demos on free ports, so run `npm run build` first:
+  - `node e2e/run.js` runs all scripts, three at a time. `node e2e/run.js flow.js real.js` runs only these.
+  - `bands.js` checks the column rules on both demos. `real.js` follows a reader through the real demo.
+  - `shots.js` takes full-page pictures of Today in both demos, both views, three languages and four widths. Open `web/shots/full/index.html` to see them all.
   - Screenshots and PDFs are written to ignored `web/shots/`. Never save screenshots of real news.
 
 ## Needed from main

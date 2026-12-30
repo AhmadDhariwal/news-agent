@@ -1,8 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const origin = process.env.ORIGIN || 'http://localhost:4200';
-if (!(await (await fetch(origin + '/api/home')).json()).demo)
-  throw Error('Demo data required');
+if (!(await (await fetch(origin + '/api/home')).json()).demo) throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
 try {
   for (const width of [360, 768, 1440]) {
@@ -15,14 +14,14 @@ try {
     // Phone shows first 4 per section and expands with "Show all N"; tablet/desktop show all.
     if (width < 760) {
       assert.equal(await page.locator('#Pakistan .card:visible').count(), 4);
-      const showAll = page.locator('#Pakistan .more-section');
-      assert.equal((await showAll.textContent()).trim(), 'Show all 9');
+      const showAll = page.locator('#Pakistan .more');
+      assert.equal((await showAll.textContent()).trim(), 'Show 5 more');
       await showAll.click();
       await showAll.waitFor({ state: 'hidden' });
       assert.equal(await page.locator('#Pakistan .card:visible').count(), 9);
     } else {
       assert.equal(await page.locator('#Pakistan .card:visible').count(), 9);
-      assert.equal(await page.locator('#Pakistan .more-section').isVisible(), false);
+      assert.equal(await page.locator('#Pakistan .more').isVisible(), false);
     }
     // Desktop "More" opens only settings (no duplicate section nav links).
     if (width >= 1100) {
@@ -30,13 +29,15 @@ try {
       await page.waitForSelector('.drawer');
       assert.equal(await page.locator('.drawer nav').isVisible(), false);
       assert.equal(await page.locator('.drawer .controls').isVisible(), true);
-      await page.getByRole('button', { name: 'Close' }).click();
+      await page.getByRole('button', { name: 'Close', exact: true }).click();
     }
     await page.getByRole('button', { name: 'Quick', exact: true }).click();
-    await page.locator('.lead .intro').waitFor({ state: 'hidden', timeout: 4000 });
-    await page.locator('.lead .expand').click();
-    await page.locator('.lead .intro').waitFor();
+    await page.waitForSelector('brief-quick');
+    assert.equal(await page.locator('brief-quick').count(), 30);
+    await page.locator('brief-quick .open').first().click();
+    await page.locator('brief-quick .summary p').first().waitFor();
     await page.getByRole('button', { name: 'Full', exact: true }).click();
+    await page.waitForSelector('.band');
     await page.keyboard.press('j');
     await page.keyboard.press('Enter');
     await page.waitForSelector('article h1');

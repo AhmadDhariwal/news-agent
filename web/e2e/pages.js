@@ -23,7 +23,7 @@ const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge'
 const issues = new Set();
 let count = 0;
 try {
-  for (const width of [360, 1440, 1920]) {
+  const run = async (width) => {
     const context = await browser.newContext({
       viewport: { width, height: width === 360 ? 860 : width === 1440 ? 900 : 1080 },
       colorScheme: 'light',
@@ -78,7 +78,8 @@ try {
       console.log(width, lang, count, [...issues]);
     }
     await context.close();
-  }
+  };
+  await Promise.all([360, 1440, 1920].map(run));
   const gallery = Object.keys(pages)
     .map(
       (name) =>

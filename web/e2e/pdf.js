@@ -30,12 +30,18 @@ try {
     const intro = document.querySelector('article .intro')?.getBoundingClientRect();
     return {
       sideBySide: Boolean(en && ur && en.right <= ur.left + 4),
-      picBesideText: Boolean(fig && intro && fig.width <= 190 && Math.abs(fig.top - intro.top) < 30),
+      picBesideText: Boolean(
+        fig && intro && fig.width <= 190 && Math.abs(fig.top - intro.top) < 30,
+      ),
     };
   });
   assert.equal(storyPrintCheck.sideBySide, true, 'Story PDF EN and UR side by side');
   assert.equal(storyPrintCheck.picBesideText, true, 'Story PDF small picture beside text');
-  await storyPage.pdf({ path: 'shots/story-51.pdf', preferCSSPageSize: true, printBackground: false });
+  await storyPage.pdf({
+    path: 'shots/story-51.pdf',
+    preferCSSPageSize: true,
+    printBackground: false,
+  });
   const storyPages = countPdfPages('shots/story-51.pdf');
   console.log('story-51.pdf pages:', storyPages);
   assert.ok(storyPages >= 1 && storyPages <= 3, `Expected 1-3 story pages, got ${storyPages}`);
@@ -74,7 +80,9 @@ try {
       const ur = c.querySelector('.titles [lang=ur]').getBoundingClientRect();
       return en.right <= ur.left + 4;
     });
-    const withPic = cards.filter((c) => c.querySelector('img') && c.querySelector('img').naturalWidth > 0);
+    const withPic = cards.filter(
+      (c) => c.querySelector('img') && c.querySelector('img').naturalWidth > 0,
+    );
     const smallPics = withPic.every((c) => {
       const img = c.querySelector('img').getBoundingClientRect();
       const copy = c.querySelector('.copy').getBoundingClientRect();
@@ -88,7 +96,11 @@ try {
   assert.equal(edCheck.sideBySide, true, 'Edition PDF EN and UR side by side');
   assert.equal(edCheck.smallPics, true, 'Edition PDF small pictures beside text');
   assert.equal(edCheck.headerHidden, true, 'Print hides header');
-  await edPage.pdf({ path: 'shots/edition-6.pdf', preferCSSPageSize: true, printBackground: false });
+  await edPage.pdf({
+    path: 'shots/edition-6.pdf',
+    preferCSSPageSize: true,
+    printBackground: false,
+  });
   const edPages = countPdfPages('shots/edition-6.pdf');
   console.log('edition-6.pdf pages:', edPages, 'title:', edCheck.title);
   assert.ok(edPages >= 10 && edPages <= 12, `Expected 10-12 edition pages, got ${edPages}`);
@@ -112,18 +124,24 @@ try {
     });
     await p.screenshot({ path: `shots/today-30-${width}.png` });
     if (width === 1440) {
-      await p.locator('.lead').screenshot({ path: 'shots/lead-1440-both.png' });
+      await p.locator('.lead.card').screenshot({ path: 'shots/lead-1440-both.png' });
     }
     await p.close();
   }
 
   // Archive title at 360 px in Urdu and Both modes
-  const arch = await browser.newPage({ viewport: { width: 360, height: 844 }, colorScheme: 'light' });
+  const arch = await browser.newPage({
+    viewport: { width: 360, height: 844 },
+    colorScheme: 'light',
+  });
   for (const lang of ['ur', 'both']) {
     await arch.goto(`${origin}/archive?lang=${lang}`);
     await arch.waitForSelector('h1');
     await arch.evaluate(() => document.fonts.ready);
-    assert.equal(await arch.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.equal(
+      await arch.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
     await arch.screenshot({ path: `shots/archive-360-${lang}.png` });
   }
   await arch.close();

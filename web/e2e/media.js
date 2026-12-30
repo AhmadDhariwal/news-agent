@@ -2,8 +2,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
 const origin = process.env.ORIGIN || 'http://localhost:4200';
-if (!(await (await fetch(origin + '/api/home')).json()).demo)
-  throw Error('Demo data required');
+if (!(await (await fetch(origin + '/api/home')).json()).demo) throw Error('Demo data required');
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge' });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1050 } });
@@ -24,7 +23,7 @@ try {
   });
   await page.goto(origin + '/?lang=both');
   await page.waitForSelector('.lead small:has-text("Video")');
-  await page.locator('.lead').click();
+  await page.locator('.lead.card').click();
   await page.waitForSelector('.play');
   assert.equal(await page.locator('iframe').count(), 0);
   assert.equal(requests, 0);
