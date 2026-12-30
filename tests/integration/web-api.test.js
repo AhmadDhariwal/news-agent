@@ -6,7 +6,10 @@ import { createDatabase, createMigratedDatabase, MIGRATIONS } from './database.j
 import { createApp } from '../../server/app.js';
 import { checkSchema, OLDER_DATABASE_MESSAGE } from '../../server/schema.js';
 import { getEdition, renderEdition } from '../../server/queries/editions.js';
+import { scoreStory } from '../../src/rank.js';
 import { seed } from '../../web/dev/data.js';
+import { seedReal } from '../../web/dev/real.js';
+
 test('reader endpoints validate filters and protect restricted summaries', async (t) => {
   const db = await createMigratedDatabase();
   await seed(db);
@@ -89,6 +92,78 @@ test('reader endpoints validate filters and protect restricted summaries', async
   assert.equal((await get('editions')).editions.length, 0);
   await get('editions/1', 404);
   assert.ok((await get('home')).stories.length);
+});
+
+test('without a sent edition, importance and freshness decide together', async (t) => {
+  const db = await createMigratedDatabase();
+  await seedReal(db);
+  const server = createApp(db).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await db.close();
+  });
+  const get = async (path, status = 200) => {
+    const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path);
+    assert.equal(res.status, status, path);
+    return res.json();
+  };
+  const { edition, stories } = await get('home');
+  assert.equal(edition, null);
+  assert.equal(stories.length, 60);
+  const newest = [...stories].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
+  assert.notEqual(stories[0].story_id, newest.story_id, 'the newest story is not the lead');
+
+  // The same order as the rule of the email.
+  const { rows } = await db.query('SELECT id::int, importance FROM stories');
+  const importance = new Map(rows.map((row) => [row.id, row.importance]));
+  const scores = stories.map((s) => scoreStory({ importance: importance.get(s.story_id), published_at: s.published_at }, Date.now()));
+  for (let i = 1; i < scores.length; i++) assert.ok(scores[i] <= scores[i - 1] + 0.001, `place ${i}`);
+
+  // One busy section cannot push out the others, and an old big story does not stay on top.
+  await db.exec(`
+    WITH added AS (
+      INSERT INTO stories(category, importance, headline) SELECT 'pakistan', 10, 'Busy ' || n FROM generate_series(1, 70) n RETURNING id)
+    INSERT INTO story_versions(story_id, version, content_en, is_ai, published_at)
+    SELECT id, 1, '{"headline":"Busy","what_happened":"Text."}', true, now() - interval '1 hour' FROM added;
+    WITH old AS (INSERT INTO stories(category, importance, headline) VALUES ('world', 10, 'Old') RETURNING id)
+    INSERT INTO story_versions(story_id, version, content_en, is_ai, published_at)
+    SELECT id, 1, '{"headline":"Old and big","what_happened":"Text."}', true, now() - interval '9 years' FROM old;`);
+  const busy = (await get('home')).stories;
+  assert.equal(busy.length, 60);
+  const count = (id) => busy.filter((s) => s.category === id).length;
+  assert.deepEqual(['world', 'business', 'technology', 'sport', 'entertainment'].map(count), [11, 5, 5, 4, 1]);
+  assert.ok(!busy.some((s) => s.content_en?.headline === 'Old and big'));
+});
+
+test('new stories are counted over all pages', async (t) => {
+  const db = await createMigratedDatabase();
+  await seedReal(db);
+  const server = createApp(db).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await db.close();
+  });
+  const get = async (path, status = 200) => {
+    const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path);
+    assert.equal(res.status, status, path);
+    return res.json();
+  };
+  const since = new Date(Date.now() - 12.4 * 3600000).toISOString();
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS n FROM story_details WHERE category = 'pakistan' AND created_at > $1`,
+    [since],
+  );
+  const all = await get(`stories?category=pakistan&since=${since}`);
+  assert.deepEqual([all.total, all.new_total, all.stories.length], [30, rows[0].n, 20]);
+  const fresh = await get(`stories?category=pakistan&since=${since}&only=new`);
+  assert.deepEqual([fresh.total, fresh.new_total, fresh.stories.length], [30, rows[0].n, Math.min(20, rows[0].n)]);
+  assert.ok(fresh.stories.every((s) => Date.parse(s.created_at) > Date.parse(since)));
+  assert.equal((await get('stories?category=pakistan')).new_total, 0);
+  assert.equal((await get('stories?category=pakistan&page=3')).total, 30, 'right number on an empty page');
+  for (const path of ['stories?since=yesterday', 'stories?since=2026-02-30T10:00:00Z', 'stories?only=new', `stories?only=old&since=${since}`, `headlines?since=${since}`])
+    await get(path, 400);
 });
 
 test('read-only transaction allows all API reads and blocks every write', async (t) => {

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { HttpError } from '../errors.js';
 import { categoryExists, listStories, PAGE_SIZE } from '../queries/stories.js';
 import { home, story, headlines } from '../queries/reader.js';
-import { readId, readPage, readText, readDate, keys } from '../validate.js';
+import { readId, readPage, readText, readDate, readTime, keys } from '../validate.js';
 import { TOPICS, WORLD_REGIONS } from '../../src/regions.js';
 
 export function storyRoutes(db) {
@@ -28,7 +28,7 @@ export function storyRoutes(db) {
       'date',
       'search',
       'category',
-      ...(links ? [] : ['country', 'topic', 'sort', 'ids']),
+      ...(links ? [] : ['country', 'topic', 'sort', 'ids', 'since', 'only']),
     ]);
     const category = readText(q.category, 'category', 50),
       region = readText(q.region, 'region', 40);
@@ -42,6 +42,9 @@ export function storyRoutes(db) {
       !['newest', 'important'].includes(sort)
     )
       throw new HttpError(400, 'Invalid filter');
+    const since = readTime(q.since, 'since'),
+      only = readText(q.only, 'only', 5);
+    if (only && (only !== 'new' || !since)) throw new HttpError(400, 'only=new needs since');
     const ids = readText(q.ids, 'ids', 1100)?.split(',').map(readId) ?? null;
     if (ids && ids.length > 100) throw new HttpError(400, 'Too many IDs');
     const page = readPage(q.page);
@@ -53,6 +56,8 @@ export function storyRoutes(db) {
       topic,
       sort,
       ids,
+      since,
+      only,
       date: readDate(q.date),
       search: readText(q.search, 'search', 100),
     };

@@ -43,3 +43,16 @@ export function readDate(value) {
     throw new HttpError(400, 'Invalid date');
   return value;
 }
+
+/** Reads an optional moment such as 2026-12-30T05:20:00.000Z. @param {unknown} value @param {string} name */
+export function readTime(value, name) {
+  if (value === undefined) return null;
+  if (
+    typeof value !== 'string' ||
+    !/^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(value) ||
+    !Number.isFinite(Date.parse(value)) ||
+    new Date(value).toISOString().slice(0, 19) !== value.slice(0, 19)
+  )
+    throw new HttpError(400, `${name} must be a time such as 2026-12-30T05:20:00Z`);
+  return value;
+}
