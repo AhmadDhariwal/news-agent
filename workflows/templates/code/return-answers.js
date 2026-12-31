@@ -1,4 +1,5 @@
-// One answer for every question, in the same order. The backup model's answer replaces the first one.
+// One answer for every question, in the same order. The backup model's answer replaces the first
+// one.
 const answers = new Map();
 for (let run = 0; $('Check the answers').isExecuted && run < 2; run += 1) {
   let items = [];

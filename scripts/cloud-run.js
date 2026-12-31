@@ -1,7 +1,9 @@
 // Runs once inside the cloud container: prepare, import credentials, execute, check, exit.
 // The workflows are already in the image, see scripts/build-n8n-template.js.
-// --mode=test makes a labelled test email and marks nothing as sent. --config=<folder> is used by the tests.
-// --check-feeds (or CHECK_FEEDS_ONLY=1) runs the one-time Render candidate feed check without touching Neon, Gemini or Gmail.
+// --mode=test makes a labelled test email and marks nothing as sent. --config=<folder> is used by
+// the tests.
+// --check-feeds (or CHECK_FEEDS_ONLY=1) runs the one-time Render candidate feed check without
+// touching Neon, Gemini or Gmail.
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -28,7 +30,10 @@ const started = Date.now();
 const log = (/** @type {string} */ text) =>
   console.log(`[${((Date.now() - started) / 1000).toFixed(1)}s] ${redact(text, env)}`);
 
-/** @param {string} step @param {{ code: number | null, timedOut: boolean, output: string }} result */
+/**
+ * @param {string} step
+ * @param {{ code: number | null, timedOut: boolean, output: string }} result
+ */
 function assertSuccess(step, { code, timedOut, output }) {
   if (code === 0 && !timedOut) return;
   log(output.slice(-6000));
@@ -44,7 +49,8 @@ async function logPeakMemory() {
 }
 
 /**
- * Opens the database only for a short task. A connection that waits while n8n works can be closed by the cloud database.
+ * Opens the database only for a short task. A connection that waits while n8n works can be closed
+ * by the cloud database.
  * @template T
  * @param {(db: Awaited<ReturnType<typeof connect>>) => Promise<T>} task
  */
@@ -61,7 +67,8 @@ async function runRenderFeedCheck() {
   const sources = JSON.parse(await readFile(path.join(options.config, 'sources.json'), 'utf8'));
   const candidates = selectRenderCandidates(sources);
   log(
-    `Checking ${candidates.length} feeds and their robots.txt, and one article page where pages are read (no database, AI or email touched).`,
+    `Checking ${candidates.length} feeds and their robots.txt, and one article page ` +
+      'where pages are read (no database, AI or email touched).',
   );
   const { results } = await checkSourcesReport(candidates, Date.now(), { withPages: true });
   for (const line of candidateTable(results)) console.log(line);

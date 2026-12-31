@@ -2,7 +2,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
 
 /**
- * The database for the server at Cloudflare. A connection there may only live as long as one request,
+ * The database for the server at Cloudflare. A connection there may only live as long as one
+ * request,
  * so each request opens its own one. All its queries run together in one read-only transaction.
  */
 export function createRequestDatabase() {

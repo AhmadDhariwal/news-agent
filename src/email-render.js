@@ -27,13 +27,15 @@ const MONTHS = [
 ];
 
 /**
- * @typedef {{ headline: string, what_happened: string, why_it_matters?: string | null, background?: string | null, conflicting_reports?: string | null }} Content
+ * @typedef {{ headline: string, what_happened: string, why_it_matters?: string | null,
+ *   background?: string | null, conflicting_reports?: string | null }} Content
  * @typedef {{ name: string, title: string, url: string, label?: string | null }} Source
  * @typedef {object} Story
  * @property {string} category
  * @property {string | null} [country]
  * @property {string | null} [world_region]
- * @property {number} [rank] The least important stories are removed first when the email is too large.
+ * @property {number} [rank] The least important stories are removed first when the email is too
+ *   large.
  * @property {boolean} is_update
  * @property {string | null} what_changed
  * @property {boolean} is_ai
@@ -42,14 +44,16 @@ const MONTHS = [
  * @property {string | null} image_url
  * @property {number} published_ms
  * @property {Source[]} sources
- * @property {Source[]} [read_also] Restricted reports about the same event: only the publisher's title and link.
+ * @property {Source[]} [read_also] Restricted reports about the same event: only the publisher's
+ *   title and link.
  * @typedef {object} EmailInput
  * @property {string} date Karachi date, YYYY-MM-DD.
  * @property {string} slot
  * @property {boolean} is_test
  * @property {Array<{ id: string, name_en: string, name_ur: string }>} categories In display order.
  * @property {Story[]} stories The first story is the lead.
- * @property {Array<{ source: string, title: string, url: string, language: string, summary?: string | null }>} headlines
+ * @property {Array<{ source: string, title: string, url: string, language: string,
+ *   summary?: string | null }>} headlines
  * @property {{ poet: string, title: string | null, body: string, source_url: string } | null} poem
  */
 
@@ -93,7 +97,8 @@ function usefulWhy(content) {
   return why;
 }
 
-// The font of normal text is set once per row and inherited, which keeps an email with 30 stories small.
+// The font of normal text is set once per row and inherited, which keeps an email with 30 stories
+// small.
 const row = (/** @type {string} */ html, padding = '16px 24px') =>
   `<tr><td style="padding:${padding};overflow-wrap:break-word;word-wrap:break-word;font:16px/25px Arial,sans-serif;color:#222222;">${html}</td></tr>`;
 const paragraph = (/** @type {string} */ html) => `<p style="margin:0 0 8px;">${html}</p>`;
@@ -172,7 +177,8 @@ function sectionTitle(name, urduName) {
 /**
  * The sections in the order of the email. World is divided by region.
  * @param {EmailInput} input
- * @returns {Array<{ category: EmailInput['categories'][number], stories: Story[], parts: Array<{ region: typeof WORLD_REGIONS[number] | null, stories: Story[] }> }>}
+ * @returns {Array<{ category: EmailInput['categories'][number], stories: Story[],
+ *   parts: Array<{ region: typeof WORLD_REGIONS[number] | null, stories: Story[] }> }>}
  */
 function sectionsOf(input) {
   const others = input.stories.slice(1);
@@ -193,7 +199,10 @@ function sectionsOf(input) {
     .filter(({ stories }) => stories.length > 0);
 }
 
-/** The short list at the start: every section with its number of stories and its first headline. @param {EmailInput} input */
+/**
+ * The short list at the start: every section with its number of stories and its first headline.
+ * @param {EmailInput} input
+ */
 function overviewLines(input) {
   return sectionsOf(input).map(({ category, stories }) => ({
     name: category.name_en,
@@ -255,7 +264,8 @@ function htmlRows(input) {
 
 /** @param {NonNullable<EmailInput['poem']>} poem */
 function poemRow(poem) {
-  const lines = poem.body.split('\n').map(escapeHtml).join('<br>');
+  const escaped = poem.body.split('\n').map(escapeHtml);
+  const lines = escaped.join('<br>');
   return row(
     `<div dir="rtl" lang="ur" style="text-align:center;padding:16px;background-color:#f7f4ec;${URDU}font-size:20px;line-height:36px;color:#222222;">${lines}<br><span style="font-size:15px;color:#555555;">${link(poem.source_url, escapeHtml(poem.poet))}</span></div>`,
   );
@@ -334,7 +344,8 @@ function textBody(input) {
 }
 
 /**
- * Renders one edition. If it is too large, headlines are removed first and then the least important stories, never the lead.
+ * Renders one edition. If it is too large, headlines are removed first and then the least important
+ * stories, never the lead.
  * The result says which stories and how many headlines were kept.
  * @param {EmailInput} input
  * @param {string} template
@@ -355,13 +366,15 @@ export function renderEmail(input, template) {
     const subject = `${input.is_test ? '[TEST] ' : ''}${input.slot} Brief: ${title}`
       .replace(/[\r\n]+/g, ' ')
       .slice(0, 150);
+    const nextHeadlines = stories.slice(1, 4).map(headlineOf);
     const values = {
       subject: escapeHtml(subject),
-      preheader: escapeHtml(stories.slice(1, 4).map(headlineOf).join(' · ')),
+      preheader: escapeHtml(nextHeadlines.join(' · ')),
       edition: `${escapeHtml(input.slot)} edition · ${longDate(input.date)}${input.is_test ? ' · <strong>TEST EMAIL</strong>' : ''}`,
       body: [...htmlRows(current), ...(input.poem ? [poemRow(input.poem)] : [])].join('\n'),
       footer:
-        'Explanations are written by AI from the reports of the linked sources, and can contain mistakes. Open the sources for the full story.',
+        'Explanations are written by AI from the reports of the linked sources, and can contain ' +
+        'mistakes. Open the sources for the full story.',
     };
     const html = template.replace(
       /\{\{(\w+)\}\}/g,

@@ -1,4 +1,5 @@
-// Runs only while the Docker image is built: creates the n8n database, imports the workflows and publishes them.
+// Runs only while the Docker image is built: creates the n8n database, imports the workflows and
+// publishes them.
 // n8n runs a sub-workflow from the command line only when it is published.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -11,7 +12,10 @@ const folder = 'workflows/dist';
 const key = randomBytes(24).toString('hex');
 mkdirSync(home, { recursive: true });
 
-/** @param {string[]} args @param {RegExp} expected n8n reports some errors with exit code 0, so the text is checked too. */
+/**
+ * @param {string[]} args
+ * @param {RegExp} expected n8n reports some errors with exit code 0, so the text is checked too.
+ */
 function n8n(args, expected) {
   const { status, stdout, stderr } = spawnSync('n8n', args, {
     encoding: 'utf8',
@@ -24,7 +28,8 @@ function n8n(args, expected) {
 const workflows = readdirSync(folder).map((name) =>
   JSON.parse(readFileSync(path.join(folder, name), 'utf8')),
 );
-// n8n publishes only workflows whose credentials exist. These are empty placeholders with the real IDs.
+// n8n publishes only workflows whose credentials exist. These are empty placeholders with the real
+// IDs.
 // Every run replaces them with the real credentials.
 const placeholders = path.join(home, 'placeholders.json');
 writeFileSync(

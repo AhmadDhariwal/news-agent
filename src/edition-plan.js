@@ -22,7 +22,8 @@ const MAX_PER_EVENT = 2;
 const MAX_PER_SUBJECT = 2;
 
 /**
- * The publishers of a story that no major publisher reports. A story without AI counts only for the one article it shows.
+ * The publishers of a story that no major publisher reports. A story without AI counts only for the
+ * one article it shows.
  * @param {any} story @returns {string[]}
  */
 export function smallPublishersOf(story) {
@@ -42,7 +43,11 @@ export function smallPublishersOf(story) {
     : [...new Set(/** @type {string[]} */ (used.map(publisherOf)))];
 }
 
-/** An event, not a comment about one. Gemini says it when it writes the story. Clear titles are also checked here. @param {any} story */
+/**
+ * An event, not a comment about one. Gemini says it when it writes the story. Clear titles are also
+ * checked here.
+ * @param {any} story
+ */
 const isEvent = (story) =>
   (story.content_en?.kind ?? 'event') === 'event' &&
   !isReactionTitle(story.content_en?.headline ?? story.headline);
@@ -54,10 +59,15 @@ const canBeExplained = (story) => story.is_waiting || story.is_ai !== false;
 const idOf = (story) => story.story_id ?? story.id;
 
 /**
- * @template {{ category: string, importance: number, major_count?: number, world_region?: string | null, country?: string | null, topic?: string | null, event_id?: number | null, was_sent?: boolean, what_changed?: string | null, is_waiting?: boolean }} T
+ * @template {{ category: string, importance: number, major_count?: number, world_region?: string |
+ *   null, country?: string | null, topic?: string | null, event_id?: number | null,
+ *   was_sent?: boolean, what_changed?: string | null, is_waiting?: boolean }} T
  * @param {T[]} stories
- * @param {{ settings: any, nowMs: number, slot?: string | null, isSameSubject?: (a: T, b: T) => boolean }} options isSameSubject: two stories about one larger subject, in any section.
- * @returns {{ chosen: T[], left_out: Array<{ story: T, reason: string }> }} chosen: in the order of the email, the lead first.
+ * @param {{ settings: any, nowMs: number, slot?: string | null, isSameSubject?: (a: T,
+ *   b: T) => boolean }} options isSameSubject: two stories about one larger subject, in any
+ *   section.
+ * @returns {{ chosen: T[], left_out: Array<{ story: T, reason: string }> }} chosen: in the order of
+ *   the email, the lead first.
  */
 export function planEdition(
   stories,
@@ -106,7 +116,11 @@ export function planEdition(
     chosen.slice(1).filter((story) => story.category === category);
   const count = (/** @type {(story: T) => boolean} */ test) => chosen.filter(test).length;
 
-  /** @param {T} story @param {'min' | 'max'} bound @param {boolean} isStrict With the soft limit per subject. */
+  /**
+   * @param {T} story
+   * @param {'min' | 'max'} bound
+   * @param {boolean} isStrict With the soft limit per subject.
+   */
   const obstacle = (story, bound, isStrict) => {
     const section = sections[story.category] ?? { min: 2, max: 4 };
     if (inSection(story.category).length >= section[bound]) return 'section is full';
@@ -115,7 +129,8 @@ export function planEdition(
     if (count((other) => isSameSubject(other, story)) >= MAX_PER_SUBJECT)
       return 'enough stories about this subject';
     if (story.category === 'world') {
-      // A story sorted by the version before December 2026 has no region. An unknown region has no limit.
+      // A story sorted by the version before December 2026 has no region. An unknown region has no
+      // limit.
       if (
         story.world_region &&
         count((other) => other.category === 'world' && other.world_region === story.world_region) >=
@@ -177,7 +192,8 @@ export function planEdition(
     ranked[0];
   if (lead) {
     chosen.push(lead);
-    // Every section gets its minimum first. Pakistan is balanced by subject, unless too few stories would be left.
+    // Every section gets its minimum first. Pakistan is balanced by subject, unless too few stories
+    // would be left.
     fill('min', true);
     fill('min', false, (story) => story.category === 'pakistan');
     fill('max', true);
@@ -211,7 +227,8 @@ export function planEdition(
 }
 
 /**
- * The order for writing: the lead first, then one story from each section in turn. So a failed answer never costs a whole section.
+ * The order for writing: the lead first, then one story from each section in turn. So a failed
+ * answer never costs a whole section.
  * @template {{ category: string }} T
  * @param {T[]} stories Best first. @returns {T[]}
  */
@@ -226,7 +243,11 @@ export function takeTurns(stories) {
   ).flat();
 }
 
-/** Counts by reason or by any other field. @param {string[]} values @returns {Record<string, number>} */
+/**
+ * Counts by reason or by any other field.
+ * @param {string[]} values
+ * @returns {Record<string, number>}
+ */
 export function countBy(values) {
   /** @type {Record<string, number>} */
   const counts = {};

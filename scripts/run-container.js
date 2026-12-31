@@ -1,5 +1,7 @@
-// Builds the cloud container and runs it once on this computer, with the memory and CPU of the cloud plan.
-// --database=local|cloud-test: the live database cannot be chosen. cloud-test is a separate Neon branch and gets smaller limits,
+// Builds the cloud container and runs it once on this computer, with the memory and CPU of the
+// cloud plan.
+// --database=local|cloud-test: the live database cannot be chosen. cloud-test is a separate Neon
+// branch and gets smaller limits,
 // so that the live editions keep enough Gemini requests.
 // --mode=scheduled|test  --no-email: a local mail server records the email instead of sending it.
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';

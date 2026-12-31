@@ -1,4 +1,5 @@
-// The first batch comes from the ranking, the next ones from what is left. Forgotten articles were added at the end.
+// The first batch comes from the ranking, the next ones from what is left. Forgotten articles were
+// added at the end.
 const queue =
   $runIndex === 0
     ? $('Group and rank').first().json.queue

@@ -30,7 +30,8 @@ test('a full run sends one correct email, and a second run sends and adds nothin
     assert.ok(!mail.html.includes('<script>'));
     assert.ok(mail.text.includes('AI explanation.'));
 
-    // Restricted sources never reach AI, and a wrong answer is asked again once, in two halves. The joining step repairs what the halves divided.
+    // Restricted sources never reach AI, and a wrong answer is asked again once, in two halves. The
+    // joining step repairs what the halves divided.
     assert.ok(
       s.web.aiRequests.length > 0 &&
         s.web.aiRequests.every(
@@ -44,7 +45,8 @@ test('a full run sends one correct email, and a second run sends and adds nothin
       ['sorting failed', 'sorting ok', 'sorting ok', 'joining ok', 'writing ok'],
     );
 
-    // Pages on a private network are refused, so the feed text is used and the email still goes out.
+    // Pages on a private network are refused, so the feed text is used and the email still goes
+    // out.
     assert.deepEqual(await s.rows('SELECT DISTINCT text_source FROM story_versions'), [
       { text_source: 'feed_summary' },
     ]);

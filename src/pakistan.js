@@ -1,5 +1,6 @@
 // Names that show a text is about Pakistan: its places, and its leaders, parties and institutions.
-// The names are used for articles of Pakistani websites and for our own texts, so "PTI" is the party and not the Indian agency.
+// The names are used for articles of Pakistani websites and for our own texts, so "PTI" is the
+// party and not the Indian agency.
 import { countriesIn } from './countries.js';
 import { normalizeTitle } from './normalize.js';
 
@@ -15,7 +16,8 @@ const PAKISTANI_EN = new RegExp(
     // Institutions
     '\\b(?:CDF|COAS|CJCSC|CJP|ISPR|ISI|GHQ|NAB|FIA|FBR|SBP|SECP|PTA|PEMRA|NEPRA|OGRA|NADRA|NDMA|PIA|PCB|ECP|PSX|FO|NCCIA|PSL|HEC|WAPDA|NHA|NDU|BISP)\\b',
     '^Foreign Office\\b',
-    // A Pakistani website writes only "PM" for its own prime minister, and "PM Modi" or "PM of Japan" for others.
+    // A Pakistani website writes only "PM" for its own prime minister, and "PM Modi" or "PM of
+    // Japan" for others.
     "^(?:PM|Army chief)(?:['’]s)?(?:, | (?!of )[a-z])",
   ].join('|'),
 );
@@ -81,11 +83,15 @@ const PAKISTANI_UR = new RegExp(
   'u',
 );
 
-/** True when a title names a Pakistani leader, party or institution, in English or Urdu. @param {string} title */
+/**
+ * True when a title names a Pakistani leader, party or institution, in English or Urdu.
+ * @param {string} title
+ */
 export const namesPakistani = (title) =>
   PAKISTANI_EN.test(title.trim()) || PAKISTANI_UR.test(normalizeTitle(title));
 
-// Provinces, regions and cities. Punjab, Kashmir and Hyderabad are also in India, so a text that names India decides for itself.
+// Provinces, regions and cities. Punjab, Kashmir and Hyderabad are also in India, so a text that
+// names India decides for itself.
 const CITIES_EN = (
   'Balochistan,Sindh,Khyber Pakhtunkhwa,Khyber,Gilgit,Baltistan,Skardu,Hunza,Azad Kashmir,Azad Jammu,AJK,Muzaffarabad,Rawalakot,Mirpur,Karachi,Lahore,Rawalpindi,Pindi,Faisalabad,Multan,Peshawar,Quetta,Gujranwala,Sialkot,Sargodha,' +
   'Bahawalpur,Bahawalnagar,Sukkur,Larkana,Sheikhupura,Rahim Yar Khan,Jhang,Dera Ghazi Khan,DG Khan,Dera Ismail Khan,DI Khan,Gujrat,Sahiwal,Okara,Kasur,Wah Cantt,Taxila,Attock,Chakwal,Jhelum,Mianwali,Khushab,Bhakkar,Layyah,Muzaffargarh,Rajanpur,Lodhran,' +
@@ -100,7 +106,8 @@ const CITIES_UR = (
   'وزیرستان,کرم ایجنسی,ضلع کرم,پاراچنار,اورکزئی,مہمند,باجوڑ,لنڈی کوتل,طورخم,چمن,گوادر,تربت,پنجگور,خضدار,قلات,مستونگ,نوشکی,چاغی,سبی,زیارت,ژوب,لورالائی,پشین,ڈیرہ بگٹی,کوہلو,لسبیلہ,حب,نصیرآباد,جعفرآباد,' +
   'جیکب آباد,شکارپور,خیرپور,گھوٹکی,دادو,جامشورو,ٹھٹھہ,بدین,تھرپارکر,تھر,میرپورخاص,عمرکوٹ,سانگھڑ,نوابشاہ,کشمور,ٹنڈو الہ یار,تربیلا,منگلا'
 ).split(',');
-// These are also normal words: "قصور" is guilt, "مری" is "died", "Tank" is a vehicle. They count only as the place of a story.
+// These are also normal words: "قصور" is guilt, "مری" is "died", "Tank" is a vehicle. They count
+// only as the place of a story.
 const ALSO_WORDS = new Set([
   'Khyber',
   'Tank',
@@ -141,14 +148,20 @@ const CLEAR_PLACE = anyOf([...CITIES_EN, ...CITIES_UR].filter((name) => !ALSO_WO
 const ANY_PLACE = anyOf([...CITIES_EN, ...CITIES_UR]);
 const SHARED_PLACE = anyOf(SHARED_WITH_INDIA);
 
-/** True when the place of a story, such as "Swat" or "Lahore, Punjab", is in Pakistan. @param {string} place */
+/**
+ * True when the place of a story, such as "Swat" or "Lahore, Punjab", is in Pakistan.
+ * @param {string} place
+ */
 export function isPlaceInPakistan(place) {
   const countries = countriesIn(place);
   if (countries.length > 0) return countries.includes('pakistan');
   return ANY_PLACE.test(place) || SHARED_PLACE.test(place);
 }
 
-/** True when a text names Pakistan, its people, a place in it, or a leader, party or institution. @param {string} text */
+/**
+ * True when a text names Pakistan, its people, a place in it, or a leader, party or institution.
+ * @param {string} text
+ */
 export function namesPakistan(text) {
   const countries = countriesIn(text);
   return (

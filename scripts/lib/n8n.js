@@ -69,14 +69,16 @@ export function n8nEnvironment(home, key) {
     NODE_OPTIONS: '--max-old-space-size=1024',
     N8N_USER_FOLDER: home,
     N8N_ENCRYPTION_KEY: key,
-    // Only "n8n start" creates a rotating key. This database lives for one run, so the key above is used directly.
+    // Only "n8n start" creates a rotating key. This database lives for one run, so the key above is
+    // used directly.
     N8N_ENV_FEAT_ENCRYPTION_KEY_ROTATION: 'false',
     // Otherwise a workflow counts as published only after a running n8n server has processed it.
     N8N_USE_WORKFLOW_PUBLICATION_SERVICE: 'false',
     DB_TYPE: 'sqlite',
     N8N_RUNNERS_MODE: 'internal',
     N8N_RUNNERS_TASK_TIMEOUT: '120',
-    // The article reader needs the network modules. It checks every address itself, see src/article-reader.js.
+    // The article reader needs the network modules. It checks every address itself, see
+    // src/article-reader.js.
     NODE_FUNCTION_ALLOW_BUILTIN: 'url,http,https,dns',
     // Texts of articles must not stay in the execution history.
     EXECUTIONS_DATA_SAVE_ON_SUCCESS: 'none',
@@ -91,7 +93,8 @@ export function n8nEnvironment(home, key) {
 
 /**
  * Starts a private n8n home folder that is deleted by dispose().
- * @param {string} [template] A folder with an n8n database with the workflows, made by scripts/build-n8n-template.js.
+ * @param {string} [template] A folder with an n8n database with the workflows, made by
+ *   scripts/build-n8n-template.js.
  */
 export async function createTemporaryN8n(template) {
   const home = await mkdtemp(path.join(tmpdir(), 'n8n-'));

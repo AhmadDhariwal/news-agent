@@ -89,7 +89,8 @@ test('a quiet day gives a short email, and an entertainment story is never the l
 test('the limits for Gemini protect the morning editions', () => {
   assert.equal(settings.ai_daily_cap, 200);
   assert.equal(Math.min(settings.ai_edition_cap, Math.floor(settings.ai_daily_cap / 5)), 35);
-  // The day of Gemini starts at 13:00 in Karachi, so 10:00 and 11:00 are the last of its five editions.
+  // The day of Gemini starts at 13:00 in Karachi, so 10:00 and 11:00 are the last of its five
+  // editions.
   assert.ok(settings.slots.length * settings.ai_edition_cap <= settings.ai_daily_cap);
   assert.ok(settings.ai_seconds_between_requests >= 5);
 });

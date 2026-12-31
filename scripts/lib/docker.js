@@ -9,7 +9,8 @@ const WINDOWS_FOLDER = 'C:\\Program Files\\Docker\\Docker\\resources\\bin';
 /**
  * Runs a docker command.
  * @param {string[]} args
- * @param {{ env?: Record<string, string>, input?: string, show?: boolean }} [options] show: print the output while it runs.
+ * @param {{ env?: Record<string, string>, input?: string, show?: boolean }} [options] show: print
+ *   the output while it runs.
  * @returns {Promise<{ code: number | null, output: string }>}
  */
 export function docker(args, { env = {}, input = '', show = false } = {}) {
@@ -37,13 +38,19 @@ export function docker(args, { env = {}, input = '', show = false } = {}) {
   });
 }
 
-/** Docker Compose with the local passwords. @param {string[]} args @param {Parameters<typeof docker>[1]} [options] */
+/**
+ * Docker Compose with the local passwords.
+ * @param {string[]} args
+ * @param {Parameters<typeof docker>[1]} [options]
+ */
 export const compose = (args, options) =>
   docker(['compose', '--env-file', '.env.local', ...args], options);
 
 /**
- * Runs the cloud container once, with the memory of the cloud plan. Secrets are passed by name, so they are not in the command.
- * @param {{ secrets: Record<string, string>, args?: string[], mounts?: string[], cpus?: number, show?: boolean }} options
+ * Runs the cloud container once, with the memory of the cloud plan. Secrets are passed by name, so
+ * they are not in the command.
+ * @param {{ secrets: Record<string, string>, args?: string[], mounts?: string[], cpus?: number,
+ *   show?: boolean }} options
  */
 export function runCloudContainer({ secrets, args = [], mounts = [], cpus, show }) {
   return docker(

@@ -1,5 +1,6 @@
 // Starts the local database and the n8n editor, and fills both. Safe to run again.
-// Changes made in the editor are kept. To replace them with the version from the repository: npm start -- --overwrite
+// Changes made in the editor are kept. To replace them with the version from the repository: npm
+// start -- --overwrite
 import path from 'node:path';
 import { connect } from './lib/database.js';
 import { compose } from './lib/docker.js';

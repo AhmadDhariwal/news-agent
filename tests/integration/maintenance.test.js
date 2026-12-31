@@ -18,24 +18,38 @@ before(async () => {
   await syncConfig(db, fileURLToPath(new URL('../../config/', import.meta.url)));
 });
 beforeEach(() =>
-  db.exec(
-    'DELETE FROM alerts; DELETE FROM editions; DELETE FROM run_log; DELETE FROM ai_usage; DELETE FROM articles; UPDATE sources SET consecutive_failures = 0',
-  ),
+  db.exec(`
+    DELETE FROM alerts;
+    DELETE FROM editions;
+    DELETE FROM run_log;
+    DELETE FROM ai_usage;
+    DELETE FROM articles;
+    UPDATE sources SET consecutive_failures = 0;
+  `),
 );
 after(() => db.close());
 
 test('a healthy system has no alerts', async () => {
-  await db.exec(
-    `INSERT INTO editions (edition_date, slot, status, sent_at) VALUES ((now() AT TIME ZONE 'Asia/Karachi')::date, '10:00', 'sent', now())`,
-  );
+  await db.exec(`
+    INSERT INTO editions (edition_date, slot, status, sent_at)
+    VALUES ((now() AT TIME ZONE 'Asia/Karachi')::date, '10:00', 'sent', now())
+  `);
   assert.equal((await run('find-problems')).new_alerts, 0);
 });
 
 test('each problem is reported once', async () => {
   await db.exec(`
-    UPDATE sources SET consecutive_failures = 12, last_error = '403' WHERE id = 'geo';
-    INSERT INTO editions (edition_date, slot, status) VALUES ((now() AT TIME ZONE 'Asia/Karachi')::date, '10:00', 'failed'), ((now() AT TIME ZONE 'Asia/Karachi')::date, '11:00', 'skipped');
-    INSERT INTO ai_usage (usage_date, purpose, model) SELECT (now() AT TIME ZONE 'America/Los_Angeles')::date, 'x', 'm' FROM generate_series(1, 200);`);
+    UPDATE sources
+    SET consecutive_failures = 12, last_error = '403'
+    WHERE id = 'geo';
+    INSERT INTO editions (edition_date, slot, status)
+    VALUES
+      ((now() AT TIME ZONE 'Asia/Karachi')::date, '10:00', 'failed'),
+      ((now() AT TIME ZONE 'Asia/Karachi')::date, '11:00', 'skipped');
+    INSERT INTO ai_usage (usage_date, purpose, model)
+    SELECT (now() AT TIME ZONE 'America/Los_Angeles')::date, 'x', 'm'
+    FROM generate_series(1, 200);
+  `);
   assert.equal((await run('find-problems')).new_alerts, 4);
   assert.equal((await run('find-problems')).new_alerts, 0);
   assert.deepEqual(
@@ -57,8 +71,16 @@ test('alerts wait until the email was accepted', async () => {
 });
 
 test('a run that stopped while sending is closed as failed, never as pending', async () => {
-  await db.exec(`INSERT INTO editions (edition_date, slot, status, claimed_at) VALUES ('2026-12-28', '10:00', 'sending', now() - interval '31 minutes'), ('2026-12-28', '11:00', 'sending', now());
-    INSERT INTO run_log (run_key, mode, started_at) VALUES ('old', 'scheduled', now() - interval '2 days'), ('now', 'scheduled', now())`);
+  await db.exec(`
+    INSERT INTO editions (edition_date, slot, status, claimed_at)
+    VALUES
+      ('2026-12-28', '10:00', 'sending', now() - interval '31 minutes'),
+      ('2026-12-28', '11:00', 'sending', now());
+    INSERT INTO run_log (run_key, mode, started_at)
+    VALUES
+      ('old', 'scheduled', now() - interval '2 days'),
+      ('now', 'scheduled', now());
+  `);
   const result = await run('close-stuck');
   assert.deepEqual(result, { editions: 1, runs: 1, first_run_today: true });
   assert.deepEqual(
@@ -69,10 +91,36 @@ test('a run that stopped while sending is closed as failed, never as pending', a
 
 test('old articles and logs are deleted, stories and their links stay', async () => {
   await db.exec(`
-    INSERT INTO stories (id, category, importance, headline) OVERRIDING SYSTEM VALUE VALUES (900, 'world', 5, 'H');
-    INSERT INTO articles (source_id, story_id, original_url, canonical_url, title, title_norm, language, published_at, fetched_at)
-    SELECT 'geo', 900, 'https://x.example/' || d, 'https://x.example/' || d, 'T', 't', 'en', now(), now() - make_interval(days => d) FROM unnest(ARRAY[1, 89, 91]) AS d;
-    INSERT INTO run_log (run_key, mode, started_at) VALUES ('a', 'test', now() - interval '15 days'), ('b', 'test', now())`);
+    INSERT INTO stories (id, category, importance, headline)
+    OVERRIDING SYSTEM VALUE
+    VALUES (900, 'world', 5, 'H');
+    INSERT INTO articles (
+      source_id,
+      story_id,
+      original_url,
+      canonical_url,
+      title,
+      title_norm,
+      language,
+      published_at,
+      fetched_at
+    )
+    SELECT
+      'geo',
+      900,
+      'https://x.example/' || d,
+      'https://x.example/' || d,
+      'T',
+      't',
+      'en',
+      now(),
+      now() - make_interval(days => d)
+    FROM unnest(ARRAY[1, 89, 91]) AS d;
+    INSERT INTO run_log (run_key, mode, started_at)
+    VALUES
+      ('a', 'test', now() - interval '15 days'),
+      ('b', 'test', now());
+  `);
   await db.query('SELECT save_story_versions($1::jsonb)', [
     JSON.stringify([
       {
@@ -108,14 +156,20 @@ test('a new version is an update only after an older one was sent', async () => 
   const latest = async () =>
     (
       await db.query(
-        'SELECT version_id, version, is_update FROM story_details WHERE story_id = 900 ORDER BY version DESC LIMIT 1',
+        `SELECT version_id, version, is_update
+         FROM story_details
+         WHERE story_id = 900
+         ORDER BY version DESC
+         LIMIT 1`,
       )
     ).rows[0];
   const second = await latest();
   assert.deepEqual([second.version, second.is_update], [2, false]);
-  await db.exec(
-    `INSERT INTO editions (id, edition_date, slot, status) OVERRIDING SYSTEM VALUE VALUES (77, '2026-12-28', '10:00', 'sending')`,
-  );
+  await db.exec(`
+    INSERT INTO editions (id, edition_date, slot, status)
+    OVERRIDING SYSTEM VALUE
+    VALUES (77, '2026-12-28', '10:00', 'sending')
+  `);
   assert.equal(
     (
       await run('mark-sent', [

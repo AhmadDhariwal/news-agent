@@ -39,7 +39,8 @@ const BREAKING_PATTERNS = [
   /(?:^\s*(?:فوری|بریکنگ|تازہ ترین)\s*[:\-—]|بریکنگ نیوز|فوری خبر)/,
 ];
 
-// Somebody comments on an event. "Says" and "announces" are not here, because they often report the event itself.
+// Somebody comments on an event. "Says" and "announces" are not here, because they often report the
+// event itself.
 const REACTION_PATTERN =
   /\b(?:condemns?|condemned|denounces?|urges?|calls? (?:for|on|it|the|us|out)|calls?\b.*\b(?:act of war|unacceptable|illegal)|demands?|reacts?|reaction|slams?|critici[sz]es?|blasts? (?:us|trump|government)|welcomes?|praises?|hails?|warns?|defends?|voices?|expresses?|refuses? to (?:support|back|condemn)|(?:can ?not|can['’]?t|won['’]?t) support|closely monitoring|defiant|hits? back|rejects? (?:claims?|allegations?|criticism))\b|(?:مذمت|ردعمل|ردِعمل|رد عمل|مطالبہ|اپیل|خیرمقدم|تشویش|حمایت سے انکار|حمایت نہیں)/i;
 
@@ -50,7 +51,10 @@ const DEVICE_DETAILS =
 
 const DEFAULT_EDITION_MAX_AGE = { '10:00': 18, default: 8 };
 
-/** Counts feeds from one publisher as one source. @param {{ publisher?: string | null, source_id: string }} article */
+/**
+ * Counts feeds from one publisher as one source.
+ * @param {{ publisher?: string | null, source_id: string }} article
+ */
 export function publisherOf(article) {
   return article.publisher || article.source_id;
 }
@@ -61,7 +65,11 @@ export function isLowPriorityTitle(title) {
   return LOW_PRIORITY_PATTERNS.some((pattern) => pattern.test(text));
 }
 
-/** True for a picture with a description and no new event, such as "Image of the day". @param {string} [title] @param {string} [text] The summary or the short text. */
+/**
+ * True for a picture with a description and no new event, such as "Image of the day".
+ * @param {string} [title]
+ * @param {string} [text] The summary or the short text.
+ */
 export function isPicturePost(title, text) {
   const [head, body] = [String(title ?? ''), String(text ?? '')];
   if (
@@ -76,12 +84,18 @@ export function isPicturePost(title, text) {
   );
 }
 
-/** True when a title reports a comment, a demand or a condemnation and not an event. @param {string} [title] */
+/**
+ * True when a title reports a comment, a demand or a condemnation and not an event.
+ * @param {string} [title]
+ */
 export function isReactionTitle(title) {
   return REACTION_PATTERN.test(String(title ?? ''));
 }
 
-/** True for routine news about phones and gadgets: specifications, leaks, launches and prices. @param {string} [title] */
+/**
+ * True for routine news about phones and gadgets: specifications, leaks, launches and prices.
+ * @param {string} [title]
+ */
 export function isGadgetNews(title) {
   const text = String(title ?? '');
   return DEVICE.test(text) && DEVICE_DETAILS.test(text);
@@ -96,8 +110,10 @@ export function coverageFactor(majorPublishers) {
 }
 
 /**
- * Counts independent major publishers. Feeds of one publisher count once, and so do copies of one agency report.
- * @param {Array<{ publisher?: string | null, source_id: string, is_major?: boolean, agency?: string | null }>} articles
+ * Counts independent major publishers. Feeds of one publisher count once, and so do copies of one
+ * agency report.
+ * @param {Array<{ publisher?: string | null, source_id: string, is_major?: boolean,
+ *   agency?: string | null }>} articles
  */
 export function countMajorPublishers(articles) {
   const major = articles.filter((article) => article.is_major);
@@ -152,7 +168,8 @@ export function publishedMsOf(item) {
 /**
  * True when an item's published time is within the configured freshness window.
  * @param {number | null} publishedMs
- * @param {{ nowMs: number, slot?: string | null, importance?: number | null, settings?: any }} options
+ * @param {{ nowMs: number, slot?: string | null, importance?: number | null, settings?: any }}
+ *   options
  */
 export function isFreshEnough(
   publishedMs,
@@ -196,7 +213,8 @@ export function scoreGroup(group, nowMs, categoryWeights) {
  * Keeps the best groups. Each region first gets a fair share, then the best of the rest fill up.
  * @template {RankArticle} T
  * @param {T[][]} groups
- * @param {{ nowMs: number, limit: number, minPerRegion: number, categoryWeights: Record<string, number> }} options
+ * @param {{ nowMs: number, limit: number, minPerRegion: number, categoryWeights: Record<string,
+ *   number> }} options
  * @returns {T[][]}
  */
 export function rankGroups(groups, { nowMs, limit, minPerRegion, categoryWeights }) {
@@ -230,7 +248,8 @@ function storyEditorialFactor(title) {
 
 /**
  * Combines importance, age and a bounded editorial adjustment when ordering stories for an edition.
- * @param {{ importance: number, published_ms?: number, published_at?: string, headline?: string, en?: any, content_en?: any, ur?: any, content_ur?: any }} story
+ * @param {{ importance: number, published_ms?: number, published_at?: string, headline?: string,
+ *   en?: any, content_en?: any, ur?: any, content_ur?: any }} story
  * @param {number | null} [nowMs]
  */
 export function scoreStory(story, nowMs = null) {

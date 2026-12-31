@@ -1,5 +1,7 @@
-// Decides in code whether a story belongs to Pakistan or World, and in which country it happened. Gemini sorts titles, but
-// only the finished text shows where the event was and who took part. Used before the final choice of stories.
+// Decides in code whether a story belongs to Pakistan or World, and in which country it happened.
+// Gemini sorts titles, but
+// only the finished text shows where the event was and who took part. Used before the final choice
+// of stories.
 import { sentencesOf } from './check-text.js';
 import { countriesIn, countryById, readCountries } from './countries.js';
 import { isPlaceInPakistan, namesPakistan } from './pakistan.js';
@@ -15,7 +17,12 @@ export const isVaguePlace = (place) =>
 const IN_BEFORE = /(?:^|\s)(?:in|on|at|near|inside|across|off|hits?|strikes?)(?: the)?$/i;
 const IN_AFTER = /^(?:میں|پر|کے قریب|کے ساحل)/;
 
-/** The country where the event of a title or sentence probably happened: "US strikes on Cuba" is Cuba. @param {string} text @returns {string | null} An id. */
+/**
+ * The country where the event of a title or sentence probably happened: "US strikes on Cuba" is
+ * Cuba.
+ * @param {string} text
+ * @returns {string | null} An id.
+ */
 export function mainCountryOf(text) {
   const { words, mentions } = readCountries(text);
   const abroad = mentions.filter(({ id }) => id !== 'pakistan');
@@ -27,7 +34,11 @@ export function mainCountryOf(text) {
   return (place ?? abroad[0])?.id ?? null;
 }
 
-/** True when a title names other countries and nothing of Pakistan. India or Afghanistan alone is often news about Pakistan. @param {string} title */
+/**
+ * True when a title names other countries and nothing of Pakistan. India or Afghanistan alone is
+ * often news about Pakistan.
+ * @param {string} title
+ */
 export function isFromAbroad(title) {
   return (
     !namesPakistan(title) && countriesIn(title).some((id) => !['india', 'afghanistan'].includes(id))
@@ -48,7 +59,12 @@ const SPORT =
 const TECHNOLOGY =
   /\b(?:apps?|software|AI|artificial intelligence|smartphones?|chips?|hackers?|hacking|cyber\w*|internet|websites?|computers?|algorithms?|robots?|desktop|chatbots?|operating system|source code)\b|ایپ(?![\p{L}])|سافٹ ?ویئر|اے آئی|مصنوعی ذہانت|اسمارٹ ?فون|ہیکر|سائبر|انٹرنیٹ|ویب سائٹ|کمپیوٹر|روبوٹ|چیٹ بوٹ/giu;
 
-/** A story can keep the section of an older report. Clear cases are corrected: a spy case is not Sport, and an app without any country is Technology. @param {any} story @param {any[]} contents */
+/**
+ * A story can keep the section of an older report. Clear cases are corrected: a spy case is not
+ * Sport, and an app without any country is Technology.
+ * @param {any} story
+ * @param {any[]} contents
+ */
 function checkedSection({ category }, contents) {
   const text = contents
     .map((content) => `${content.headline ?? ''} ${content.what_happened ?? ''}`)
@@ -68,17 +84,22 @@ function checkedSection({ category }, contents) {
   return category;
 }
 
-/** The country of a place such as "Havana, Cuba". The last name is the country. @param {unknown} place @returns {string | null} */
-const countryOfPlace = (place) =>
-  isVaguePlace(place)
-    ? null
-    : isPlaceInPakistan(String(place))
-      ? 'pakistan'
-      : (countriesIn(String(place)).at(-1) ?? null);
+/**
+ * The country of a place such as "Havana, Cuba". The last name is the country.
+ * @param {unknown} place
+ * @returns {string | null}
+ */
+function countryOfPlace(place) {
+  if (isVaguePlace(place)) return null;
+  if (isPlaceInPakistan(String(place))) return 'pakistan';
+  return countriesIn(String(place)).at(-1) ?? null;
+}
 
 /**
- * The section, country and region of a finished story. A story of Business, Technology, Sport or Entertainment keeps its section.
- * @param {{ category: string, country?: string | null, world_region?: string | null, is_ai?: boolean, content_en?: any, content_ur?: any }} input
+ * The section, country and region of a finished story. A story of Business, Technology, Sport or
+ * Entertainment keeps its section.
+ * @param {{ category: string, country?: string | null, world_region?: string | null,
+ *   is_ai?: boolean, content_en?: any, content_ur?: any }} input
  * @returns {{ category: string, country: string | null, world_region: string | null }}
  */
 export function placeOfStory(input) {
@@ -114,7 +135,8 @@ export function placeOfStory(input) {
     lines.map(([headline]) => mainCountryOf(headline)).find(Boolean) ??
     lines.map(([, first]) => mainCountryOf(first ?? '')).find(Boolean) ??
     null;
-  // The sorted country is a guess from the titles. The text decides when it does not name that country.
+  // The sorted country is a guess from the titles. The text decides when it does not name that
+  // country.
   const isNamed = sorted && lines.flat().some((line) => countriesIn(line).includes(sorted));
   const abroad = where ?? (isNamed ? sorted : null) ?? named ?? sorted;
   if (!abroad)
@@ -122,7 +144,8 @@ export function placeOfStory(input) {
       ? { ...known, country: null }
       : known;
   if (story.category === 'pakistan' && !where && !sorted) {
-    // Without a place, prices in rupees are from here, and an original title about India or Afghanistan is often about Pakistan.
+    // Without a place, prices in rupees are from here, and an original title about India or
+    // Afghanistan is often about Pakistan.
     const text = lines.flat().join(' ');
     if (PRICE_IN_RUPEES.test(text) && !countriesIn(text).includes('india'))
       return at('pakistan', 'pakistan');

@@ -15,7 +15,8 @@ return [
   {
     json: {
       started_at: new Date(nowMs).toISOString(),
-      // Every question carries these limits. No new request starts after the deadline. The limit per edition counts from the
+      // Every question carries these limits. No new request starts after the deadline. The limit
+      // per edition counts from the
       // time of the edition, so a run that is repeated after a crash shares it with the first one.
       budget: {
         deadline: new Date(nowMs + settings.editor_max_seconds * 1000).toISOString(),

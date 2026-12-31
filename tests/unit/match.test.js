@@ -55,7 +55,8 @@ test('a headline is not matched when unsure, when it fits two stories, or when i
   );
 });
 
-// Real headlines of 29 December 2026. The summaries are invented: text of publishers is never saved here.
+// Real headlines of 29 December 2026. The summaries are invented: text of publishers is never saved
+// here.
 const JAIPUR = [
   {
     id: 1,

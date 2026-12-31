@@ -48,7 +48,9 @@ async function checkTables(url) {
     const {
       rows: [row],
     } = await db.query(
-      'SELECT (SELECT count(*)::int FROM schema_migrations) AS migrations, (SELECT count(*)::int FROM sources WHERE enabled) AS sources',
+      `SELECT
+         (SELECT count(*)::int FROM schema_migrations) AS migrations,
+         (SELECT count(*)::int FROM sources WHERE enabled) AS sources`,
     );
     return `${row.migrations} migrations, ${row.sources} sources`;
   } finally {

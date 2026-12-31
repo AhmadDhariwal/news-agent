@@ -33,11 +33,20 @@ const content = (headline) => ({
 
 before(async () => {
   db = await createMigratedDatabase();
-  await db.exec(`INSERT INTO categories VALUES ('sport', 'Sport', 'کھیل', 2);
-    UPDATE sources SET last_error = 'internal detail', consecutive_failures = 1;
-    INSERT INTO settings (key, value) VALUES ('mail', '{"to": "reader@example.com"}');
-    INSERT INTO poems (poet, body, language, source_url) VALUES ('غالب', 'شعر', 'ur', 'https://ur.wikisource.org/x');
-    INSERT INTO stories (id, category, importance, headline) OVERRIDING SYSTEM VALUE SELECT n, CASE WHEN n = 1 THEN 'sport' ELSE 'world' END, 5, 'H' FROM generate_series(1, 25) n`);
+  await db.exec(`
+    INSERT INTO categories
+    VALUES ('sport', 'Sport', 'کھیل', 2);
+    UPDATE sources
+    SET last_error = 'internal detail', consecutive_failures = 1;
+    INSERT INTO settings (key, value)
+    VALUES ('mail', '{"to": "reader@example.com"}');
+    INSERT INTO poems (poet, body, language, source_url)
+    VALUES ('غالب', 'شعر', 'ur', 'https://ur.wikisource.org/x');
+    INSERT INTO stories (id, category, importance, headline)
+    OVERRIDING SYSTEM VALUE
+    SELECT n, CASE WHEN n = 1 THEN 'sport' ELSE 'world' END, 5, 'H'
+    FROM generate_series(1, 25) n;
+  `);
   const versions = Array.from({ length: 25 }, (_, i) => ({
     story_id: i + 1,
     what_changed: null,
@@ -51,9 +60,22 @@ before(async () => {
   await db.query('SELECT save_story_versions($1::jsonb)', [
     JSON.stringify([{ ...versions[1], content_en: content('Story 2 changed') }]),
   ]);
-  await db.exec(`INSERT INTO editions (edition_date, slot, status, sent_at, headlines, poem_id, error)
-      VALUES ('2026-12-28', '21:00', 'sent', now(), '[{"source": "BBC", "title": "Closed headline", "url": "https://bbc.example/1", "language": "en"}]', 1, 'internal detail');
-    INSERT INTO edition_items SELECT 1, id, id FROM story_versions WHERE story_id IN (1, 3)`);
+  await db.exec(`
+    INSERT INTO editions (edition_date, slot, status, sent_at, headlines, poem_id, error)
+    VALUES (
+      '2026-12-28',
+      '21:00',
+      'sent',
+      now(),
+      '[{"source": "BBC", "title": "Closed headline", "url": "https://bbc.example/1", "language": "en"}]',
+      1,
+      'internal detail'
+    );
+    INSERT INTO edition_items
+    SELECT 1, id, id
+    FROM story_versions
+    WHERE story_id IN (1, 3);
+  `);
   server = await listen(createApp(db, { logError: (error) => errors.push(error.message) }));
   base = `http://127.0.0.1:${server.address().port}`;
 });

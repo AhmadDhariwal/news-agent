@@ -5,7 +5,11 @@ import { keys, readDate, readId, readPage, readText, readTime } from './input.js
 
 const SHARED = ['page', 'region', 'date', 'search', 'category'];
 
-/** The filters that stories and headlines have together. @param {import('../queries/editions.js').Db} db @param {any} query */
+/**
+ * The filters that stories and headlines have together.
+ * @param {import('../queries/editions.js').Db} db
+ * @param {any} query
+ */
 async function readShared(db, query) {
   const category = readText(query.category, 'category', 50);
   const region = readText(query.region, 'region', 40);

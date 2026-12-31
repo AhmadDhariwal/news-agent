@@ -1,4 +1,5 @@
-// Finds texts about the same event in code only. Restricted headlines are compared here and never sent to AI.
+// Finds texts about the same event in code only. Restricted headlines are compared here and never
+// sent to AI.
 // When the evidence is not strong, the answer is "not the same".
 import { allCountries, countriesIn, readCountries } from './countries.js';
 import { extractDirections, extractNumbers } from './dedupe.js';
@@ -13,7 +14,10 @@ const COMMON_WORDS = new Set(
   ).split(' '),
 );
 
-/** Words with the same meaning get one name. Causes of deaths are kept apart, because they show different events. */
+/**
+ * Words with the same meaning get one name. Causes of deaths are kept apart, because they show
+ * different events.
+ */
 const CONCEPTS = /** @type {Record<string, string>} */ (
   Object.fromEntries(
     Object.entries({
@@ -74,7 +78,11 @@ const KNOWN_CONCEPTS = new Set(Object.values(CONCEPTS));
 
 const COUNTRY_IDS = new Set(allCountries().map(({ id }) => id));
 
-/** Countries and known places in a text, such as "cuba" or "karachi". @param {string} text @returns {string[]} */
+/**
+ * Countries and known places in a text, such as "cuba" or "karachi".
+ * @param {string} text
+ * @returns {string[]}
+ */
 export const placesOf = (text) =>
   [...conceptsOf(text)]
     .filter((concept) => COUNTRY_IDS.has(concept) || concept.startsWith('place:'))
@@ -82,9 +90,14 @@ export const placesOf = (text) =>
 
 const YEAR = /^(?:19|20)\d\d$/;
 
-/** The meaningful words of a text, with one name for words of the same meaning. @param {string} text @returns {Set<string>} */
+/**
+ * The meaningful words of a text, with one name for words of the same meaning.
+ * @param {string} text
+ * @returns {Set<string>}
+ */
 export function conceptsOf(text) {
-  // A country has one name for itself, its people and its capital. "us" that is left over is only a word.
+  // A country has one name for itself, its people and its capital. "us" that is left over is only a
+  // word.
   const { words: all, mentions, used } = readCountries(text);
   const words = normalizeTitle(all.filter((_, index) => !used.has(index)).join(' '))
     .split(' ')
@@ -167,7 +180,11 @@ function soundsIn(urdu) {
   );
 }
 
-/** Names in an English text, each with its sounds. @param {string} english @returns {Array<[string, string]>} */
+/**
+ * Names in an English text, each with its sounds.
+ * @param {string} english
+ * @returns {Array<[string, string]>}
+ */
 function namesIn(english) {
   const names = (english.match(/\b[A-Z][a-z]{3,}\b/g) ?? [])
     .map((word) => word.toLowerCase())
@@ -182,13 +199,21 @@ function namesIn(english) {
     .filter(([, sounds]) => sounds.length >= 3);
 }
 
-/** True when an English and an Urdu text have a name with the same sounds. @param {string} english @param {string} urdu */
+/**
+ * True when an English and an Urdu text have a name with the same sounds.
+ * @param {string} english
+ * @param {string} urdu
+ */
 export function sharesName(english, urdu) {
   const sounds = soundsIn(urdu);
   return namesIn(english).some(([, sound]) => sounds.has(sound));
 }
 
-/** How many letters two words share in the same order, from 0 to 1. @param {string} left @param {string} right */
+/**
+ * How many letters two words share in the same order, from 0 to 1.
+ * @param {string} left
+ * @param {string} right
+ */
 function alike(left, right) {
   if (!left || !right) return 0;
   let row = Array(right.length + 1).fill(0);
@@ -206,8 +231,11 @@ const GROUP_WORD =
   /\b(?:ministry|minister|council|committee|commission|court|crescent|cross|nations|union|party|movement|league|front|army|force|forces|guard|police|department|agency|authority|office|bank|board|house|company|group|university|institute|federation|association|organi[sz]ation|cup|championship|airport|street|road|river|sea|bay|state|province|district|north|south|east|west|new|central|national|international|federal|supreme|high)\b/i;
 
 /**
- * True when both languages name two different people, such as "Tzachi Hanegbi" and "نیتزان الون". Only names of two or more
- * words are compared, because one word is often translated. @param {string} english @param {string} urdu
+ * True when both languages name two different people, such as "Tzachi Hanegbi" and "نیتزان الون".
+ * Only names of two or more
+ * words are compared, because one word is often translated.
+ * @param {string} english
+ * @param {string} urdu
  */
 export function areOtherNames(english, urdu) {
   const words = english.trim().split(/\s+/);
@@ -230,7 +258,8 @@ export function areOtherNames(english, urdu) {
 }
 
 /**
- * Reads each text only once. A run compares hundreds of headlines with every story, and n8n stops a Code node that is busy for too long.
+ * Reads each text only once. A run compares hundreds of headlines with every story, and n8n stops a
+ * Code node that is busy for too long.
  * @template T @param {(text: string) => T} read @returns {(text: string) => T}
  */
 function readOnce(read) {
@@ -242,7 +271,10 @@ function readOnce(read) {
   };
 }
 
-/** @typedef {{ concepts: Set<string>, numbers: Set<string>, directions: Set<string>, isUrdu: boolean }} Fingerprint */
+/**
+ * @typedef {{ concepts: Set<string>, numbers: Set<string>, directions: Set<string>,
+ *   isUrdu: boolean }} Fingerprint
+ */
 
 /** @param {string} text @returns {Fingerprint} */
 function fingerprint(text) {
@@ -264,7 +296,8 @@ const subjectsOf = (/** @type {Set<string>} */ concepts) =>
   new Set([...concepts].filter((concept) => concept.startsWith('subject:')));
 
 /**
- * Makes a comparison that knows which words are rare today. "Cuba" proves little on a day with twenty stories about Cuba.
+ * Makes a comparison that knows which words are rare today. "Cuba" proves little on a day with
+ * twenty stories about Cuba.
  * @param {string[]} pool All titles of today.
  */
 export function createMatcher(pool) {
@@ -309,7 +342,8 @@ export function createMatcher(pool) {
     const rare = words.filter(isRare);
     const numbers = shared(a.numbers, b.numbers);
     const coverage = sum(words) / Math.max(1e-9, Math.min(sum(a.concepts), sum(b.concepts)));
-    // A large exact number such as 75,000 is rare. A small one needs a rare name and the same cause.
+    // A large exact number such as 75,000 is rare. A small one needs a rare name and the same
+    // cause.
     if (numbers.some((number) => Number(number) >= 1000) && words.length >= 2)
       return 0.7 + coverage * 0.3;
     if (
@@ -324,7 +358,8 @@ export function createMatcher(pool) {
   };
 
   /**
-   * Compares a title with the text of a story. At least one rare word must also be in the story's own headlines.
+   * Compares a title with the text of a story. At least one rare word must also be in the story's
+   * own headlines.
    * @param {string} title @param {string[]} headlines @param {string} body
    */
   const story = (title, headlines, body) => {
@@ -400,7 +435,8 @@ function storyTexts(story) {
 }
 
 /**
- * Gives each headline to the one story about the same event. A headline that fits two stories equally well is not given to any.
+ * Gives each headline to the one story about the same event. A headline that fits two stories
+ * equally well is not given to any.
  * @template {{ id: number, title: string, published_ms: number }} H
  * @param {any[]} stories
  * @param {H[]} headlines
@@ -443,10 +479,15 @@ export function matchHeadlines(stories, headlines) {
   return matches;
 }
 
-// Snow, floods and earthquakes hit a whole region. Reports about one place and one of these causes belong to one event.
+// Snow, floods and earthquakes hit a whole region. Reports about one place and one of these causes
+// belong to one event.
 const WIDE_CAUSES = new Set(['cause:weather', 'cause:quake']);
 
-/** @param {Set<string>} concepts Of the headline. @param {Set<string>} inHeadlines @param {Set<string>} whole Of the story. */
+/**
+ * @param {Set<string>} concepts Of the headline.
+ * @param {Set<string>} inHeadlines
+ * @param {Set<string>} whole Of the story.
+ */
 function isSameDisaster(concepts, inHeadlines, whole) {
   return (
     [...concepts].some((concept) => WIDE_CAUSES.has(concept) && whole.has(concept)) &&
@@ -454,7 +495,8 @@ function isSameDisaster(concepts, inHeadlines, whole) {
   );
 }
 
-// These words are in the news about many events, so they do not show that two texts have the same subject.
+// These words are in the news about many events, so they do not show that two texts have the same
+// subject.
 const GENERAL = new Set(
   'kill injure president minister court arrest soldier child police claim warn call urge return meet hold plan new'.split(
     ' ',
@@ -462,8 +504,11 @@ const GENERAL = new Set(
 );
 
 /**
- * A later report or a comment about the same subject: "UN to meet on Trump's Cuba attack" after "US bombs Cuba".
- * @param {Set<string>} concepts Of the headline. @param {Set<string>} inHeadlines @param {Set<string>} short Of the story.
+ * A later report or a comment about the same subject: "UN to meet on Trump's Cuba attack" after "US
+ * bombs Cuba".
+ * @param {Set<string>} concepts Of the headline.
+ * @param {Set<string>} inHeadlines
+ * @param {Set<string>} short Of the story.
  * @param {(concept: string) => boolean} isRare
  */
 function isSameSubject(concepts, inHeadlines, short, isRare) {
@@ -483,9 +528,11 @@ function isSameSubject(concepts, inHeadlines, short, isRare) {
 }
 
 /**
- * Headlines about a story of this email. This is less strict than matching for a link: a doubtful headline is only not repeated.
+ * Headlines about a story of this email. This is less strict than matching for a link: a doubtful
+ * headline is only not repeated.
  * @param {any[]} stories
- * @param {Array<{ id: number, title: string, snippet?: string | null, published_ms: number }>} headlines
+ * @param {Array<{ id: number, title: string, snippet?: string | null, published_ms: number }>}
+ *   headlines
  * @returns {Set<number>} Ids of the headlines.
  */
 export function findCoveredHeadlines(stories, headlines) {
@@ -535,8 +582,10 @@ export function findCoveredHeadlines(stories, headlines) {
 }
 
 /**
- * Removes headlines about an event that is already in the list or in the known titles. The first one stays.
- * An English and an Urdu headline are compared together with their summaries, because the titles alone say too little.
+ * Removes headlines about an event that is already in the list or in the known titles. The first
+ * one stays.
+ * An English and an Urdu headline are compared together with their summaries, because the titles
+ * alone say too little.
  * @template {{ title: string, snippet?: string | null }} H
  * @param {H[]} headlines Best first.
  * @param {string[]} [knownTitles] Titles the reader has already seen.

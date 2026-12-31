@@ -53,7 +53,10 @@ function itemImage(item) {
 
 const TEXT_TAGS = ['description', 'summary', 'content:encoded', 'content'];
 
-/** WordPress adds a last sentence to every summary: "The post ... appeared first on ...". @param {string} html */
+/**
+ * WordPress adds a last sentence to every summary: "The post ... appeared first on ...".
+ * @param {string} html
+ */
 const cleanText = (html) =>
   htmlToText(html).replace(
     /\s*The post .{1,300} (?:appeared|first appeared) (?:first )?on .{1,80}$/,
@@ -79,8 +82,10 @@ export function parseFeed(xml) {
 }
 
 /**
- * Turns one feed into rows for the articles table. Only 500 characters of text are kept: from the longest field when
- * the source may go to AI, otherwise from the publisher's own summary, because that one is shown unchanged.
+ * Turns one feed into rows for the articles table. Only 500 characters of text are kept: from the
+ * longest field when
+ * the source may go to AI, otherwise from the publisher's own summary, because that one is shown
+ * unchanged.
  * @param {string} xml
  * @param {{ language: string, ai_mode?: string }} source
  * @param {{ nowMs: number, maxAgeHours: number }} options

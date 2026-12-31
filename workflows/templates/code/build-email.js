@@ -58,7 +58,8 @@ return [
       subject: email.subject,
       html: email.html,
       text: email.text,
-      // repeats: other stories about the same event. After sending they become one story, so they do not come back in the next email.
+      // repeats: other stories about the same event. After sending they become one story, so they
+      // do not come back in the next email.
       items: sent.map((story) => ({
         version_id: story.version_id,
         read_also: story.read_also,
@@ -80,10 +81,12 @@ return [
         ai_by_section: Object.fromEntries(
           Object.entries(
             countBy(sent.map((story, index) => (index === 0 ? 'lead' : story.category))),
-          ).map(([section, total]) => [
-            section,
-            `${sent.filter((story, index) => story.is_ai && (index === 0 ? 'lead' : story.category) === section).length}/${total}`,
-          ]),
+          ).map(([section, total]) => {
+            const aiCount = sent.filter(
+              (story, index) => story.is_ai && (index === 0 ? 'lead' : story.category) === section,
+            ).length;
+            return [section, `${aiCount}/${total}`];
+          }),
         ),
         publishers: countBy(
           sent.flatMap((story) => [...new Set(story.sources.map((source) => source.name))]),

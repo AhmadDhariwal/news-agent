@@ -12,7 +12,10 @@ createApp(db, {
   logError: (error) => console.error(`Database request failed: ${describeDatabaseError(error)}`),
 }).listen(PORT);
 
-/** Made once, so that the public keys are not loaded for every request. @type {ReturnType<typeof createAccessCheck> | undefined} */
+/**
+ * Made once, so that the public keys are not loaded for every request.
+ * @type {ReturnType<typeof createAccessCheck> | undefined}
+ */
 let mayRead;
 
 /** @param {number} status @param {string} error */

@@ -34,5 +34,8 @@ const SOURCE_REGIONS = /** @type {Record<string, string>} */ ({
 export const isPakistan = (country) =>
   /\bPakistan\b|\bAzad\b.*\bKashmir\b|\bGilgit\b/i.test(country);
 
-/** The best guess when Gemini did not answer: where the source reports from. @param {string} region */
+/**
+ * The best guess when Gemini did not answer: where the source reports from.
+ * @param {string} region
+ */
 export const regionOfSource = (region) => SOURCE_REGIONS[region] ?? 'other';

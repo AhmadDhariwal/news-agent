@@ -109,7 +109,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "-- Uses the request written by scripts/cloud-run.js once. A run started by hand in the editor is a test run.\nWITH request AS (\n  SELECT value FROM settings\n  WHERE key = 'run_request' AND NOT EXISTS (SELECT 1 FROM run_log WHERE run_key = value->>'runKey')\n)\nINSERT INTO run_log (run_key, mode)\nSELECT COALESCE((SELECT value->>'runKey' FROM request), gen_random_uuid()::text),\n       COALESCE((SELECT value->>'mode' FROM request), 'test')\nRETURNING id::int AS run_id, mode = 'test' AS is_test",
+        "query": "-- Uses the request written by scripts/cloud-run.js once.\n-- A run started by hand in the editor is a test run.\nWITH request AS (\n  SELECT value\n  FROM settings\n  WHERE key = 'run_request'\n    AND NOT EXISTS (\n      SELECT 1\n      FROM run_log\n      WHERE run_key = value->>'runKey'\n    )\n)\nINSERT INTO run_log (run_key, mode)\nSELECT\n  COALESCE((SELECT value->>'runKey' FROM request), gen_random_uuid()::text),\n  COALESCE((SELECT value->>'mode' FROM request), 'test')\nRETURNING id::int AS run_id, mode = 'test' AS is_test",
         "options": {}
       },
       "credentials": {
@@ -155,7 +155,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT jsonb_build_object(\n  'slots', (SELECT value FROM settings WHERE key = 'slots'),\n  'max_late_minutes', (SELECT value FROM settings WHERE key = 'max_late_minutes'),\n  'installed_at', (SELECT value FROM settings WHERE key = 'installed_at'),\n  'editions', COALESCE((\n    SELECT jsonb_agg(jsonb_build_object('date', edition_date, 'slot', slot, 'status', status))\n    FROM editions WHERE edition_date >= (now() AT TIME ZONE 'Asia/Karachi')::date - 2\n  ), '[]'::jsonb)\n) AS schedule",
+        "query": "SELECT jsonb_build_object(\n  'slots', (SELECT value FROM settings WHERE key = 'slots'),\n  'max_late_minutes', (SELECT value FROM settings WHERE key = 'max_late_minutes'),\n  'installed_at', (SELECT value FROM settings WHERE key = 'installed_at'),\n  'editions', COALESCE((\n    SELECT jsonb_agg(jsonb_build_object(\n      'date', edition_date,\n      'slot', slot,\n      'status', status\n    ))\n    FROM editions\n    WHERE edition_date >= (now() AT TIME ZONE 'Asia/Karachi')::date - 2\n  ), '[]'::jsonb)\n) AS schedule",
         "options": {}
       },
       "credentials": {
@@ -189,7 +189,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "WITH missed AS (\n  INSERT INTO editions (edition_date, slot, status, error)\n  SELECT (x->>'date')::date, x->>'slot', 'skipped', 'No run in time'\n  FROM jsonb_array_elements($1::jsonb) AS x\n  ON CONFLICT (edition_date, slot) DO UPDATE SET status = 'skipped', error = EXCLUDED.error\n  WHERE editions.status = 'pending'\n  RETURNING 1\n)\nSELECT count(*)::int AS missed FROM missed",
+        "query": "WITH missed AS (\n  INSERT INTO editions (edition_date, slot, status, error)\n  SELECT\n    (x->>'date')::date,\n    x->>'slot',\n    'skipped',\n    'No run in time'\n  FROM jsonb_array_elements($1::jsonb) AS x\n  ON CONFLICT (edition_date, slot) DO UPDATE\n  SET status = 'skipped',\n      error = EXCLUDED.error\n  WHERE editions.status = 'pending'\n  RETURNING 1\n)\nSELECT count(*)::int AS missed\nFROM missed",
         "options": {
           "queryReplacement": "={{ [JSON.stringify($json.skipped)] }}"
         }
@@ -384,7 +384,7 @@
         400
       ],
       "parameters": {
-        "jsCode": "// Each step continues after an error, so one broken step cannot stop the email. The errors are collected here.\nconst steps = {\n  collector: 'Collect the news',\n  editor: 'Edit with AI',\n  publisher: 'Publish the edition',\n  maintenance: 'Do maintenance',\n};\nconst details = {};\nlet failed = false;\nfor (const [name, node] of Object.entries(steps)) {\n  if (!$(node).isExecuted) continue;\n  const result = $(node).first()?.json ?? {};\n  if (result.error || result.status === 'failed') failed = true;\n  if (result.error)\n    details[name] = { error: String(result.error.message ?? result.error).slice(0, 500) };\n  // The other fields of maintenance are the alert email itself, with the address.\n  else details[name] = name === 'maintenance' ? { alerts_sent: result.alerts_sent ?? 0 } : result;\n}\nconst { date, slot, is_due } = $('Decide which edition is due').first().json;\ndetails.edition = is_due ? `${date} ${slot}` : 'none due';\nreturn [\n  {\n    json: {\n      run_id: $('Start the run record').first().json.run_id,\n      status: failed ? 'failed' : 'success',\n      details,\n    },\n  },\n];"
+        "jsCode": "// Each step continues after an error, so one broken step cannot stop the email. The errors are\n// collected here.\nconst steps = {\n  collector: 'Collect the news',\n  editor: 'Edit with AI',\n  publisher: 'Publish the edition',\n  maintenance: 'Do maintenance',\n};\nconst details = {};\nlet failed = false;\nfor (const [name, node] of Object.entries(steps)) {\n  if (!$(node).isExecuted) continue;\n  const result = $(node).first()?.json ?? {};\n  if (result.error || result.status === 'failed') failed = true;\n  if (result.error)\n    details[name] = { error: String(result.error.message ?? result.error).slice(0, 500) };\n  // The other fields of maintenance are the alert email itself, with the address.\n  else details[name] = name === 'maintenance' ? { alerts_sent: result.alerts_sent ?? 0 } : result;\n}\nconst { date, slot, is_due } = $('Decide which edition is due').first().json;\ndetails.edition = is_due ? `${date} ${slot}` : 'none due';\nreturn [\n  {\n    json: {\n      run_id: $('Start the run record').first().json.run_id,\n      status: failed ? 'failed' : 'success',\n      details,\n    },\n  },\n];"
       }
     },
     {

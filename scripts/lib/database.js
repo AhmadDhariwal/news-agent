@@ -1,6 +1,10 @@
 import pg from 'pg';
 
-/** "require" already checks the certificate in this version of pg. This keeps it so in later versions. @param {string} url */
+/**
+ * "require" already checks the certificate in this version of pg. This keeps it so in later
+ * versions.
+ * @param {string} url
+ */
 const strictTls = (url) => url.replace('sslmode=require', 'sslmode=verify-full');
 
 /**
@@ -22,7 +26,8 @@ export async function connect(connectionString) {
 }
 
 /**
- * Opens a pool for the backend. Every query runs in a read-only transaction, so it can never change the news.
+ * Opens a pool for the backend. Every query runs in a read-only transaction, so it can never change
+ * the news.
  * @param {string} connectionString
  */
 export function connectReadOnly(connectionString) {

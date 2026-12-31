@@ -45,7 +45,8 @@ function download(url, redirects = 5) {
 }
 
 /**
- * Returns what the one-time check on Render tests: the disabled candidates, and enabled sources whose pages are read.
+ * Returns what the one-time check on Render tests: the disabled candidates, and enabled sources
+ * whose pages are read.
  * @template {{ render_check?: boolean, fetch_article?: boolean, ai_mode: string }} T
  * @param {T[]} sources
  */
@@ -62,7 +63,8 @@ export function selectRenderCandidates(sources) {
  * @param {{ feed_url: string, ai_mode: string }} source
  * @param {number} nowMs
  * @param {{ fetchUrl?: (url: string) => Promise<{ status: number, text: string }> }} [options]
- * @returns {Promise<{ ok: boolean, detail: string, aiAllowed?: boolean, items?: number, feedText?: string }>}
+ * @returns {Promise<{ ok: boolean, detail: string, aiAllowed?: boolean, items?: number,
+ *   feedText?: string }>}
  */
 export async function checkSource(source, nowMs, { fetchUrl = download } = {}) {
   try {
@@ -118,8 +120,11 @@ export async function checkSource(source, nowMs, { fetchUrl = download } = {}) {
 }
 
 /**
- * Reads one real article page with the same rules as the live system. Only the length is reported, never the text.
- * @param {any} source @param {string} feedText @param {ReturnType<typeof createDownload>} downloadPage
+ * Reads one real article page with the same rules as the live system. Only the length is reported,
+ * never the text.
+ * @param {any} source
+ * @param {string} feedText
+ * @param {ReturnType<typeof createDownload>} downloadPage
  */
 async function checkPage(source, feedText, downloadPage) {
   // Agency articles are not opened, so a few articles are tried until one page was read.
@@ -150,7 +155,9 @@ async function checkPage(source, feedText, downloadPage) {
   return `page: ${note}`;
 }
 
-/** @param {any[]} results From checkSourcesReport. One line per source, for the owner's decision. */
+/**
+ * @param {any[]} results From checkSourcesReport. One line per source, for the owner's decision.
+ */
 export function candidateTable(results) {
   const rows = [
     ['name', 'lang', 'country', 'category', 'feed', 'items', 'page', 'terms', 'suggested mode'],
@@ -175,7 +182,8 @@ export function candidateTable(results) {
  * Checks a list of sources and builds human-readable report lines.
  * @param {any[]} sources
  * @param {number} nowMs
- * @param {{ fetchUrl?: (url: string) => Promise<{ status: number, text: string }>, downloadPage?: ReturnType<typeof createDownload>, withPages?: boolean }} [options]
+ * @param {{ fetchUrl?: (url: string) => Promise<{ status: number, text: string }>,
+ *   downloadPage?: ReturnType<typeof createDownload>, withPages?: boolean }} [options]
  */
 export async function checkSourcesReport(sources, nowMs, options = {}) {
   const { withPages = false, downloadPage = createDownload({ http, https, dns }) } = options;
@@ -189,9 +197,10 @@ export async function checkSourcesReport(sources, nowMs, options = {}) {
       return { source, ...result, page };
     }),
   );
-  const lines = results.map(
-    ({ source, ok, detail }) =>
-      `${ok ? 'OK  ' : 'FAIL'} ${source.enabled ? 'on ' : 'off'} ${source.ai_mode.padEnd(13)} ${source.id.padEnd(18)} ${detail}`,
-  );
+  const lines = results.map(({ source, ok, detail }) => {
+    const status = ok ? 'OK  ' : 'FAIL';
+    const state = source.enabled ? 'on ' : 'off';
+    return `${status} ${state} ${source.ai_mode.padEnd(13)} ${source.id.padEnd(18)} ${detail}`;
+  });
   return { results, lines };
 }

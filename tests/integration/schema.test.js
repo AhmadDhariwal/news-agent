@@ -15,8 +15,18 @@ after(() => db.close());
 
 const addArticle = (url, title = 'Title') =>
   db.query(
-    `INSERT INTO articles (source_id, original_url, canonical_url, title, title_norm, language, published_at)
-   VALUES ('test', $1, $1, $2, lower($2), 'en', now()) ON CONFLICT (canonical_url) DO NOTHING RETURNING id`,
+    `INSERT INTO articles (
+       source_id,
+       original_url,
+       canonical_url,
+       title,
+       title_norm,
+       language,
+       published_at
+     )
+     VALUES ('test', $1, $1, $2, lower($2), 'en', now())
+     ON CONFLICT (canonical_url) DO NOTHING
+     RETURNING id`,
     [url, title],
   );
 
@@ -81,7 +91,9 @@ test('source links survive when the article is deleted', async () => {
   ).rows[0].id;
   const version = (
     await db.query(
-      `INSERT INTO story_versions (story_id, version, content_en, is_ai, published_at) VALUES ($1, 1, '{}', false, now()) RETURNING id`,
+      `INSERT INTO story_versions (story_id, version, content_en, is_ai, published_at)
+       VALUES ($1, 1, '{}', false, now())
+       RETURNING id`,
       [story],
     )
   ).rows[0].id;

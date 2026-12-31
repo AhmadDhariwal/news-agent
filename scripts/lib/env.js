@@ -60,7 +60,8 @@ export function cloudTestDatabaseUrl(env) {
   }
   if (same)
     throw new Error(
-      'CLOUD_TEST_DATABASE_URL points to the same host as DATABASE_URL, the live database. Use a separate Neon branch. Nothing was run.',
+      'CLOUD_TEST_DATABASE_URL points to the same host as DATABASE_URL, the live database. ' +
+        'Use a separate Neon branch. Nothing was run.',
     );
   return url;
 }

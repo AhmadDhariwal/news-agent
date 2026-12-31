@@ -93,7 +93,11 @@ export function canonicalizeUrl(value) {
   const url = new URL(safe);
   const params = [...url.searchParams]
     .filter(([key]) => !TRACKING_PARAMS.test(key))
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    .sort(([a], [b]) => {
+      if (a < b) return -1;
+      if (a > b) return 1;
+      return 0;
+    });
   const host = url.host.toLowerCase().replace(/^www\./, '');
   const query = new URLSearchParams(params).toString();
   return `https://${host}${url.pathname.replace(/\/+$/, '')}${query ? `?${query}` : ''}`;

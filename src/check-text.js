@@ -1,7 +1,11 @@
-// Checks and cleans the text that Gemini wrote. A small fault is repaired, a serious one is refused with a reason.
+// Checks and cleans the text that Gemini wrote. A small fault is repaired, a serious one is refused
+// with a reason.
 import { toAsciiDigits } from './dedupe.js';
 
-/** How a refusal begins when one text tells two events that no source connects. The second try then gets fewer reports. */
+/**
+ * How a refusal begins when one text tells two events that no source connects. The second try then
+ * gets fewer reports.
+ */
 export const MIXED_EVENTS = 'the story mixes two events';
 
 const SCALES = /** @type {Record<string, number>} */ ({
@@ -74,7 +78,8 @@ const URDU_NUMBERS = (
   'اکتالیس بیالیس تینتالیس چوالیس پینتالیس چھیالیس سینتالیس اڑتالیس انچاس پچاس اکیاون باون ترپن چون پچپن چھپن ستاون اٹھاون انسٹھ ساٹھ اکسٹھ باسٹھ تریسٹھ چونسٹھ پینسٹھ چھیاسٹھ سڑسٹھ اڑسٹھ انہتر ستر ' +
   'اکہتر بہتر تہتر چوہتر پچہتر چھہتر ستتر اٹھہتر اناسی اسی اکیاسی بیاسی تراسی چوراسی پچاسی چھیاسی ستاسی اٹھاسی نواسی نوے اکیانوے بانوے ترانوے چورانوے پچانوے چھیانوے ستانوے اٹھانوے ننانوے'
 ).split(' ');
-// "بہتر" (72) also means "better", "چون" (54) and "اسی" (80) also have other meanings. They would refuse good stories.
+// "بہتر" (72) also means "better", "چون" (54) and "اسی" (80) also have other meanings. They would
+// refuse good stories.
 URDU_NUMBERS.forEach((word, index) => {
   if (!['بہتر', 'چون', 'اسی'].includes(word)) SMALL_NUMBERS[word] = index + 11;
 });
@@ -105,8 +110,11 @@ const UNITS = /** @type {Record<string, number>} */ ({
 });
 
 /**
- * The numbers in a text, each with the value it has together with its scale word or with the next number.
- * @param {string} text @returns {{ found: number[], parts: Array<{ value: number, start: number, end: number, values: number[], isDigits: boolean }> }}
+ * The numbers in a text, each with the value it has together with its scale word or with the next
+ * number.
+ * @param {string} text
+ * @returns {{ found: number[], parts: Array<{ value: number, start: number, end: number,
+ *   values: number[], isDigits: boolean }> }}
  */
 function readNumbers(text) {
   const words =
@@ -151,12 +159,12 @@ function readNumbers(text) {
     const { value, end } = part;
     const next = parts[index + 1];
     if (!next) return;
-    const together =
-      next.start === end && value >= 1000 && next.value < value
-        ? value + next.value
-        : next.start === end + 1 && RUPEES.has(words[end]) && PAISA.has(words[next.end])
-          ? value + next.value / 100
-          : null;
+    let together = null;
+    if (next.start === end && value >= 1000 && next.value < value) {
+      together = value + next.value;
+    } else if (next.start === end + 1 && RUPEES.has(words[end]) && PAISA.has(words[next.end])) {
+      together = value + next.value / 100;
+    }
     if (together === null) return;
     found.push(together);
     part.values.push(together);
@@ -165,11 +173,16 @@ function readNumbers(text) {
   return { found, parts };
 }
 
-/** All numbers in a text, with and without the scale word behind them ("1.7 trillion" gives 1.7 and 1700000000000). @param {string} text */
+/**
+ * All numbers in a text, with and without the scale word behind them ("1.7 trillion" gives 1.7 and
+ * 1700000000000).
+ * @param {string} text
+ */
 export const numbersIn = (text) => readNumbers(text).found;
 
 /**
- * Numbers of 10 or more that the source does not have. Another scale or normal rounding is accepted.
+ * Numbers of 10 or more that the source does not have. Another scale or normal rounding is
+ * accepted.
  * @param {string} text
  * @param {number[]} known Numbers of the source text.
  */
@@ -182,7 +195,8 @@ export function inventedNumbers(text, known) {
           Math.abs(value * scale - other) <= other * 0.02,
       ),
     );
-  // "1.7 trillion" is fine when either form is known, so each number is checked together with its scaled forms.
+  // "1.7 trillion" is fine when either form is known, so each number is checked together with its
+  // scaled forms.
   const plain = numbersIn(
     text.replace(
       new RegExp(`(?<=\\d)\\s*(?:${Object.keys(SCALES).join('|')})(?![\\p{L}])`, 'giu'),
@@ -193,7 +207,8 @@ export function inventedNumbers(text, known) {
 }
 
 /**
- * Numbers in digits that the other text does not have, in digits or words. A number word alone proves nothing: "انیس" is 19 and the name Anis.
+ * Numbers in digits that the other text does not have, in digits or words. A number word alone
+ * proves nothing: "انیس" is 19 and the name Anis.
  * @param {string} left @param {string} right
  */
 export function unequalNumbers(left, right) {
@@ -221,20 +236,27 @@ export function sentencesOf(text) {
 }
 
 /**
- * Keeps only complete sentences, at most max characters. A text that was cut in the middle loses its last part.
+ * Keeps only complete sentences, at most max characters. A text that was cut in the middle loses
+ * its last part.
  * @param {string} text @param {number} [max]
  */
 export function wholeSentences(text, max = Infinity) {
   const parts = sentencesOf(text.trim());
   const last = parts.at(-1) ?? '';
   const isCut = /(?:…|\.\.\.)[\])}"'”’]*$/.test(last);
-  // A summary of one line often has no full stop. It is complete when nothing shows that it was cut.
+  // A summary of one line often has no full stop. It is complete when nothing shows that it was
+  // cut.
   if (isCut || (parts.length > 1 && !/[.!?۔؟][\])}"'”’]*$/.test(last))) parts.pop();
   while (parts.length > 0 && parts.join(' ').length > max) parts.pop();
   return parts.join(' ');
 }
 
-/** Longer text loses its last sentences, in both languages together when they have the same number. @param {string} english @param {string} urdu @param {number} max */
+/**
+ * Longer text loses its last sentences, in both languages together when they have the same number.
+ * @param {string} english
+ * @param {string} urdu
+ * @param {number} max
+ */
 export function fitBoth(english, urdu, max) {
   const [en, ur] = [sentencesOf(english), sentencesOf(urdu)];
   const together = en.length === ur.length;
@@ -255,11 +277,13 @@ const LETTERS = {
 };
 
 /**
- * Removes web addresses and quoted words in another script. Letters of another script inside a word are a fault of
+ * Removes web addresses and quoted words in another script. Letters of another script inside a word
+ * are a fault of
  * the model ("میگوয়েল") and are asked again.
  * @param {string} value
  * @param {'english' | 'urdu'} language
- * @param {boolean} isLastTry A complete foreign word without quotation marks is kept in the last try.
+ * @param {boolean} isLastTry A complete foreign word without quotation marks is kept in the last
+ *   try.
  */
 export function cleanScript(value, language, isLastTry) {
   const known = LETTERS[language];
@@ -293,7 +317,11 @@ export function cleanScript(value, language, isLastTry) {
     .trim();
 }
 
-/** The longest run of equal words, to find copied sentences. @param {string} text @param {string} source */
+/**
+ * The longest run of equal words, to find copied sentences.
+ * @param {string} text
+ * @param {string} source
+ */
 export function longestCopiedRun(text, source) {
   const split = (/** @type {string} */ value) => value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const [left, right] = [split(text), split(source)];

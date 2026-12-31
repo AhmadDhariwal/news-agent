@@ -114,9 +114,13 @@ test('reader endpoints validate filters and protect restricted summaries', async
     'stories?sort=newest&sort=newest',
   ])
     await get(path, 400);
-  await db.exec(
-    "UPDATE stories SET status='closed',merged_into=51 WHERE id=52; UPDATE editions SET status='pending',sent_at=null",
-  );
+  await db.exec(`
+    UPDATE stories
+    SET status = 'closed', merged_into = 51
+    WHERE id = 52;
+    UPDATE editions
+    SET status = 'pending', sent_at = null;
+  `);
   assert.equal((await get('stories/52')).story_id, 51);
   assert.equal((await get('editions')).editions.length, 0);
   await get('editions/1', 404);
@@ -160,12 +164,28 @@ test('without a sent edition, importance and freshness decide together', async (
   // One busy section cannot push out the others, and an old big story does not stay on top.
   await db.exec(`
     WITH added AS (
-      INSERT INTO stories(category, importance, headline) SELECT 'pakistan', 10, 'Busy ' || n FROM generate_series(1, 70) n RETURNING id)
-    INSERT INTO story_versions(story_id, version, content_en, is_ai, published_at)
-    SELECT id, 1, '{"headline":"Busy","what_happened":"Text."}', true, now() - interval '1 hour' FROM added;
-    WITH old AS (INSERT INTO stories(category, importance, headline) VALUES ('world', 10, 'Old') RETURNING id)
-    INSERT INTO story_versions(story_id, version, content_en, is_ai, published_at)
-    SELECT id, 1, '{"headline":"Old and big","what_happened":"Text."}', true, now() - interval '9 years' FROM old;`);
+      INSERT INTO stories (category, importance, headline)
+      SELECT 'pakistan', 10, 'Busy ' || n
+      FROM generate_series(1, 70) n
+      RETURNING id
+    )
+    INSERT INTO story_versions (story_id, version, content_en, is_ai, published_at)
+    SELECT id, 1, '{"headline":"Busy","what_happened":"Text."}', true, now() - interval '1 hour'
+    FROM added;
+    WITH old AS (
+      INSERT INTO stories (category, importance, headline)
+      VALUES ('world', 10, 'Old')
+      RETURNING id
+    )
+    INSERT INTO story_versions (story_id, version, content_en, is_ai, published_at)
+    SELECT
+      id,
+      1,
+      '{"headline":"Old and big","what_happened":"Text."}',
+      true,
+      now() - interval '9 years'
+    FROM old;
+  `);
   const busy = (await get('home')).stories;
   assert.equal(busy.length, 60);
   const count = (id) => busy.filter((s) => s.category === id).length;
@@ -323,8 +343,11 @@ test('the database user of the website reads all pages, and nothing else', async
       query,
     );
   const { rows: tables } = await db.query(
-    `SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-     WHERE n.nspname = 'public' AND c.relkind IN ('r', 'v')`,
+    `SELECT c.relname AS name
+     FROM pg_class c
+     JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public'
+       AND c.relkind IN ('r', 'v')`,
   );
   const readable = [
     'articles',
@@ -362,8 +385,16 @@ test('the database user of the website reads all pages, and nothing else', async
   const {
     rows: [role],
   } = await db.query(
-    `SELECT rolsuper, rolcreatedb, rolcreaterole, rolcanlogin, rolconfig, rolpassword IS NOT NULL AS has_password,
-       (SELECT count(*)::int FROM pg_auth_members WHERE member = r.oid) AS groups FROM pg_roles r WHERE rolname = 'web_reader'`,
+    `SELECT
+       rolsuper,
+       rolcreatedb,
+       rolcreaterole,
+       rolcanlogin,
+       rolconfig,
+       rolpassword IS NOT NULL AS has_password,
+       (SELECT count(*)::int FROM pg_auth_members WHERE member = r.oid) AS groups
+     FROM pg_roles r
+     WHERE rolname = 'web_reader'`,
   );
   assert.deepEqual(
     [role.rolsuper, role.rolcreatedb, role.rolcreaterole, role.rolcanlogin, role.groups],
@@ -415,8 +446,10 @@ test('website shows the same stories, lead, order, sources and Read also links a
   const dbItems = (
     await db.query(
       `SELECT d.story_id::int, d.sources, i.read_also, i.position
-       FROM edition_items i JOIN story_details d ON d.version_id = i.story_version_id
-       WHERE i.edition_id = 6 ORDER BY i.position`,
+       FROM edition_items i
+       JOIN story_details d ON d.version_id = i.story_version_id
+       WHERE i.edition_id = 6
+       ORDER BY i.position`,
     )
   ).rows;
 

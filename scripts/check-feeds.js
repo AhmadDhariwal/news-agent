@@ -1,6 +1,8 @@
 // Tests feeds in config/sources.json.
-// Default: checks all non-disabled sources and requires at least 12 working enabled sources (2 in Urdu).
-// --render-candidates: one-time check for disabled Render candidates and for one article page of sources whose pages are read. It prints a table.
+// Default: checks all non-disabled sources and requires at least 12 working enabled sources (2 in
+// Urdu).
+// --render-candidates: one-time check for disabled Render candidates and for one article page of
+// sources whose pages are read. It prints a table.
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { ROOT } from './lib/env.js';
@@ -27,7 +29,8 @@ if (options['render-candidates']) {
     `\nRender candidate check: ${working.length} of ${results.length} reachable. None were enabled automatically.`,
   );
   console.log(
-    'Before enabling any passing source, check its publisher terms (for AI and summary display) and record them in docs/sources.md.',
+    'Before enabling any passing source, check its publisher terms ' +
+      '(for AI and summary display) and record them in docs/sources.md.',
   );
   if (working.length === 0) process.exitCode = 1;
 } else {

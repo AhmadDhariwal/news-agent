@@ -48,7 +48,11 @@ export function readDate(value) {
   return value;
 }
 
-/** Reads an optional moment such as 2026-12-30T05:20:00.000Z. @param {unknown} value @param {string} name */
+/**
+ * Reads an optional moment such as 2026-12-30T05:20:00.000Z.
+ * @param {unknown} value
+ * @param {string} name
+ */
 export function readTime(value, name) {
   if (value === undefined) return null;
   if (

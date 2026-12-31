@@ -79,7 +79,8 @@ test('restricted articles strengthen an almost-identical group, never appear in 
     [2, [1, 2], [2], 2],
   );
 
-  // If Gemini marks the story as a repeat, the headline_only article is NOT included in article_ids so it is never hidden.
+  // If Gemini marks the story as a repeat, the headline_only article is NOT included in article_ids
+  // so it is never hidden.
   const [repeat] = sortedStories(candidates, [
     {
       article_ids: [2],
@@ -91,7 +92,8 @@ test('restricted articles strengthen an almost-identical group, never appear in 
   ]);
   assert.deepEqual(repeat.article_ids, [2]);
 
-  // Even when restricted articles with show_summary=true are passed in by mistake, they are stripped before Gemini.
+  // Even when restricted articles with show_summary=true are passed in by mistake, they are
+  // stripped before Gemini.
   assert.ok(
     !storyRequests([{ story_id: 9, previous: null, articles }])[0].source_text.includes('CLOSED'),
   );
@@ -129,7 +131,8 @@ test('opposite-direction titles stay separate with a hint to Gemini, and headlin
     { a: 3, b: 4 },
   ];
   const { candidates } = chooseCandidates({ articles, pairs, nowMs: NOW, settings });
-  // Both full articles (3 and 4) go to Gemini separately with hints; article 2 (headline_only) is never returned as a repeat.
+  // Both full articles (3 and 4) go to Gemini separately with hints; article 2 (headline_only) is
+  // never returned as a repeat.
   assert.deepEqual(
     candidates.map((c) => c.id).sort((a, b) => a - b),
     [3, 4],
@@ -141,7 +144,8 @@ test('opposite-direction titles stay separate with a hint to Gemini, and headlin
   assert.equal(fall.linked_story_id, null);
   assert.equal(fall.hint_story_id, 50);
 
-  // Hints appear in the Gemini sorting request, while fallback does not falsely mark fall as a repeat of story 50.
+  // Hints appear in the Gemini sorting request, while fallback does not falsely mark fall as a
+  // repeat of story 50.
   const req = sortingRequest(prompt, {
     articles: candidates,
     recentStories: [{ id: 50, headline: articles[0].title }],
@@ -268,7 +272,8 @@ test('AI versions take links from the database; a version without AI uses one ar
   );
   assert.ok(!JSON.stringify(ai).includes('Text 1'), 'text of the source is never saved');
 
-  // The mistake of 29 December: one tanker in English, two tankers in Urdu, joined as if they were one report.
+  // The mistake of 29 December: one tanker in English, two tankers in Urdu, joined as if they were
+  // one report.
   const mixed = {
     story_id: 2,
     previous: null,
@@ -460,7 +465,8 @@ test('headlines: auto-merge only matching events, apply freshness, and show RSS 
     { a: 3, b: 4 },
   ];
 
-  // At 15:00 (8h limit): article 5 (12h) is excluded; article 3 ("falls") is NOT merged with shown article 4 ("rises").
+  // At 15:00 (8h limit): article 5 (12h) is excluded; article 3 ("falls") is NOT merged with shown
+  // article 4 ("rises").
   const afternoon = chooseHeadlines({
     articles,
     pairs,

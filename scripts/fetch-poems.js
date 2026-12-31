@@ -1,5 +1,7 @@
-// Copies verified public-domain Ghalib couplets and Iqbal poems from Urdu Wikisource into config/poems.json.
-// The words are never changed or completed from memory. Pages with footnotes or wiki markup are left out.
+// Copies verified public-domain Ghalib couplets and Iqbal poems from Urdu Wikisource into
+// config/poems.json.
+// The words are never changed or completed from memory. Pages with footnotes or wiki markup are
+// left out.
 import { writeFile } from 'node:fs/promises';
 import { ROOT } from './lib/env.js';
 import { USER_AGENT } from './lib/feed-check.js';

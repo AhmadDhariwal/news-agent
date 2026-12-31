@@ -195,7 +195,8 @@ test('breaking news ranks above lists, yearly round-ups and trivia without miscl
     editorialFactor('Breaking: Central bank cuts policy rate') >
       editorialFactor('Parliament passes bill'),
   );
-  // Serious news mentioning years, "last year", "year-end", "viral video", or "developing countries" must stay normal
+  // Serious news mentioning years, "last year", "year-end", "viral video", or "developing
+  // countries" must stay normal
   for (const normal of [
     'سال 2026 کا بجٹ قومی اسمبلی سے منظور',
     'گزشتہ سال کے مقابلے میں مہنگائی میں اضافہ',
@@ -333,7 +334,8 @@ test('freshness limits apply to final story choice and are configurable, combini
     },
   ];
 
-  // At 15:00 (8h normal, 24h for importance >= 8): mid-age-6 (14h), too-old-major-9 (25h) and weak-3 (imp 3) are excluded.
+  // At 15:00 (8h normal, 24h for importance >= 8): mid-age-6 (14h), too-old-major-9 (25h) and
+  // weak-3 (imp 3) are excluded.
   // Fresh imp-7 outranks 20h-old imp-8 because importance is combined with age.
   const afternoon = plan(stories, { settings });
   assert.deepEqual(
@@ -342,7 +344,8 @@ test('freshness limits apply to final story choice and are configurable, combini
   );
   assert.ok(scoreStory(stories[0], NOW) > scoreStory(stories[1], NOW));
 
-  // At 10:00 (18h normal): mid-age-6 (14h) is included, while too-old-major-9 and weak-3 stay excluded.
+  // At 10:00 (18h normal): mid-age-6 (14h) is included, while too-old-major-9 and weak-3 stay
+  // excluded.
   const morning = plan(stories, { slot: '10:00', settings });
   assert.deepEqual(
     morning.map((s) => s.id),

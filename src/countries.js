@@ -1,9 +1,12 @@
-// All countries, with their people, capitals and governments in English and Urdu. This is the only list of countries in the
-// project: it is used for stories with and without AI. A test compares it with the official list, so none is missing.
+// All countries, with their people, capitals and governments in English and Urdu. This is the only
+// list of countries in the
+// project: it is used for stories with and without AI. A test compares it with the official list,
+// so none is missing.
 import { normalizeTitle } from './normalize.js';
 
 // id | region | English name | more English words | Urdu name and more Urdu words
-// "~" marks a word with another meaning, such as "چین" (also: rest). It counts only when the rules below agree.
+// "~" marks a word with another meaning, such as "چین" (also: rest). It counts only when the rules
+// below agree.
 const COUNTRY_TABLE = `
 pakistan|south-asia|Pakistan|Pakistani,Islamabad,Pakistani Taliban,Tehreek e Taliban,Tehreek i Taliban|پاکستان,پاکستانی,پاکستانیوں,اسلام آباد,تحریک طالبان,کالعدم ٹی ٹی پی
 india|south-asia|India|Indian,New Delhi,Delhi,Modi,Srinagar,Jammu,Lok Sabha,Bharat|بھارت,بھارتی,انڈیا,انڈین,ہندوستان,ہندوستانی,نئی دہلی,دہلی,مودی,سری نگر,سرینگر,جموں
@@ -218,7 +221,10 @@ const OTHER_MEANINGS = (
 
 /** @type {Map<string, Country>} */
 const COUNTRY_BY_ID = new Map();
-/** The phrases that start with a word, the longest first. @type {Map<string, Array<{ words: string[], id: string | null, isDoubtful: boolean }>>} */
+/**
+ * The phrases that start with a word, the longest first.
+ * @type {Map<string, Array<{ words: string[], id: string | null, isDoubtful: boolean }>>}
+ */
 const PHRASES = new Map();
 
 /** @param {string} phrase @param {string | null} id @param {boolean} [isDoubtful] */
@@ -255,9 +261,11 @@ const PLACE_AFTER =
 
 /**
  * Words with two meanings. Each rule gets the words before and after, and the whole text.
- * @type {Record<string, (before: string, after: string, text: string) => boolean | string>} A string is another country.
+ * @type {Record<string, (before: string, after: string, text: string) => boolean | string>} A
+ *   string is another country.
  */
-// "Michael Jordan opens a restaurant": a word with a capital letter before it, but not "Why", "And" or another country.
+// "Michael Jordan opens a restaurant": a word with a capital letter before it, but not "Why", "And"
+// or another country.
 const FIRST_NAME_BEFORE =
   /(?:^|\s)(?!(?:And|As|But|How|If|In|King|The|To|When|While|Why|With|After|Before|Will|Says?|Israel|Egypt|Syria|Iraq|Iran|Lebanon|Palestine|Turkey|Qatar|Kuwait|UAE|US|UK|Arabia|Emirates|Niger|Nigeria|Sudan|Libya|Cameroon|Mali)$)[A-Z][a-z]{2,}$/;
 const MEANINGS = {
@@ -340,9 +348,11 @@ const MEANINGS = {
 /** @typedef {{ id: string, start: number, end: number }} CountryMention Numbers of words. */
 
 /**
- * Finds the countries in a text, by their names, people, capitals and governments. English names need a capital letter.
+ * Finds the countries in a text, by their names, people, capitals and governments. English names
+ * need a capital letter.
  * @param {string} text
- * @returns {{ words: string[], mentions: CountryMention[], used: Set<number> }} used: the numbers of all words that belong to a name.
+ * @returns {{ words: string[], mentions: CountryMention[], used: Set<number> }} used: the numbers
+ *   of all words that belong to a name.
  */
 export function readCountries(text) {
   const plain = text
@@ -392,7 +402,8 @@ export function readCountries(text) {
             .replace(/^['’]?s /, ''),
           plain,
         ) ?? true;
-      id = typeof meaning === 'string' ? meaning : meaning ? id : null;
+      if (typeof meaning === 'string') id = meaning;
+      else if (!meaning) id = null;
       if (!id) continue;
     }
     for (let n = i; n < end; n += 1) used.add(n);
@@ -402,7 +413,11 @@ export function readCountries(text) {
   return { words, mentions, used };
 }
 
-/** The ids of the countries in a text, in their order. @param {string | null | undefined} text @returns {string[]} */
+/**
+ * The ids of the countries in a text, in their order.
+ * @param {string | null | undefined} text
+ * @returns {string[]}
+ */
 export const countriesIn = (text) => [
   ...new Set(readCountries(String(text ?? '')).mentions.map(({ id }) => id)),
 ];

@@ -1,4 +1,5 @@
-// Runs the real cloud container against a throwaway local database, with local feeds, a local AI and a local mail server.
+// Runs the real cloud container against a throwaway local database, with local feeds, a local AI
+// and a local mail server.
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';

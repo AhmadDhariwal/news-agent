@@ -1,4 +1,5 @@
-// Recognises articles that are credited to a news agency. Those are used only through their short feed summary.
+// Recognises articles that are credited to a news agency. Those are used only through their short
+// feed summary.
 
 const LONG_NAMES = [
   ['Reuters', 'reuters|رائٹرز|روئٹرز'],

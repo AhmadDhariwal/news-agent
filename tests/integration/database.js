@@ -17,8 +17,14 @@ export async function createMigratedDatabase() {
     decodeURIComponent(MIGRATIONS.pathname).replace(/^\/([A-Za-z]:)/, '$1'),
   );
   await db.exec(`
-    INSERT INTO categories VALUES ('world', 'World', 'دنیا', 1);
-    INSERT INTO sources (id, name, feed_url, language, region, category_hint, ai_mode, enabled)
-    VALUES ('test', 'Test Source', 'https://example.com/rss', 'en', 'world', 'world', 'full', true);`);
+    INSERT INTO categories
+    VALUES ('world', 'World', 'دنیا', 1);
+    INSERT INTO sources (
+      id, name, feed_url, language, region, category_hint, ai_mode, enabled
+    )
+    VALUES (
+      'test', 'Test Source', 'https://example.com/rss', 'en', 'world', 'world', 'full', true
+    );
+  `);
   return db;
 }

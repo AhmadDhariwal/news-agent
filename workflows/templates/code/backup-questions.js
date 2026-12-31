@@ -1,4 +1,5 @@
-// Gemini often answers "503 unavailable" for one model while another one works. Each question gets one more chance at the other model.
+// Gemini often answers "503 unavailable" for one model while another one works. Each question gets
+// one more chance at the other model.
 const failed = new Set(
   $('Check the answers')
     .all(0, $runIndex)

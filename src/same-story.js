@@ -1,5 +1,7 @@
-// Finds finished stories about one event, and stories about one subject, in code only. Gemini joins stories by their titles
-// before they are written. Here the finished texts are compared, in all sections and also between English and Urdu.
+// Finds finished stories about one event, and stories about one subject, in code only. Gemini joins
+// stories by their titles
+// before they are written. Here the finished texts are compared, in all sections and also between
+// English and Urdu.
 import { numbersIn, sentencesOf } from './check-text.js';
 import { allCountries } from './countries.js';
 import { extractDirections } from './dedupe.js';
@@ -32,8 +34,10 @@ const sharedOf = (/** @type {Set<any>} */ a, /** @type {Set<any>} */ b) =>
 const wordsOf = (/** @type {string} */ text) => ` ${normalizeTitle(text)} `;
 
 /**
- * Checks an answer of Gemini that two texts report one event. Without this, a story can grow from a peace call by a footballer to a
- * war and then to an old spy case. A country alone proves nothing. Between two languages only words with a known meaning can be compared.
+ * Checks an answer of Gemini that two texts report one event. Without this, a story can grow from a
+ * peace call by a footballer to a
+ * war and then to an old spy case. A country alone proves nothing. Between two languages only words
+ * with a known meaning can be compared.
  * @param {string} left @param {string} right A title, better with its summary.
  */
 export function mayBeSameEvent(left, right) {
@@ -51,7 +55,8 @@ export function mayBeSameEvent(left, right) {
     [...words].filter((word) => isTelling(word) && isKnownConcept(word)).length;
   const places = (/** @type {Set<string>} */ words) =>
     [...words].filter((word) => EVERY_COUNTRY.has(word)).length;
-  // Both name their event in known words, and the words differ. Or one is clearly about something that the other one does not have.
+  // Both name their event in known words, and the words differ. Or one is clearly about something
+  // that the other one does not have.
   if (both.length > 0) return known(a) === 0 || known(b) === 0;
   return known(a) + places(a) < 2 && known(b) + places(b) < 2;
 }
@@ -118,7 +123,12 @@ export function createStoryComparer(stories, contentOf = (story) => story) {
           Math.log(1 + (stories.length + 1) / (counts[language].get(word) ?? 1)),
       0,
     );
-  /** The part of the shorter text that is also in the other one. @param {string} language @param {Set<string>} a @param {Set<string>} b */
+  /**
+   * The part of the shorter text that is also in the other one.
+   * @param {string} language
+   * @param {Set<string>} a
+   * @param {Set<string>} b
+   */
   const cover = (language, a, b) =>
     weigh(language, sharedOf(a, b)) /
     Math.max(1e-9, Math.min(weigh(language, a), weigh(language, b)));
@@ -184,7 +194,12 @@ export function createStoryComparer(stories, contentOf = (story) => story) {
       right.category === 'world',
     );
 
-  /** True when two finished stories report the same event. When the evidence is weak, the answer is no. @param {any} left @param {any} right */
+  /**
+   * True when two finished stories report the same event. When the evidence is weak, the answer is
+   * no.
+   * @param {any} left
+   * @param {any} right
+   */
   const isSame = (left, right) => {
     const found = compare(left, right);
     if (!found) {
@@ -193,7 +208,8 @@ export function createStoryComparer(stories, contentOf = (story) => story) {
       return Boolean(x && y && across(x.text, y.text));
     }
     if (found.isOpposite || (isElsewhere(left, right) && found.short < 0.6)) return false;
-    // Another number in the headline can be a later count of the same event, but then nearly everything else is equal.
+    // Another number in the headline can be a later count of the same event, but then nearly
+    // everything else is equal.
     const more = (found.hasOtherNumber ? 0.15 : 0) - (found.numbers.length > 0 ? 0.05 : 0);
     if (found.people.length > 0 && found.isJustice && found.words.length >= 3) return true;
     if (found.people.length > 0 && found.short >= 0.42 + more && found.headWords.length >= 2)
@@ -205,13 +221,19 @@ export function createStoryComparer(stories, contentOf = (story) => story) {
     );
   };
 
-  /** True when two stories are about one larger subject, such as one war, one storm or the plans of one person. @param {any} left @param {any} right */
+  /**
+   * True when two stories are about one larger subject, such as one war, one storm or the plans of
+   * one person.
+   * @param {any} left
+   * @param {any} right
+   */
   const isSameSubject = (left, right) => {
     if (left.event_id && left.event_id === right.event_id) return true;
     const found = compare(left, right);
     if (!found) return isSame(left, right);
     const more = found.words.filter((word) => !EVERY_COUNTRY.has(word));
-    // One country in both headlines, and something that happens there in both texts: "Cuba" and "strike".
+    // One country in both headlines, and something that happens there in both texts: "Cuba" and
+    // "strike".
     if (
       found.headWords.some(isTellingPlace) &&
       more.length >= 1 &&
@@ -229,7 +251,8 @@ export function createStoryComparer(stories, contentOf = (story) => story) {
 }
 
 /**
- * The reports about the main event of a story. The event with the most reports is the main one, and with equal numbers the newest one.
+ * The reports about the main event of a story. The event with the most reports is the main one, and
+ * with equal numbers the newest one.
  * @param {any[]} articles @returns {any[]}
  */
 export function articlesOfMainEvent(articles) {

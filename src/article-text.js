@@ -9,7 +9,8 @@ const BOT_CHECK =
   /cf-chl|cf_chl|challenge-platform|captcha-delivery|px-captcha|<title>\s*(?:just a moment|attention required|access denied|are you a robot|verify you are human)/i;
 const PAYWALL =
   /(?:subscribe|sign in|log ?in|register) (?:now )?to (?:continue|keep) reading|this (?:article|content|story) is (?:only )?(?:for|available to) (?:paid |premium )?subscribers|"isAccessibleForFree"\s*:\s*(?:"?false"?)/i;
-// What stands between the article and the boxes below it: the author, or cards of other stories with a picture and a link or title.
+// What stands between the article and the boxes below it: the author, or cards of other stories
+// with a picture and a link or title.
 const OTHER_BOX =
   /(?:class|id)=["'][^"']*(?:related[-_]?(?:post|news|stor|article)|author|excerpt|recommend|newsletter|comment)/i;
 const isOtherBox = (/** @type {string} */ between) =>
@@ -17,7 +18,11 @@ const isOtherBox = (/** @type {string} */ between) =>
 const MIN_PARAGRAPH = 30;
 const MIN_ARTICLE = 200;
 
-/** A page that asks for a login, a payment or a check is never used. @param {string} html @returns {'bot check' | 'paywall' | null} */
+/**
+ * A page that asks for a login, a payment or a check is never used.
+ * @param {string} html
+ * @returns {'bot check' | 'paywall' | null}
+ */
 export function pageBarrier(html) {
   if (BOT_CHECK.test(html)) return 'bot check';
   return PAYWALL.test(html) ? 'paywall' : null;
@@ -56,7 +61,11 @@ function structuredArticle(html) {
   return best;
 }
 
-/** The longest run of neighbouring paragraphs. Menus and link lists are mostly links, so they do not count. @param {string} html */
+/**
+ * The longest run of neighbouring paragraphs. Menus and link lists are mostly links, so they do not
+ * count.
+ * @param {string} html
+ */
 function longestParagraphRun(html) {
   const clean = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(NOISE_BLOCKS, ' ');
   /** @type {string[][]} */

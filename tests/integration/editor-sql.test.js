@@ -16,8 +16,19 @@ const rows = async (text, params) => (await db.query(text, params)).rows;
 const add = async (source, title, hours = 1, agency = null) =>
   (
     await db.query(
-      `INSERT INTO articles (source_id, original_url, canonical_url, title, title_norm, snippet, language, published_at, agency)
-   VALUES ($1, $2, $2, $3, $4, 'Short text.', 'en', now() - make_interval(hours => $5), $6) RETURNING id::int`,
+      `INSERT INTO articles (
+         source_id,
+         original_url,
+         canonical_url,
+         title,
+         title_norm,
+         snippet,
+         language,
+         published_at,
+         agency
+       )
+       VALUES ($1, $2, $2, $3, $4, 'Short text.', 'en', now() - make_interval(hours => $5), $6)
+       RETURNING id::int`,
       [
         source,
         `https://x.example/${encodeURIComponent(title)}`,
@@ -61,9 +72,12 @@ const sorted = (ids, headline, extra = {}) => ({
 
 before(async () => {
   db = await createMigratedDatabase();
-  await db.exec(
-    `INSERT INTO categories VALUES ('region', 'Region', 'x', 9); INSERT INTO stories (category, importance, headline) VALUES ('region', 5, 'Old regional story')`,
-  );
+  await db.exec(`
+    INSERT INTO categories
+    VALUES ('region', 'Region', 'x', 9);
+    INSERT INTO stories (category, importance, headline)
+    VALUES ('region', 5, 'Old regional story');
+  `);
   await syncConfig(db, fileURLToPath(new URL('../../config/', import.meta.url)));
 });
 after(() => db.close());
@@ -402,7 +416,9 @@ test('the finished text decides the section, a join takes the place of the newes
   const ids = Object.fromEntries(
     (
       await rows(
-        `SELECT headline, id::int FROM stories WHERE headline LIKE '%Sicily%' OR headline LIKE '%Lima%'`,
+        `SELECT headline, id::int
+         FROM stories
+         WHERE headline LIKE '%Sicily%' OR headline LIKE '%Lima%'`,
       )
     ).map((row) => [row.headline, row.id]),
   );
@@ -487,7 +503,10 @@ test('the finished text decides the section, a join takes the place of the newes
   assert.equal(
     (
       await rows(
-        `SELECT count(*)::int AS n FROM story_sources WHERE story_version_id = $1 AND url = 'https://other.example/mayor'`,
+        `SELECT count(*)::int AS n
+         FROM story_sources
+         WHERE story_version_id = $1
+           AND url = 'https://other.example/mayor'`,
         [await versionOf(court)],
       )
     )[0].n,

@@ -36,7 +36,8 @@ const DB_ERROR_KINDS = /** @type {Record<string, string>} */ ({
 });
 
 /**
- * Returns only the safe kind of a database error for server logs — never addresses, passwords or article text.
+ * Returns only the safe kind of a database error for server logs — never addresses, passwords or
+ * article text.
  * @param {unknown} error
  */
 export function describeDatabaseError(error) {

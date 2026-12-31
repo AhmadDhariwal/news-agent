@@ -52,7 +52,10 @@ function parseMail(raw) {
   };
 }
 
-/** Starts the server on a free local port. Set dropConnection to end the connection without an answer. */
+/**
+ * Starts the server on a free local port. Set dropConnection to end the connection without an
+ * answer.
+ */
 export async function startMailServer() {
   const state = {
     mails: /** @type {ReturnType<typeof parseMail>[]} */ ([]),

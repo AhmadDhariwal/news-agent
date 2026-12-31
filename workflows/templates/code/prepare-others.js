@@ -1,7 +1,8 @@
 import { writingQuestions } from '../../../src/ai-request.js';
 import { orderOthers } from '../../../src/editor.js';
 
-// Only now, when the stories of this email are finished: good stories that did not fit. They have one try. If it fails, or if an important fact is missing, they wait for the next edition.
+// Only now, when the stories of this email are finished: good stories that did not fit. They have
+// one try. If it fails, or if an important fact is missing, they wait for the next edition.
 // When a story moved from Pakistan to World, another Pakistan story is written first.
 const { stories } = $('Read the articles').first().json;
 const { settings } = $('Load the stories that need text').first().json.work;

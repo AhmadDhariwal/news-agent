@@ -5,7 +5,8 @@ import { orderArticles } from '../../../src/editor.js';
 // The text lives only in this run. This workflow does not save its executions.
 const { settings } = $('Load the stories that need text').first().json.work;
 const { stories } = $input.first().json;
-// The longest reports are read completely. Of the others only the summary is used, because it often names the main event.
+// The longest reports are read completely. Of the others only the summary is used, because it often
+// names the main event.
 const MAX_ARTICLES = 3;
 const MAX_SUMMARIES = 5;
 const MAX_PAGES = 2;

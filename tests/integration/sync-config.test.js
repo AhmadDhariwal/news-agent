@@ -28,9 +28,10 @@ test('config sync is repeatable, keeps history and switches removed sources off'
 
     await db.exec(`INSERT INTO run_log (run_key, mode) VALUES ('first-real-run', 'scheduled')`);
     const installed = (await one(`SELECT value FROM settings WHERE key = 'installed_at'`)).value;
-    await db.exec(
-      `UPDATE sources SET consecutive_failures = 3 WHERE id = 'geo'; UPDATE poems SET last_used_on = '2026-12-01'`,
-    );
+    await db.exec(`
+      UPDATE sources SET consecutive_failures = 3 WHERE id = 'geo';
+      UPDATE poems SET last_used_on = '2026-12-01';
+    `);
     const sources = JSON.parse(await readFile(path.join(dir, 'sources.json'), 'utf8'));
     await writeFile(
       path.join(dir, 'sources.json'),
@@ -63,8 +64,18 @@ test('load-news.sql and load-edition.sql support safe dedupe hints, publisher gr
     await syncConfig(db, CONFIG);
     const insert = (source, url, title, snippet = 'Summary.', hoursAgo = 1, lang = 'en') =>
       db.query(
-        `INSERT INTO articles (source_id, original_url, canonical_url, title, title_norm, snippet, language, published_at)
-       VALUES ($1, $2, $2, $3, $4, $5, $6, now() - make_interval(hours => $7)) RETURNING id`,
+        `INSERT INTO articles (
+           source_id,
+           original_url,
+           canonical_url,
+           title,
+           title_norm,
+           snippet,
+           language,
+           published_at
+         )
+         VALUES ($1, $2, $2, $3, $4, $5, $6, now() - make_interval(hours => $7))
+         RETURNING id`,
         [source, url, title, normalizeTitle(title), snippet, lang, hoursAgo],
       );
     await insert('geo', 'https://geo.tv/1', 'Gold price rises by Rs 2,000 per tola in Karachi');

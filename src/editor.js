@@ -46,7 +46,8 @@ function splitPairs(articles, pairs, minSimilarity = 0.78) {
  * Groups new articles only when titles can safely auto-merge.
  * Other similar pairs stay separate and are passed to Gemini as hints.
  * Restricted (headline_only) articles are never hidden as repeats.
- * @param {{ articles: any[], pairs: Array<{ a: number, b: number }>, nowMs: number, settings: any }} input
+ * @param {{ articles: any[], pairs: Array<{ a: number, b: number }>, nowMs: number,
+ *   settings: any }} input
  */
 export function chooseCandidates({ articles, pairs, nowMs, settings }) {
   const { auto, hints, byId } = splitPairs(
@@ -134,7 +135,10 @@ const MAX_GADGET_IMPORTANCE = 3;
 
 const MAX_PICTURE_IMPORTANCE = 2;
 
-/** The place of a title that names other countries and nothing of Pakistan. @param {string} title */
+/**
+ * The place of a title that names other countries and nothing of Pakistan.
+ * @param {string} title
+ */
 const placeAbroad = (title) => {
   const country = countryById(mainCountryOf(title));
   return { country: country?.name ?? null, world_region: country?.region ?? null };
@@ -157,8 +161,11 @@ const guessPlace = (candidate) => {
 };
 
 /**
- * A report about another event does not become part of a story only because Gemini says so. It becomes a story of its own.
- * @param {any} story @param {(id: number) => string} textOf @param {string | undefined} known The headline of the existing story.
+ * A report about another event does not become part of a story only because Gemini says so. It
+ * becomes a story of its own.
+ * @param {any} story
+ * @param {(id: number) => string} textOf
+ * @param {string | undefined} known The headline of the existing story.
  */
 function splitEvents(story, textOf, known) {
   const [first, ...others] = story.article_ids;
@@ -191,7 +198,12 @@ function splitEvents(story, textOf, known) {
   ];
 }
 
-/** Gemini sometimes puts news from abroad into Pakistan because a Pakistani publisher reports it. The titles show it. @param {any} story @param {any[]} articles */
+/**
+ * Gemini sometimes puts news from abroad into Pakistan because a Pakistani publisher reports it.
+ * The titles show it.
+ * @param {any} story
+ * @param {any[]} articles
+ */
 function checkSection(story, articles) {
   const isAbroad =
     story.category === 'pakistan' &&
@@ -253,11 +265,15 @@ export function sortedStories(candidates, answer, recentStories = []) {
 }
 
 /**
- * Turns the joining answer into changes. Of several stories about one event, one that the reader already got stays
- * the main one, so an older report can never come after its update. Section, country, place and subject come from the newest
+ * Turns the joining answer into changes. Of several stories about one event, one that the reader
+ * already got stays
+ * the main one, so an older report can never come after its update. Section, country, place and
+ * subject come from the newest
  * report about the event itself.
  * @param {Array<{ relation: 'same' | 'related', story_ids: number[] }>} groups
- * @param {Array<{ story_id: number, headline?: string, state: 'sent' | 'ready' | 'waiting', importance: number, published_ms: number, summary?: string | null, category?: string, country?: string | null, world_region?: string | null, topic?: string | null }>} stories
+ * @param {Array<{ story_id: number, headline?: string, state: 'sent' | 'ready' | 'waiting',
+ *   importance: number, published_ms: number, summary?: string | null, category?: string,
+ *   country?: string | null, world_region?: string | null, topic?: string | null }>} stories
  */
 export function planJoins(groups, stories) {
   const byId = new Map(stories.map((story) => [story.story_id, story]));
@@ -266,7 +282,10 @@ export function planJoins(groups, stories) {
   const joinedInto = new Map();
   const textOf = (/** @type {any} */ story) =>
     [story.headline, story.summary].filter(Boolean).join('\n');
-  /** Of a group, only stories that can be about one event are joined. The others are only related. @type {number[][]} */
+  /**
+   * Of a group, only stories that can be about one event are joined. The others are only related.
+   * @type {number[][]}
+   */
   const apart = [];
   const joins = groups
     .filter(({ relation }) => relation === 'same')
@@ -331,11 +350,19 @@ export function planJoins(groups, stories) {
   return { joins, events };
 }
 
-/** Counts the publishers of a story and of the restricted headlines about it. @param {any} story @param {any[]} matched */
+/**
+ * Counts the publishers of a story and of the restricted headlines about it.
+ * @param {any} story
+ * @param {any[]} matched
+ */
 const majorCount = (story, matched) =>
   countMajorPublishers([...(story.articles ?? story.coverage ?? []), ...matched]);
 
-/** The reports about the event of the headline. A story that was joined by mistake can also have others. @param {any} story */
+/**
+ * The reports about the event of the headline. A story that was joined by mistake can also have
+ * others.
+ * @param {any} story
+ */
 function articlesAbout(story) {
   const own = story.articles?.filter(
     (/** @type {any} */ article) =>
@@ -361,10 +388,12 @@ const contentOfWaiting = (story) =>
   );
 
 /**
- * Picks the stories that need text: first those for this email, then every other good and fresh one. The lead is first,
+ * Picks the stories that need text: first those for this email, then every other good and fresh
+ * one. The lead is first,
  * and the sections take turns.
  * Restricted headlines are only counted here.
- * @param {{ waiting: any[], ready: any[], headlines?: any[], nowMs: number, slot?: string | null, settings: any }} input
+ * @param {{ waiting: any[], ready: any[], headlines?: any[], nowMs: number, slot?: string | null,
+ *   settings: any }} input
  * @returns {any[]} With is_selected and is_lead.
  */
 export function chooseStoriesToWrite({
@@ -404,7 +433,10 @@ export function chooseStoriesToWrite({
     .slice(0, settings.max_written ?? 60);
 }
 
-/** The publisher's own reports first, then agency copies. The most trusted and longest text leads. @param {any[]} articles */
+/**
+ * The publisher's own reports first, then agency copies. The most trusted and longest text leads.
+ * @param {any[]} articles
+ */
 export function orderArticles(articles) {
   return [...articles].sort(
     (a, b) =>
@@ -434,7 +466,8 @@ const sourceRow = (/** @type {any} */ article) => ({
 });
 
 /**
- * Builds the rows for story_versions from the accepted answers. Names and links always come from the database.
+ * Builds the rows for story_versions from the accepted answers. Names and links always come from
+ * the database.
  * @param {any[]} stories
  * @param {any[]} answers
  */
@@ -476,7 +509,8 @@ export function writtenVersions(stories, answers) {
 /**
  * Collects the answers of one round of writing questions.
  * @param {any[]} stories @param {any[]} questions @param {any[]} answers @param {number} attempt
- * @returns {{ versions: any[], refused: Array<{ story_id: number, attempt: number, reason: string }>, weak: number[] }} weak: old news, which gets a low importance.
+ * @returns {{ versions: any[], refused: Array<{ story_id: number, attempt: number,
+ *   reason: string }>, weak: number[] }} weak: old news, which gets a low importance.
  */
 export function collectTexts(stories, questions, answers, attempt) {
   const byIndex = new Map(answers.map((answer) => [answer.index, answer]));
@@ -520,7 +554,8 @@ export function collectTexts(stories, questions, answers, attempt) {
 }
 
 /**
- * The version of a story without AI. It uses one article only, in its own language, so two reports are never mixed.
+ * The version of a story without AI. It uses one article only, in its own language, so two reports
+ * are never mixed.
  * @param {any[]} stories
  */
 export function originalVersions(stories) {
@@ -553,7 +588,8 @@ export function originalVersions(stories) {
 }
 
 /**
- * What the second try gets. A story that mixed two events is asked again with the reports about its main event only.
+ * What the second try gets. A story that mixed two events is asked again with the reports about its
+ * main event only.
  * @param {any[]} stories @param {Array<{ story_id: number, reason: string }>} refused
  */
 export function storiesToWriteAgain(stories, refused) {
@@ -573,7 +609,8 @@ export function storiesToWriteAgain(stories, refused) {
 }
 
 /**
- * The order for the stories that are not in this email yet. When a finished story moved to another section, its old section
+ * The order for the stories that are not in this email yet. When a finished story moved to another
+ * section, its old section
  * has a free place, so the other stories of that section are written first.
  * @param {any[]} stories @param {any[]} versions The finished texts, with their section.
  */
@@ -598,7 +635,13 @@ export function orderOthers(stories, versions) {
 
 const MAX_READ_ALSO = 3;
 
-/** Of two stories about one event: the explained one, then one that updates a known story, then the more important one. @param {any} a @param {any} b @param {number} nowMs */
+/**
+ * Of two stories about one event: the explained one, then one that updates a known story, then the
+ * more important one.
+ * @param {any} a
+ * @param {any} b
+ * @param {number} nowMs
+ */
 const isBetter = (a, b, nowMs) =>
   (Number(a.is_ai !== false) - Number(b.is_ai !== false) ||
     Number(Boolean(a.was_sent)) - Number(Boolean(b.was_sent)) ||
@@ -667,12 +710,15 @@ function planWithoutRepeats(stories, options) {
 }
 
 /**
- * Chooses the stories of the email and gives them "Read also" links to restricted reports about the same event.
- * @param {{ stories: any[], headlines: any[], nowMs: number, slot?: string | null, settings: any }} input headlines: restricted articles.
+ * Chooses the stories of the email and gives them "Read also" links to restricted reports about the
+ * same event.
+ * @param {{ stories: any[], headlines: any[], nowMs: number, slot?: string | null, settings: any }}
+ *   input headlines: restricted articles.
  */
 export function buildEdition({ stories, headlines, nowMs, slot = null, settings }) {
   const recent = headlines.filter((headline) => !headline.story_id);
-  // The last check of the section, before the stories are chosen, so a free place goes to another story of that section.
+  // The last check of the section, before the stories are chosen, so a free place goes to another
+  // story of that section.
   const prepared = stories.map((story) => ({
     ...story,
     ...placeOfStory(story),
@@ -703,7 +749,8 @@ export function buildEdition({ stories, headlines, nowMs, slot = null, settings 
     }
     story.read_also = [...byPublisher.values()].slice(0, MAX_READ_ALSO);
   }
-  // A headline about a story that did not fit can still be shown as a headline. One the reader already knows cannot.
+  // A headline about a story that did not fit can still be shown as a headline. One the reader
+  // already knows cannot.
   const seen = [
     ...chosen,
     ...left_out.filter(({ story }) => story.was_sent).map(({ story }) => story),
@@ -715,10 +762,13 @@ export function buildEdition({ stories, headlines, nowMs, slot = null, settings 
 }
 
 /**
- * Chooses "More headlines": sources that must not go to AI, fresh for this edition, one line per event,
+ * Chooses "More headlines": sources that must not go to AI, fresh for this edition, one line per
+ * event,
  * nothing that was shown before or that is about a story of this email, in English or Urdu.
  * Shows the publisher's own RSS summary unchanged (up to 300 chars) only when terms allow it.
- * @param {{ articles: any[], pairs: Array<{ a: number, b: number }>, shownBeforeMs: number, nowMs: number, slot?: string | null, settings: any, usedIds?: number[], knownTitles?: string[], stories?: any[] }} input
+ * @param {{ articles: any[], pairs: Array<{ a: number, b: number }>, shownBeforeMs: number,
+ *   nowMs: number, slot?: string | null, settings: any, usedIds?: number[], knownTitles?: string[],
+ *   stories?: any[] }} input
  */
 export function chooseHeadlines({
   articles,

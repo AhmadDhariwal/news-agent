@@ -1,11 +1,18 @@
-// Checks who is asking. Cloudflare Access signs a small token for every reader who logged in and sends
+// Checks who is asking. Cloudflare Access signs a small token for every reader who logged in and
+// sends
 // it with each request. Only a token that is really from our own login page opens the news.
 // https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
 
-/** @typedef {{ teamDomain?: string, audience?: string, loadKeys?: (url: string) => Promise<any>, now?: () => number }} AccessOptions */
+/**
+ * @typedef {{ teamDomain?: string, audience?: string, loadKeys?: (url: string) => Promise<any>,
+ *   now?: () => number }} AccessOptions
+ */
 
 const TOKEN_HEADER = 'cf-access-jwt-assertion';
-/** Cloudflare changes its keys every few weeks. Between two looks at them there is at least this time. */
+/**
+ * Cloudflare changes its keys every few weeks. Between two looks at them there is at least this
+ * time.
+ */
 const KEY_PAUSE_MS = 60_000;
 
 /** @param {string} part Base64 without padding, as it stands in a token. */
@@ -23,7 +30,10 @@ async function loadPublicKeys(url) {
   return response.json();
 }
 
-/** Cloudflare's address of our login page. A test on this computer uses 127.0.0.1. @param {unknown} value */
+/**
+ * Cloudflare's address of our login page. A test on this computer uses 127.0.0.1.
+ * @param {unknown} value
+ */
 function readTeamDomain(value) {
   const domain = typeof value === 'string' ? value.trim().replace(/\/+$/, '') : '';
   const real = /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/;
@@ -31,7 +41,8 @@ function readTeamDomain(value) {
 }
 
 /**
- * Returns a function that says if a request may read the news. Without both settings it always says no.
+ * Returns a function that says if a request may read the news. Without both settings it always says
+ * no.
  * @param {AccessOptions} options
  */
 export function createAccessCheck({

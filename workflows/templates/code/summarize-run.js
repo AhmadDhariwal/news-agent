@@ -1,4 +1,5 @@
-// Each step continues after an error, so one broken step cannot stop the email. The errors are collected here.
+// Each step continues after an error, so one broken step cannot stop the email. The errors are
+// collected here.
 const steps = {
   collector: 'Collect the news',
   editor: 'Edit with AI',

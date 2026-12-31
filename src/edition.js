@@ -1,7 +1,10 @@
 // Turns database rows into the input of the email renderer.
 import { scoreStory } from './rank.js';
 
-/** @param {any} row A row of the story_details view, with read_also. @returns {import('./email-render.js').Story} */
+/**
+ * @param {any} row A row of the story_details view, with read_also.
+ * @returns {import('./email-render.js').Story}
+ */
 export function toEmailStory(row) {
   const publishedMs = new Date(row.published_at).getTime();
   return {

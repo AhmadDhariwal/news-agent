@@ -68,7 +68,8 @@ function comparable({ nodes, connections }) {
 
 /**
  * Compares the editor with workflows/dist/.
- * @returns {Promise<Array<{ name: string, state: 'same' | 'changed' | 'missing', nodes: string[] }>>}
+ * @returns {Promise<Array<{ name: string, state: 'same' | 'changed' | 'missing',
+ *   nodes: string[] }>>}
  */
 export async function compareEditor() {
   const { code, output } = await compose([

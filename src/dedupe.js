@@ -629,7 +629,8 @@ export function extractDirections(title) {
 }
 
 /**
- * Order-sensitive token similarity (LCS Dice coefficient), so "A beats B" and "B beats A" stay separate.
+ * Order-sensitive token similarity (LCS Dice coefficient), so "A beats B" and "B beats A" stay
+ * separate.
  * @param {string} a Normalized text.
  * @param {string} b Normalized text.
  */

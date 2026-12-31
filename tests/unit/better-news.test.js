@@ -1,4 +1,5 @@
-// The rules of December 30: section, countries, repeats, mixed events, subjects, pictures, joins, places and deaths.
+// The rules of December 30: section, countries, repeats, mixed events, subjects, pictures, joins,
+// places and deaths.
 // All texts are invented. They have the form of mistakes in a real email.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -210,7 +211,8 @@ test('1. the section is checked before the choice, and the free place goes to an
     Math.min(without, settings.sections.pakistan.max),
   );
 
-  // The new section is saved, also when Gemini names it, and the section that lost a story comes first for the other texts.
+  // The new section is saved, also when Gemini names it, and the section that lost a story comes
+  // first for the other texts.
   const article = {
     id: 1,
     ai_mode: 'full',
@@ -1158,7 +1160,8 @@ test('the Moon, Mars and space are not put "in" a country, while space agencies 
     assert.match(res.refused[0]?.reason ?? '', /Moon, Mars or space "in" a country/, badUr);
   }
 
-  // Allowed phrasings: space agencies, launches from a place, moon sightings, and non-outer-space uses.
+  // Allowed phrasings: space agencies, launches from a place, moon sightings, and non-outer-space
+  // uses.
   for (const [goodEn, goodUr] of [
     [
       'The US space agency approved communication services for moon missions on Monday.',

@@ -6,7 +6,9 @@ const MAX_STORY_TEXT = 9000;
 const WORDS_FOR_FULL_READING = 350;
 
 /**
- * @typedef {{ id: number, ai_mode: string, source_name: string, ownership?: string | null, language: string, title: string, snippet: string, text?: string, published_ms?: number }} AiArticle
+ * @typedef {{ id: number, ai_mode: string, source_name: string, ownership?: string | null,
+ *   language: string, title: string, snippet: string, text?: string, published_ms?: number }}
+ *   AiArticle
  */
 
 /** @param {string} prompt The text of prompts/editor.md. @param {string} heading */
@@ -33,30 +35,42 @@ function geminiRequest(prompt, task, data, schema) {
 }
 
 /** Day and time in Pakistan, to see which report is the newest. */
-const timeOf = (/** @type {number} */ ms) =>
-  new Date(ms + 5 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
+const timeOf = (/** @type {number} */ ms) => {
+  const iso = new Date(ms + 5 * 3600000).toISOString();
+  return iso.slice(0, 16).replace('T', ' ');
+};
 const dayOf = (/** @type {number} */ ms) => new Date(ms + 5 * 3600000).toISOString().slice(0, 10);
+
+/** @param {string | null | undefined} ownership */
+function sourceTypeOf(ownership) {
+  if (!ownership) return null;
+  if (ownership === 'state') return 'state-controlled media';
+  return 'government source';
+}
 
 /** @param {AiArticle} article @param {string} text @param {(ms: number) => string} [format] */
 const forAi = (
   { id, source_name, ownership, language, title, published_ms },
   text,
   format = dayOf,
-) => ({
-  id,
-  source: source_name,
-  ...(ownership
-    ? { source_type: ownership === 'state' ? 'state-controlled media' : 'government source' }
-    : {}),
-  language,
-  ...(published_ms ? { published: format(published_ms) } : {}),
-  title,
-  text,
-});
+) => {
+  const sourceType = sourceTypeOf(ownership);
+  return {
+    id,
+    source: source_name,
+    ...(sourceType ? { source_type: sourceType } : {}),
+    language,
+    ...(published_ms ? { published: format(published_ms) } : {}),
+    title,
+    text,
+  };
+};
 
 /**
  * @param {string} prompt
- * @param {{ articles: Array<AiArticle & { linked_story_id: number | null, hint_story_id?: number | null, similar_article_ids?: number[] }>, recentStories: Array<{ id: number, headline: string }>, categories: string[] }} input
+ * @param {{ articles: Array<AiArticle & { linked_story_id: number | null, hint_story_id?: number |
+ *   null, similar_article_ids?: number[] }>, recentStories: Array<{ id: number,
+ *   headline: string }>, categories: string[] }} input
  */
 export function sortingRequest(prompt, { articles, recentStories, categories }) {
   const allowed = onlyAiAllowed(articles);
@@ -80,7 +94,8 @@ export function sortingRequest(prompt, { articles, recentStories, categories }) 
 
 /**
  * @param {string} prompt
- * @param {Array<{ story_id: number, headline: string, state: string, summary?: string | null }>} stories
+ * @param {Array<{ story_id: number, headline: string, state: string, summary?: string | null }>}
+ *   stories
  */
 export function joiningRequest(prompt, stories) {
   const data = {
@@ -95,7 +110,8 @@ export function joiningRequest(prompt, stories) {
 }
 
 /**
- * The texts of one story, together at most MAX_STORY_TEXT characters. The first article has the most room.
+ * The texts of one story, together at most MAX_STORY_TEXT characters. The first article has the
+ * most room.
  * @param {AiArticle[]} articles
  */
 function storyTexts(articles) {
@@ -109,7 +125,8 @@ function storyTexts(articles) {
 
 /**
  * What the answer for each story may contain. A short source allows only a short reading version.
- * @param {Array<{ story_id: number, is_lead?: boolean, previous: any, articles: AiArticle[] }>} stories
+ * @param {Array<{ story_id: number, is_lead?: boolean, previous: any, articles: AiArticle[] }>}
+ *   stories
  * @returns {import('./ai-schema.js').StoryRequest[]}
  */
 export function storyRequests(stories) {
@@ -142,7 +159,8 @@ export function storyRequests(stories) {
 
 /**
  * @param {string} prompt
- * @param {Array<{ story_id: number, is_lead?: boolean, previous: { headline: string, what_happened: string } | null, articles: AiArticle[], refused_because?: string }>} stories
+ * @param {Array<{ story_id: number, is_lead?: boolean, previous: { headline: string,
+ *   what_happened: string } | null, articles: AiArticle[], refused_because?: string }>} stories
  */
 export function writingRequest(prompt, stories) {
   const limits = new Map(storyRequests(stories).map((request) => [request.story_ref, request]));
@@ -163,7 +181,8 @@ export function writingRequest(prompt, stories) {
 /**
  * One question for each batch of stories, with everything that is needed to check the answer.
  * @param {string} prompt @param {any[][]} batches
- * @param {{ ai: any, budget: { deadline: string, edition_since: string, edition_limit: number }, isLastTry: boolean, mayWait?: boolean }} options
+ * @param {{ ai: any, budget: { deadline: string, edition_since: string, edition_limit: number },
+ *   isLastTry: boolean, mayWait?: boolean }} options
  */
 export function writingQuestions(prompt, batches, { ai, budget, isLastTry, mayWait = false }) {
   return batches.map((batch, index) => ({
@@ -177,7 +196,8 @@ export function writingQuestions(prompt, batches, { ai, budget, isLastTry, mayWa
 }
 
 /**
- * Reads the text of a Gemini answer. Errors that start with "No answer" mean that Gemini was not available.
+ * Reads the text of a Gemini answer. Errors that start with "No answer" mean that Gemini was not
+ * available.
  * @param {{ statusCode?: number, body?: any, error?: any }} response
  * @returns {string}
  */
