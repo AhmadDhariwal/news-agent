@@ -2,6 +2,36 @@
 
 Read this first when you continue the work. State on 1 January 2027.
 
+## The last try, numbers and original texts (1 January 2027, branch `better-coverage`, not merged or deployed)
+
+The seven points of the owner are done: entries 96 to 104 in `docs/decisions.md`, with tests for each in `tests/unit/editions/last-try.test.js`. 167 unit, 48 integration and 5 container tests pass.
+
+**Refused numbers of the earlier TEST email (stories 273, 279, 283, 305).** The refused texts were not saved and the old reason did not name the number, so the exact numbers cannot be proven. The old check already understood "$7 billion", "7 ارب", "سات ارب", "662 million" and "120.4 million". It wrongly refused the publication day of the report ("31 December", "2026"; likely for 273, 279 and 283), "66 کروڑ 20 لاکھ" (273), and "14 کروڑ 40 لاکھ" and "22 ارب 69 کروڑ" (305). These are corrected. The reason now names the number.
+
+### Real TEST email (1 January 2027, 04:08–04:12 in Karachi, local database)
+
+| | Before (03:34) | Now | Goal |
+| --- | --- | --- | --- |
+| Stories | 30 | 30 | at least 25 |
+| Without AI text | 8 | 0 | at most 3 |
+| Without text below the headline | – | 0 | 0 |
+| With "Why it matters" | 20 (67%) | 27 (90%) | at least 75% |
+| Gemini requests (failed) | 35 (2) | 24 (0) | at most 35 |
+| Seconds, memory | 374 s, 565 MiB | 258 s, 619 MiB | |
+
+12 of the 30 texts were written by the run before and used again, so an email from an empty start needs more requests.
+
+Faults found by reading all 30 stories against their sources:
+
+- 282: "three teams and seven other teams" in an eight-team event. It was a saved text from the earlier run. Saved texts are checked now too; this was tested after the email, not with a second one.
+- 256 (lead): "Reports differ: ISPR reports 45 deaths" is wrong. 45 is the total of militants killed in two provinces. The short version does not name ISPR.
+- 233: "25 dead" in the headline, while newer reports say about 60 feared or at least 65 dead. The story is about occupied Kashmir but is in the Pakistan section.
+- 353: a claim of the White House (Cuba's drone program "neutralized") stands in the headline as a fact.
+- 359: the diesel price was valid only until 31 December, and a newer report says petrol rose by Rs 2.
+- 231: other articles (fireworks, a yearly review) were joined to a story about inflation.
+- 354 and 279 may name the wrong day. The publication day counts as known, but it can differ from the day of the event.
+- 352 is a yearly review of the cricket team, which `isRoundUp` does not find. 351 has Latin letters inside an Urdu name.
+
 ## Better coverage (31 December 2026 – 1 January 2027, branch `better-coverage`, not merged or deployed)
 
 All 11 points of the owner are implemented and verified (entries 81 to 95 in `docs/decisions.md`):

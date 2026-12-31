@@ -1076,8 +1076,7 @@ test('both languages name the same person, and a name from an older time is refu
     1,
     'the name is in the source',
   );
-  // A name that only one language has is refused in the last try too (31 December 2026). The story
-  // then keeps the original text of one report.
+  // A name from the source that only one language has is accepted with a note in the last try.
   const minor = {
     names: [{ english: 'Lima', urdu: 'لیما' }],
     english: {
@@ -1096,8 +1095,8 @@ test('both languages name the same person, and a name from an older time is refu
     /only one language .* names Lima/,
   );
   const lastMinor = write(minor, { articles: [urduArticle], isLastTry: true });
-  assert.deepEqual(lastMinor.stories, []);
-  assert.match(lastMinor.refused[0].reason, /only one language .* names Lima/);
+  assert.deepEqual(lastMinor.refused, []);
+  assert.match(lastMinor.stories[0].note, /only one language .* names Lima/);
 });
 
 test('the Moon, Mars and space are not put "in" a country, while space agencies and launches stay allowed', () => {

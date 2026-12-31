@@ -206,18 +206,23 @@ function alike(left, right) {
 const GROUP_WORD =
   /\b(?:ministry|minister|council|committee|commission|court|crescent|cross|nations|union|party|movement|league|front|army|force|forces|guard|police|department|agency|authority|office|bank|board|house|company|group|university|institute|federation|association|organi[sz]ation|cup|championship|airport|street|road|river|sea|bay|state|province|district|north|south|east|west|new|central|national|international|federal|supreme|high)\b/i;
 
+// True for a name of two or more words that is not an office, a group or a country.
+export function looksLikePerson(english) {
+  const words = english.trim().split(/\s+/);
+  return (
+    words.length >= 2 &&
+    !GROUP_WORD.test(english) &&
+    words.every((word) => /^\p{Lu}[\p{L}'’.-]+$/u.test(word)) &&
+    !words.some((word) => CONCEPTS[word.toLowerCase()]) &&
+    countriesIn(english).length === 0
+  );
+}
+
 // True when both languages name two different people, such as "Tzachi Hanegbi" and "نیتزان الون".
 // Only names of two or more words are compared, because one word is often translated.
 export function areOtherNames(english, urdu) {
+  if (!looksLikePerson(english)) return false;
   const words = english.trim().split(/\s+/);
-  if (
-    words.length < 2 ||
-    GROUP_WORD.test(english) ||
-    !words.every((word) => /^\p{Lu}[\p{L}'’.-]+$/u.test(word)) ||
-    words.some((word) => CONCEPTS[word.toLowerCase()]) ||
-    countriesIn(english).length > 0
-  )
-    return false;
   const [left, right] = [words, normalizeTitle(urdu).split(' ')].map((list) =>
     list.map(soundsOf).filter((sounds) => sounds.length > 1),
   );

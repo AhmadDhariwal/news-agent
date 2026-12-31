@@ -541,12 +541,18 @@ test('9. names, places, dates, numbers and claims are the same in English and Ur
       /has the number 30/,
     ],
   ];
-  for (const [name, change, expected] of cases)
-    for (const isLastTry of [false, true]) {
-      const result = write(change, { isLastTry });
-      assert.deepEqual(result.stories, [], `${name}, last try: ${isLastTry}`);
-      assert.match(reason(result), expected, `${name}, last try: ${isLastTry}`);
+  for (const [name, change, expected] of cases) {
+    const first = write(change, { isLastTry: false });
+    assert.deepEqual(first.stories, [], name);
+    assert.match(reason(first), expected, name);
+    const last = write(change, { isLastTry: true });
+    if (/different/.test(String(expected))) {
+      assert.match(reason(last), expected, `${name}, last try: a contradiction stays refused`);
+    } else {
+      assert.deepEqual(last.refused, [], `${name}, last try`);
+      assert.match(last.stories[0].note, expected, `${name}, last try: a note`);
     }
+  }
 
   // A date given by only one language is refused on the first try, and becomes a note on the last
   // try instead of falling back to original text.

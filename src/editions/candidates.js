@@ -9,6 +9,7 @@ import {
   isGadgetNews,
   isLowPriorityTitle,
   isPicturePost,
+  isRoundUp,
   publisherOf,
   rankGroups,
 } from './rank.js';
@@ -112,6 +113,7 @@ export function chooseCandidates({ articles, pairs, nowMs, settings }) {
 const MAX_GADGET_IMPORTANCE = 3;
 
 const MAX_PICTURE_IMPORTANCE = 2;
+const MAX_ROUND_UP_IMPORTANCE = 2;
 
 // The place of a title that names other countries and nothing of Pakistan.
 const placeAbroad = (title) => {
@@ -216,6 +218,9 @@ export function sortedStories(candidates, answer, recentStories = []) {
     }
     if (members.every((candidate) => isPicturePost(candidate.title, candidate.snippet))) {
       importance = Math.min(importance, MAX_PICTURE_IMPORTANCE);
+    }
+    if (titles.every(isRoundUp)) {
+      importance = Math.min(importance, MAX_ROUND_UP_IMPORTANCE);
     }
 
     let base = story;

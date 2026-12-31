@@ -22,6 +22,10 @@ const PICTURE_TEXT =
 const PICTURE_EVENT =
   /\b(?:discover\w*|detect\w*|confirm\w*|found|finds?|launch\w*|land(?:s|ed|ing)?|crash\w*|announc\w*|kill\w*|dead|died|deaths?|arrest\w*|fake|leak\w*|bann?ed|award\w*|wins?|won|first(?:-ever)?|evidence|proves?|damage\w*|destr\w+|missing|attack\w*|strikes?|flood\w*|fire|court|police|study|scientists? (?:say|have))\b|دریافت|انکشاف|تصدیق|لانچ|ہلاک|جاں بحق|گرفتار|حملہ|حملے|تباہ|جعلی|پہلی بار|پولیس|عدالت|سیلاب/i;
 
+// Several events in one report. "Police round up suspects" and "Roundup weedkiller" are not one.
+const ROUND_UP =
+  /\b(?:news|crypto|market|markets|business|tech|technology|sports?|cricket|football|entertainment|showbiz|world|morning|evening|daily|weekly|monthly|annual|yearly)\s+(?:round-?\s?up|wrap(?:-?up)?|digest|recap)\b|\bround-?up\s*(?::|$)|^\s*round-?up\s*[:|–—-]|\bnews in brief\b|(?:خبروں کا (?:خلاصہ|راؤنڈ ?اپ)|نیوز راؤنڈ ?اپ|راؤنڈ ?اپ\s*(?::|$)|مختصر خبریں|اہم خبروں پر ایک نظر)/i;
+
 const BREAKING_PATTERNS = [
   /^\s*(?:breaking|urgent|just in|live updates?|developing)\s*[:\-—]/i,
   /\b(?:breaking news|just in|live updates?|developing story)\b/i,
@@ -48,7 +52,12 @@ export function publisherOf(article) {
 // True for lists, yearly round-ups, horoscopes, puzzles and trivia.
 export function isLowPriorityTitle(title) {
   const text = String(title ?? '');
-  return LOW_PRIORITY_PATTERNS.some((pattern) => pattern.test(text));
+  return isRoundUp(text) || LOW_PRIORITY_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+// True for a collection of several events, such as "Crypto News Roundup".
+export function isRoundUp(title) {
+  return ROUND_UP.test(String(title ?? '').trim());
 }
 
 // True for a picture with a description and no new event, such as "Image of the day".

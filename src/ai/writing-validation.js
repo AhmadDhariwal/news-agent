@@ -1,17 +1,19 @@
 // Validates written stories from Gemini against rules, lengths, and source facts.
 import { conceptsOf } from '../matching/match.js';
 import {
+  MIXED_EVENTS,
   cleanScript,
   countLongQuotes,
   fitBoth,
   inventedNumbers,
   longestCopiedRun,
-  MIXED_EVENTS,
+  numbersDoNotFit,
   numbersIn,
 } from '../text/check-text.js';
 import { normalizeTitle } from '../text/normalize.js';
 import { parseList } from './allowed.js';
 import {
+  contradiction,
   DEATHS,
   differentPeople,
   hasPlace,
@@ -25,10 +27,10 @@ import {
   overstatedHeadline,
   secondEvent,
   spaceInCountry,
-  unequalDates,
   unequalFact,
   unexplainedInWhy,
   withoutEmptySentences,
+  withoutPublishedDates,
 } from './writing-facts.js';
 import {
   ATTRIBUTION,
@@ -136,7 +138,15 @@ const isUrduText = (text) =>
   (text.match(/\p{Script=Arabic}/gu) ?? []).length >
   (text.match(/\p{Script=Latin}/gu) ?? []).length;
 
-function checkContent(content, language, knownNumbers, isLastTry) {
+// Refuses a number that is neither in the source nor the publication date of a report.
+function checkNumbers(text, { numbers, published }) {
+  const invented = inventedNumbers(withoutPublishedDates(text, published), numbers);
+  if (invented.length > 0) {
+    throw new Error(`has a number that is not in the source: ${invented.slice(0, 3).join(', ')}`);
+  }
+}
+
+function checkContent(content, language, known, isLastTry) {
   const clean = {};
   for (const field of TEXT_FIELDS) {
     const isRequired = REQUIRED_TEXT.includes(field);
@@ -150,9 +160,7 @@ function checkContent(content, language, knownNumbers, isLastTry) {
       if (text && isUrduText(text) !== (language === 'urdu')) {
         throw new Error('is in the wrong language');
       }
-      if (inventedNumbers(text, knownNumbers).length > 0) {
-        throw new Error('has a number that is not in the source');
-      }
+      checkNumbers(text, known);
       clean[field] = text || null;
     } catch (error) {
       // The story is complete without the optional parts, so a faulty one is only left out.
@@ -174,7 +182,7 @@ const wordCount = (paragraphs) => {
   return words.filter(Boolean).length;
 };
 
-function checkReading(story, request, knownNumbers, isLastTry) {
+function checkReading(story, request, known, isLastTry) {
   const [english, urdu] = ['english', 'urdu'].map((language) => {
     let paragraphs = [];
     if (Array.isArray(story[language]?.reading)) paragraphs = story[language].reading;
@@ -187,8 +195,10 @@ function checkReading(story, request, knownNumbers, isLastTry) {
     if (isUrduText(text) !== (language === 'urdu')) {
       throw new Error(`${language} reading version is in the wrong language`);
     }
-    if (inventedNumbers(text, knownNumbers).length > 0) {
-      throw new Error(`${language} reading version has a number that is not in the source`);
+    try {
+      checkNumbers(text, known);
+    } catch (error) {
+      throw new Error(`${language} reading version ${error.message}`);
     }
     if (countLongQuotes(text) > 1) {
       throw new Error(`${language} reading version has more than one quotation`);
@@ -278,9 +288,13 @@ export function validateWriting(
     const story = answers.get(request.story_ref);
     try {
       if (!story) throw new Error('missing from the answer');
-      const knownNumbers = numbersIn(request.source_text);
-      const english = checkContent(story.english, 'english', knownNumbers, isLastTry);
-      const urdu = checkContent(story.urdu, 'urdu', knownNumbers, isLastTry);
+      const published = [
+        ...(request.articles ?? []).map((article) => article.published_ms),
+        request.published_ms,
+      ].filter((ms) => ms > 0);
+      const known = { numbers: numbersIn(request.source_text), published };
+      const english = checkContent(story.english, 'english', known, isLastTry);
+      const urdu = checkContent(story.urdu, 'urdu', known, isLastTry);
       // A picture with a description is not news either.
       if (
         story.kind === 'picture' ||
@@ -306,8 +320,11 @@ export function validateWriting(
         { ...english, what_happened: short.english },
         { ...urdu, what_happened: short.urdu },
       ];
-      // Also refused in the last try: a claim must never look like a fact.
-      if (hidesClaim(story, ...shorts)) {
+      const misfit = numbersDoNotFit(shorts[0]);
+      if (misfit) throw new Error(misfit);
+      // Also refused in the last try: a claim must never look like a fact. Then one place is
+      // enough, the headline or any sentence, but in both languages.
+      if (hidesClaim(story, ...shorts, { isAnywhereEnough: isLastTry && !mayWait })) {
         throw new Error(
           `the headline and the first sentence must say in both languages whose claim it is: ${story.claim_by.english}`,
         );
@@ -403,28 +420,21 @@ export function validateWriting(
           content.conflicting_reports = null;
         });
       }
-      // Also refused in the last try: a place, a name, two different dates or a number that differs
-      // between the languages cannot be trusted. The story then keeps the original text of one
-      // report. A date named in only one language is asked again, and becomes a note on the last
-      // try.
-      const unequal = unequalFact(story, ...shorts, { onlyDifferentDates: true });
-      const singleDate = unequal
-        ? null
-        : unequalDates(
-            `${shorts[0].headline} ${shorts[0].what_happened}`,
-            `${shorts[1].headline} ${shorts[1].what_happened}`,
-          );
+      // In the first try both languages need the same places, names, numbers and dates. In the last
+      // try only a contradiction or a fact that is not in the source is refused, and the story
+      // keeps the original text of one report. A fact that one language leaves out is a note.
+      const wrong = contradiction(story, ...shorts, request.source_text, published);
+      if (wrong && isLastTry) throw new Error(wrong);
       const notes = [
         spaceInCountry(...shorts),
         missingFact(story, ...shorts, request.source_text),
         softOverstated,
-        singleDate,
+        unequalFact(story, ...shorts) ?? wrong,
       ].filter(Boolean);
       let note = notes.join('; ') || null;
       if (note && (!isLastTry || mayWait)) throw new Error(note);
-      if (unequal) throw new Error(unequal);
       try {
-        reading = checkReading(story, request, knownNumbers, isLastTry);
+        reading = checkReading(story, request, known, isLastTry);
       } catch (error) {
         if (!isLastTry) throw error;
         const readingNote = `saved without reading version: ${error.message}`;
@@ -450,8 +460,9 @@ export function validateWriting(
       let category = null;
       if (SECTIONS.includes(story.section)) category = story.section;
       let whatChanged = null;
-      if (request.has_previous && changed && inventedNumbers(changed, knownNumbers).length === 0) {
-        whatChanged = changed;
+      if (request.has_previous && changed) {
+        const invented = inventedNumbers(withoutPublishedDates(changed, published), known.numbers);
+        if (invented.length === 0) whatChanged = changed;
       }
       let kind = 'event';
       if (story.kind === 'reaction') kind = 'reaction';

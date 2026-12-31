@@ -1,10 +1,12 @@
 // Decides which stories are in an email, in which section, and why the others are left out.
+import { numbersDoNotFit } from '../text/check-text.js';
 import {
   coverageFactor,
   isFreshEnough,
   isMajorLoss,
   isPicturePost,
   isReactionTitle,
+  isRoundUp,
   isTradeOrPolicy,
   publishedMsOf,
   publisherOf,
@@ -64,6 +66,17 @@ const isEvent = (story) =>
 // A story that has an accepted AI text, or can still get one.
 const canBeExplained = (story) => story.is_waiting || story.is_ai !== false;
 
+// An original text is shown only with at least one sentence below its headline.
+const isOriginal = (story) => !story.is_waiting && story.is_ai === false;
+function hasNoText(story) {
+  const contents = [story.content_en, story.content_ur].filter(Boolean);
+  return (
+    !story.is_waiting &&
+    contents.length > 0 &&
+    contents.every((content) => !String(content.what_happened ?? '').trim())
+  );
+}
+
 const idOf = (story) => story.story_id ?? story.id;
 
 // Plans the stories for one edition, returning `{ chosen, left_out }` with `chosen` in email order
@@ -91,6 +104,15 @@ export function planEdition(
         )
       )
         reasons.set(story, 'only a picture');
+      else if (
+        isRoundUp(story.headline) ||
+        isRoundUp(story.content_en?.headline ?? story.content_ur?.headline)
+      )
+        reasons.set(story, 'only a round-up');
+      else if (hasNoText(story)) reasons.set(story, 'no text below the headline');
+      // A text saved before this rule. New texts are refused before they are saved.
+      else if (story.is_ai && story.content_en && numbersDoNotFit(story.content_en))
+        reasons.set(story, 'numbers in the text do not fit together');
       else if (story.importance < (settings.min_importance ?? 4))
         reasons.set(story, 'not important enough');
       else if (
@@ -116,6 +138,8 @@ export function planEdition(
 
   // Returns why a story cannot be added yet, or null. `isStrict` applies the soft topic limit.
   const obstacle = (story, bound, isStrict) => {
+    if (isOriginal(story) && count(isOriginal) >= (settings.max_without_ai ?? 3))
+      return 'enough stories without AI text';
     const section = sections[story.category] ?? { min: 2, max: 4 };
     if (inSection(story.category).length >= section[bound]) return 'section is full';
     if (story.event_id && count((other) => other.event_id === story.event_id) >= MAX_PER_EVENT)

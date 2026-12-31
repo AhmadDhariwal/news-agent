@@ -30,7 +30,7 @@ test('a forgotten article and a refused story are asked again, and the backup mo
       3,
     );
     assert.deepEqual(await s.rows('SELECT attempt, reason FROM story_refusals'), [
-      { attempt: 1, reason: 'english what_happened has a number that is not in the source' },
+      { attempt: 1, reason: 'english what_happened has a number that is not in the source: 98765' },
     ]);
   } finally {
     await s.close();

@@ -511,11 +511,22 @@ test('a claim of one side is never a fact in the headline or the first sentence 
     claim,
     'in Urdu',
   );
+  // In the last try the source may stand anywhere, but it is never missing in a language.
+  assert.deepEqual(
+    strike({ headline: '28 killed in Saudi airstrike in Yemen' }, { isLastTry: true }).refused,
+    [],
+    'the first sentence names the Houthis',
+  );
   assert.match(
-    strike({ headline: '28 killed in Saudi airstrike in Yemen' }, { isLastTry: true }).refused[0]
-      .reason,
+    strike(
+      {
+        headline: '28 killed in Saudi airstrike in Yemen',
+        what: 'A Saudi airstrike killed 28 people in Mocha, Yemen.',
+      },
+      { isLastTry: true },
+    ).refused[0].reason,
     claim,
-    'also in the last try',
+    'missing completely in English',
   );
   assert.deepEqual(
     strike({ headline: '28 killed in Saudi airstrike in Yemen', claim_by: null }).refused,
@@ -554,12 +565,9 @@ test('both languages have the same place, names and numbers', () => {
     }).refused[0].reason,
     /has the number 28/,
   );
-  assert.match(
-    strike({ place: null, ur: without('یمن کے شہر موخا', 'یمن') }, { isLastTry: true }).refused[0]
-      .reason,
-    /names Mocha/,
-    'refused in the last try too, so the original text of one report is shown',
-  );
+  const last = strike({ place: null, ur: without('یمن کے شہر موخا', 'یمن') }, { isLastTry: true });
+  assert.deepEqual(last.refused, []);
+  assert.match(last.stories[0].note, /names Mocha/, 'accepted with a note in the last try');
   assert.deepEqual(
     write({ place: { english: 'Karachi, Pakistan', urdu: 'کراچی، پاکستان' } }).refused,
     [],

@@ -45,10 +45,10 @@ Six stages, one per coloured note.
 1. **Load new articles**, **Group and rank**: titles are compared inside PostgreSQL. Only almost identical ones are joined in code. All others go to Gemini with a hint. The result is a queue of batches.
 2. **Take the next batch**, **Anything to sort?**, **Load recent stories**, **Prepare the sorting question**, **Ask Gemini to sort**, **Use the answer or a simple rule**, **Save the stories**, and back to the start. What Gemini forgot goes back into the queue once. After that a simple rule decides.
 3. **Load the stories to join**, **Prepare the joining question**, **Ask Gemini to join**, **Plan the joins**, **Save the joins**: one question about all stories, because separate batches cannot see that two stories are one event.
-4. **Load the stories that need text**, **Choose the stories**: the lead first, then one story of each section in turn, then the stories that are not in this email.
+4. **Load the stories that need text**, **Choose the stories**: the lead first, then the most important stories (equal ones by section in turn), then the stories that are not in this email.
 5. **Read the articles**: more text from the feed, or from the article page where that is allowed. It exists only during this run. For that reason this workflow does not save its executions, and you cannot open an old one.
 6. **Anything for this email?**, **Prepare the writing questions**, **Ask Gemini to write**, **Use the good texts**, **Save the good texts**: several questions at the same time. Every story is checked alone, and a refused one is saved with its reason in `story_refusals`.
-7. **Any refused stories?**, **Prepare the second try**, **Ask Gemini once more**, **Use the text or the original**, **Save the last texts**: smaller batches, with the reason. A story for this email that still has no text gets the original text of one article.
+7. **Any refused stories?**, **Prepare the second try**, **Ask Gemini once more**, **Use the text or the original**, **Save the last texts**: smaller batches, with the reason. A story for this email that still has no text gets the original text of one article, without photo captions. If nothing is left below the headline, it is not shown.
 8. **Prepare the other questions**, **Any other stories?**, **Ask Gemini to write the others**, **Use the other texts**, **Save the other texts**: only now the stories that are not in this email, with one try. The others wait.
 9. **Count the requests**, **Summarize**.
 

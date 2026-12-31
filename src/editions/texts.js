@@ -6,7 +6,9 @@ import {
   mayBeSameEvent,
 } from '../matching/same-story.js';
 import { placeOfStory } from '../places/story-place.js';
+import { withoutCaptions } from '../text/captions.js';
 import { MIXED_EVENTS, wholeSentences } from '../text/check-text.js';
+import { normalizeTitle } from '../text/normalize.js';
 import { planEdition, takeTurns } from './edition-plan.js';
 import { countMajorPublishers } from './rank.js';
 
@@ -37,8 +39,11 @@ function contentOfWaiting(story) {
   return Object.fromEntries(entries);
 }
 
+// The most important stories first. Stories of the same importance keep their order.
+const byImportance = (stories) => [...stories].sort((a, b) => b.importance - a.importance);
+
 // Picks the stories that need text: first those for this email, then every other good and fresh
-// one. The lead is first, and the sections take turns. Restricted headlines are only counted here.
+// one. The lead is first, then the most important ones; equal ones take turns by section. Restricted headlines are only counted here.
 // Returns each story with `is_selected` and `is_lead`.
 export function chooseStoriesToWrite({
   waiting,
@@ -65,16 +70,16 @@ export function chooseStoriesToWrite({
   });
   const { chosen, left_out } = planEdition(all, { settings, nowMs, slot, isSameSubject });
   const isUseful = (reason) =>
-    !['not important enough', 'too old', 'only a picture'].includes(reason);
+    !['not important enough', 'too old', 'only a picture', 'only a round-up'].includes(reason);
   const [lead, ...rest] = chosen;
 
   const ordered = [];
   if (lead) ordered.push({ ...lead, is_selected: true, is_lead: true });
-  for (const story of takeTurns(rest)) {
+  for (const story of byImportance(takeTurns(rest))) {
     ordered.push({ ...story, is_selected: true, is_lead: false });
   }
   const extra = left_out.filter(({ reason }) => isUseful(reason)).map(({ story }) => story);
-  for (const story of takeTurns(extra)) {
+  for (const story of byImportance(takeTurns(extra))) {
     ordered.push({ ...story, is_selected: false, is_lead: false });
   }
   return ordered.filter((story) => story.is_waiting).slice(0, settings.max_written ?? 60);
@@ -91,9 +96,16 @@ export function orderArticles(articles) {
   );
 }
 
+// The summary of a publisher without photo captions and credits. Empty when only the headline,
+// a caption or a cut sentence is left.
+function summaryOf(article) {
+  const text = wholeSentences(withoutCaptions(article.snippet));
+  return normalizeTitle(text) === normalizeTitle(article.title) ? '' : text;
+}
+
 const originalText = (article) => ({
   headline: article.title,
-  what_happened: wholeSentences(article.snippet),
+  what_happened: summaryOf(article),
   why_it_matters: null,
   background: null,
   conflicting_reports: null,
@@ -187,20 +199,22 @@ export function collectTexts(stories, questions, answers, attempt) {
 }
 
 // The version of a story without AI. Uses one article only, in its own language, so two reports
-// are never mixed.
+// are never mixed. A story without any text below the headline gets no version: it is not shown,
+// and Gemini can try it again for the next edition.
 export function originalVersions(stories) {
-  return stories.map((story) => {
+  return stories.flatMap((story) => {
     const allowed = story.articles.filter((article) => article.ai_mode === 'full');
     let pool = story.articles;
     if (allowed.length > 0) pool = allowed;
     const withoutBody = pool.map((item) => ({ ...item, text: undefined }));
-    const [article] = orderArticles(withoutBody);
+    const article = orderArticles(withoutBody).find((item) => summaryOf(item) !== '');
+    if (!article) return [];
 
     const contents = { content_en: null, content_ur: null };
     if (article.language === 'en') contents.content_en = originalText(article);
     if (article.language === 'ur') contents.content_ur = originalText(article);
 
-    return {
+    const version = {
       story_id: story.story_id,
       ...placeOfStory({ ...story, is_ai: false, ...contents }),
       what_changed: null,
@@ -211,15 +225,17 @@ export function originalVersions(stories) {
       text_source: 'feed_summary',
       sources: [sourceRow(article)],
     };
+    return [version];
   });
 }
 
-// What the second try gets. A story that mixed two events is asked again with the reports about
+// What the second try gets, the lead first and then the most important stories. A story that mixed two events is asked again with the reports about
 // its main event only.
 export function storiesToWriteAgain(stories, refused) {
   const reasons = new Map(refused.map(({ story_id, reason }) => [story_id, reason]));
-  return stories
-    .filter((story) => story.is_selected && reasons.has(story.story_id))
+  const again = stories.filter((story) => story.is_selected && reasons.has(story.story_id));
+  return byImportance(again)
+    .sort((a, b) => Number(Boolean(b.is_lead)) - Number(Boolean(a.is_lead)))
     .map((story) => {
       const reason = reasons.get(story.story_id) ?? '';
       const retry = { ...story, refused_because: reason };
@@ -231,7 +247,8 @@ export function storiesToWriteAgain(stories, refused) {
 }
 
 // The order for the stories not in this email yet. When a finished story (`versions`) moved to
-// another section, its old section has a free place, so other stories of that section go first.
+// another section or has no AI text, its old section has a free place in this email, so other
+// stories of that section go first. After that the most important ones.
 export function orderOthers(stories, versions) {
   const sectionOf = new Map();
   for (const version of versions) {
@@ -251,5 +268,8 @@ export function orderOthers(stories, versions) {
   );
   return stories
     .filter((story) => !story.is_selected)
-    .sort((a, b) => Number(lost.has(b.category)) - Number(lost.has(a.category)));
+    .sort(
+      (a, b) =>
+        Number(lost.has(b.category)) - Number(lost.has(a.category)) || b.importance - a.importance,
+    );
 }

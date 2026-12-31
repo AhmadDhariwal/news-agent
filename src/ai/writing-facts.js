@@ -1,9 +1,10 @@
 // Checks places, people, deaths, claims, and second events in written stories.
-import { areOtherNames, conceptsOf, placesOf } from '../matching/match.js';
+import { toAsciiDigits } from '../matching/dedupe.js';
+import { areOtherNames, conceptsOf, looksLikePerson, placesOf } from '../matching/match.js';
 import { allCountries, countriesIn, countryById, readCountries } from '../places/countries.js';
 import { isPlaceInPakistan, namesPakistan } from '../places/pakistan.js';
 import { isVaguePlace } from '../places/story-place.js';
-import { numbersIn, sentencesOf, unequalNumbers } from '../text/check-text.js';
+import { numbersIn, numbersOnOneSide, sentencesOf, unequalNumbers } from '../text/check-text.js';
 import { normalizeTitle } from '../text/normalize.js';
 import { ATTRIBUTION, NOTHING, URDU_ATTRIBUTION } from './writing-schema.js';
 
@@ -80,10 +81,46 @@ export const isPair = (pair) =>
 export const hasPlace = (story) =>
   isPair(story.place) && !isVaguePlace(story.place.english) && !isVaguePlace(story.place.urdu);
 
+const URDU_LETTER_NAMES = Object.fromEntries(
+  (
+    'A:اے B:بی C:سی D:ڈی E:ای F:ایف G:جی H:ایچ I:آئی J:جے K:کے L:ایل M:ایم ' +
+    'N:این O:او P:پی Q:کیو R:آر S:ایس T:ٹی U:یو V:وی W:ڈبلیو X:ایکس Y:وائی Z:زیڈ'
+  )
+    .split(' ')
+    .map((pair) => pair.split(':')),
+);
+const initialsOf = (name) => (name.match(/(?<![\p{L}])\p{Lu}(?=\p{Ll})/gu) ?? []).join('');
+
+// "ISPR", "آئی ایس پی آر" and "Inter-Services Public Relations" are one name.
+function hasShortName(text, name) {
+  const short = /^[A-Z]{2,}$/.test(name.trim()) ? name.trim() : initialsOf(name);
+  if (short.length < 3) return false;
+  const inUrdu = Array.from(short, (letter) => URDU_LETTER_NAMES[letter] ?? letter).join(' ');
+  return (
+    new RegExp(`\\b${short}\\b`).test(text) ||
+    initialsOf(text).includes(short) ||
+    normalizeTitle(text).includes(normalizeTitle(inUrdu))
+  );
+}
+
 // A claim of one side needs its name and a word such as "say" in the headline and first sentence.
-export function hidesClaim(story, english, urdu) {
+// In the last try one place is enough in each language: the headline or any sentence.
+export function hidesClaim(story, english, urdu, { isAnywhereEnough = false } = {}) {
   // What a side says about its own action, such as "we bombed Havana", is not disputed.
   if (!isPair(story.claim_by) || story.claim_about === 'own_reason') return false;
+  if (isAnywhereEnough) {
+    const namesSource = ({ headline, what_happened }, name, verb) =>
+      [headline, ...sentencesOf(what_happened)].some(
+        (text, index) =>
+          (hasName(text, name) || hasShortName(text, story.claim_by.english)) &&
+          // "23 killed: ISPR" in a headline also says who claims it.
+          (verb.test(text) || (index === 0 && /[:：]/.test(text))),
+      );
+    return !(
+      namesSource(english, story.claim_by.english, ATTRIBUTION) &&
+      namesSource(urdu, story.claim_by.urdu, URDU_ATTRIBUTION)
+    );
+  }
   return (
     [english.headline, sentencesOf(english.what_happened)[0] ?? ''].some(
       (text) => !hasName(text, story.claim_by.english) || !ATTRIBUTION.test(text),
@@ -172,7 +209,7 @@ export function spaceInCountry(english, urdu) {
 }
 
 // The place, and names and numbers that only one language has.
-export function unequalFact(story, english, urdu, { onlyDifferentDates = false } = {}) {
+export function unequalFact(story, english, urdu) {
   const [en, ur] = [english, urdu].map((content) => `${content.headline} ${content.what_happened}`);
   // A reader in Pakistan knows where Rawalpindi is, and that a petrol price is for Pakistan.
   // "The American government" also says where: a country counts in every form.
@@ -190,7 +227,10 @@ export function unequalFact(story, english, urdu, { onlyDifferentDates = false }
     !/^\s*Pakistan\s*$/i.test(story.place.english) &&
     !(isPlaceIn(en, story.place.english) && isPlaceIn(ur, story.place.urdu))
   ) {
-    return `the short version does not say in both languages where it happened: ${story.place.english}`;
+    return (
+      `the short version does not say in both languages where it happened: ${story.place.english}. ` +
+      'If somebody only spoke there, it is not the place: use the place of the event, or null'
+    );
   }
   let names = [];
   if (Array.isArray(story.names)) names = story.names;
@@ -202,7 +242,90 @@ export function unequalFact(story, english, urdu, { onlyDifferentDates = false }
   if (numbers.length > 0) {
     return `only one language of the short version has the number ${numbers[0]}`;
   }
-  return unequalDates(en, ur, { onlyDifferent: onlyDifferentDates });
+  return unequalDates(en, ur);
+}
+
+// Known cities and provinces. "Karachi" and "Sindh" do not contradict each other.
+const CITIES = new Set(['karachi', 'lahore', 'peshawar', 'quetta', 'delhi', 'mumbai']);
+const PROVINCES = new Set(['punjab', 'sindh', 'balochistan', 'kp', 'gilgit', 'kashmir']);
+const placeKind = (place) => {
+  if (CITIES.has(place)) return 'city';
+  if (PROVINCES.has(place)) return 'province';
+  return countryById(place) ? 'country' : 'other';
+};
+
+function differentPlaces(story, en, ur) {
+  if (hasPlace(story)) {
+    const [left, right] = [countriesIn(story.place.english), countriesIn(story.place.urdu)];
+    const isOther = left.length > 0 && right.length > 0 && !left.some((id) => right.includes(id));
+    const [city, urduCity] = [story.place.english, story.place.urdu].map(
+      (place) => place.split(/[,،]/)[0],
+    );
+    if (isOther || areOtherNames(city, urduCity)) return [story.place.english, story.place.urdu];
+  }
+  const [left, right] = [placesOf(en), placesOf(ur)];
+  const onlyEnglish = left.filter((place) => !right.includes(place));
+  const onlyUrdu = right.filter((place) => !left.includes(place));
+  for (const place of onlyEnglish) {
+    const other = onlyUrdu.find((one) => placeKind(one) === placeKind(place));
+    if (other && placeKind(place) !== 'other') return [place, other];
+  }
+  return null;
+}
+
+// What makes a text wrong in the last try: the two languages contradict each other (two different
+// people, places, dates or numbers), or one language has a fact that is not in the source.
+// A fact from the source that only one language has is no contradiction. Returns the reason or null.
+export function contradiction(story, english, urdu, source, publishedMs = []) {
+  const [en, ur] = [english, urdu].map((content) => `${content.headline} ${content.what_happened}`);
+  const dates = unequalDates(en, ur, { onlyDifferent: true });
+  if (dates) return dates;
+  const places = differentPlaces(story, en, ur);
+  if (places) return `the two languages name different places: ${places.join(' and ')}`;
+
+  const isInSource = (pair) =>
+    [pair.english, pair.urdu].some(
+      (name) =>
+        hasName(source, name) || countriesIn(name).some((id) => countriesIn(source).includes(id)),
+    ) || hasShortName(source, pair.english);
+  if (hasPlace(story)) {
+    const [city, urduCity] = [story.place.english, story.place.urdu].map(
+      (place) => place.split(/[,،]/)[0],
+    );
+    if (
+      hasName(en, city) !== hasName(ur, urduCity) &&
+      !isInSource({ english: city, urdu: urduCity })
+    ) {
+      return `only one language names the place ${city}, and it is not in the source`;
+    }
+  }
+  const names = (Array.isArray(story.names) ? story.names : []).filter(isPair);
+  const onlyEnglish = names.filter((pair) => hasName(en, pair.english) && !hasName(ur, pair.urdu));
+  const onlyUrdu = names.filter((pair) => !hasName(en, pair.english) && hasName(ur, pair.urdu));
+  const invented = [...onlyEnglish, ...onlyUrdu].find((pair) => !isInSource(pair));
+  if (invented) {
+    return `only one language names ${invented.english}, and it is not in the source`;
+  }
+  const [person, other] = [onlyEnglish, onlyUrdu].map((pairs) =>
+    pairs.find((pair) => looksLikePerson(pair.english)),
+  );
+  if (person && other) {
+    return `the two languages name different people: ${person.english} and ${other.english}`;
+  }
+
+  // Dates were compared above. A year in one text says nothing about a price in the other one.
+  const [left, right] = numbersOnOneSide(withoutDates(en), withoutDates(ur));
+  if (left.length > 0 && right.length > 0) {
+    return `the two languages give different numbers: ${left[0]} and ${right[0]}`;
+  }
+  const known = [...numbersIn(source), ...publishedMs.map((ms) => dayInPakistan(ms).day)];
+  const unknown = numbersOnOneSide(en, ur)
+    .flat()
+    .find((number) => number < 10 && !known.includes(number));
+  if (unknown !== undefined) {
+    return `only one language has the number ${unknown}, and it is not in the source`;
+  }
+  return null;
 }
 
 // Days of the week and MONTH_NAMES in both languages. In Urdu a day counts only with "کو",
@@ -254,6 +377,70 @@ function datesIn(text, language) {
   return found;
 }
 
+const MONTH_PATTERN = MONTH_NAMES.flatMap(([english, urdu]) => [
+  `${english.slice(0, 3)}(?:${english.slice(3)})?\\b\\.?`,
+  urdu,
+]).join('|');
+const DAY_AND_MONTH = new RegExp(
+  `(?<![\\d.])(\\d{1,2})(?:st|nd|rd|th)?(?: of)?\\s+(${MONTH_PATTERN})(?:[,،]?\\s+((?:19|20)\\d\\d))?|` +
+    `(?<!\\p{L})(${MONTH_PATTERN})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:[,،]?\\s+((?:19|20)\\d\\d))?`,
+  'giu',
+);
+const YEAR_ALONE = /(?<![\d.,])((?:19|20)\d\d)(?![\d%]|[.,]\d)/g;
+const monthNumber = (word) =>
+  1 +
+  MONTH_NAMES.findIndex(
+    ([english, urdu]) => word === urdu || english.slice(0, 3) === word.toLowerCase().slice(0, 3),
+  );
+const dayInPakistan = (ms) => {
+  const date = new Date(ms + 5 * 3600000);
+  return { day: date.getUTCDate(), month: date.getUTCMonth() + 1, year: date.getUTCFullYear() };
+};
+
+// All dates with a day and a month: "31 December 2026", "December 31" and "31 دسمبر".
+function replaceDates(text, change) {
+  return toAsciiDigits(text).replace(DAY_AND_MONTH, (part, d1, m1, y1, m2, d2, y2) =>
+    change(part, { day: Number(d1 ?? d2), month: monthNumber(m1 ?? m2), year: Number(y1 ?? y2) }),
+  );
+}
+const withoutDates = (text) => replaceDates(text, () => ' ; ').replace(YEAR_ALONE, ' ; ');
+
+// The publication day of a report is given to Gemini, so "on 31 December 2026" is not invented when
+// the report itself says only "today". Every other date must be in the source.
+export function withoutPublishedDates(text, publishedMs) {
+  const days = publishedMs.map(dayInPakistan);
+  const isPublished = ({ day, month, year }) =>
+    days.some(
+      (own) => own.day === day && own.month === month && (Number.isNaN(year) || own.year === year),
+    );
+  return replaceDates(text, (part, date) => (isPublished(date) ? ' ; ' : part)).replace(
+    YEAR_ALONE,
+    (part, year) => (days.some((own) => own.year === Number(year)) ? ' ; ' : part),
+  );
+}
+
+// Two different days of the same month, such as "30 December" and "31 دسمبر".
+function differentDays(english, urdu) {
+  const [en, ur] = [english, urdu].map((text) => {
+    const found = [];
+    replaceDates(text, (part, date) => {
+      found.push(date);
+      return part;
+    });
+    return found;
+  });
+  const isIn = (list, one) =>
+    list.some((other) => other.day === one.day && other.month === one.month);
+  const left = en.find((one) => !isIn(ur, one));
+  const right = ur.find((one) => !isIn(en, one));
+  if (!left || !right) return null;
+  const name = ({ day, month }) => {
+    const [word] = MONTH_NAMES[month - 1];
+    return `${day} ${word[0].toUpperCase()}${word.slice(1)}`;
+  };
+  return `the two languages give different dates: ${name(left)} and ${name(right)}`;
+}
+
 // A day or a month that only one language names, or two different ones.
 export function unequalDates(english, urdu, { onlyDifferent = false } = {}) {
   const [en, ur] = [datesIn(english, 'en'), datesIn(urdu, 'ur')];
@@ -262,6 +449,8 @@ export function unequalDates(english, urdu, { onlyDifferent = false } = {}) {
   const name = (day) => day[0].toUpperCase() + day.slice(1);
   if (onlyEnglish.length > 0 && onlyUrdu.length > 0)
     return `the two languages give different dates: ${name(onlyEnglish[0])} and ${name(onlyUrdu[0])}`;
+  const otherDays = differentDays(english, urdu);
+  if (otherDays) return otherDays;
   if (!onlyDifferent && (onlyEnglish.length > 0 || onlyUrdu.length > 0))
     return `only one language of the short version gives the date ${name([...onlyEnglish, ...onlyUrdu][0])}`;
   return null;

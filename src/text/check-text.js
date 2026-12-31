@@ -105,7 +105,13 @@ const UNITS = {
   سات: 7,
   آٹھ: 8,
   نو: 9,
+  ڈیڑھ: 1.5,
+  ڈھائی: 2.5,
+  اڑھائی: 2.5,
 };
+// "a million" and "half a billion": only in front of a scale word.
+const BEFORE_SCALE = { a: 1, an: 1, half: 0.5 };
+const AND = new Set(['and', 'اور']);
 
 // The numbers in a text, each with the value it has together with its scale word or next number.
 function readNumbers(text) {
@@ -127,6 +133,19 @@ function readNumbers(text) {
       value = Number(word);
     } else {
       value = SMALL_NUMBERS[word] ?? UNITS[word];
+      if (word === 'half' && words[i + 1] === 'a') i += 1;
+      const scaleWord = words[i + 1] ?? '';
+      if (value === undefined && scaleWord.length > 2 && SCALES[scaleWord]) {
+        value = BEFORE_SCALE[word];
+      }
+      // "ساڑھے تین" is 3.5.
+      if (word === 'ساڑھے') {
+        const next = UNITS[words[i + 1]] ?? SMALL_NUMBERS[words[i + 1]] ?? Number(words[i + 1]);
+        if (next >= 1) {
+          value = next + 0.5;
+          i += 1;
+        }
+      }
     }
     if (value === undefined) continue;
     if (SMALL_NUMBERS[word] >= 20 && UNITS[words[i + 1]]) {
@@ -148,12 +167,13 @@ function readNumbers(text) {
       i += 2;
     }
     found.push(value);
+    const plain = value;
     let end = i + 1;
     for (; SCALES[words[end]]; end += 1) {
       value *= SCALES[words[end]];
       found.push(value);
     }
-    parts.push({ value, start, end, values: [value], isDigits });
+    parts.push({ value, plain, start, end, values: [value], isDigits });
   }
   // "18 ارب 85 کروڑ" is 18.85 billion, and "36 روپے 82 پیسے" is 36.82.
   parts.forEach((part, index) => {
@@ -171,6 +191,25 @@ function readNumbers(text) {
     part.values.push(together);
     next.values.push(together);
   });
+  // "one hundred and twenty" is 120, and "1 کھرب 22 ارب 69 کروڑ" is one amount of three parts.
+  for (let first = 0; first < parts.length; first += 1) {
+    let last = first;
+    let total = parts[first].value;
+    while (parts[last + 1]) {
+      const [part, next] = [parts[last], parts[last + 1]];
+      const hasScale = part.end - part.start > 1 && part.value >= 100;
+      const isBeside =
+        next.start === part.end || (next.start === part.end + 1 && AND.has(words[part.end]));
+      if (!hasScale || !isBeside || next.value >= part.value) break;
+      total += next.value;
+      last += 1;
+    }
+    if (last > first) {
+      found.push(total);
+      for (const part of parts.slice(first, last + 1)) part.values.push(total);
+      first = last;
+    }
+  }
   return { found, parts };
 }
 
@@ -179,7 +218,8 @@ function readNumbers(text) {
 export const numbersIn = (text) => readNumbers(text).found;
 
 // Numbers of 10 or more that the source does not have (known is the source's numbers).
-// Another scale or normal rounding is accepted.
+// Another scale or normal rounding is accepted. An amount in two parts counts as one:
+// "22 ارب 69 کروڑ" is 22.69 billion.
 export function inventedNumbers(text, known) {
   const isKnown = (value) =>
     known.some((other) =>
@@ -189,32 +229,32 @@ export function inventedNumbers(text, known) {
           Math.abs(value * scale - other) <= other * 0.02,
       ),
     );
-  // "1.7 trillion" is fine when either form is known, so each number is checked together with its
-  // scaled forms.
-  const plain = numbersIn(
-    text.replace(
-      new RegExp(`(?<=\\d)\\s*(?:${Object.keys(SCALES).join('|')})(?![\\p{L}])`, 'giu'),
-      ' ',
-    ),
-  );
-  return plain.filter((value) => value >= 10 && !isKnown(value));
+  const invented = readNumbers(text)
+    .parts.filter(
+      ({ value, plain, values }) => value >= 10 && ![plain, ...values].some((one) => isKnown(one)),
+    )
+    .map(({ value }) => value);
+  return [...new Set(invented)];
 }
 
-// Numbers in digits that the other text does not have, in digits or words.
+// Numbers in digits that the other text does not have, in digits or words, for each side.
 // A number word alone proves nothing: "انیس" is 19 and the name Anis.
-export function unequalNumbers(left, right) {
+export function numbersOnOneSide(left, right) {
   const [a, b] = [readNumbers(left).parts, readNumbers(right).parts];
   const missing = (own, other) => {
     const known = other.flatMap(({ values }) => values);
-    return own
+    const only = own
       .filter(
         ({ values, isDigits }) =>
           isDigits && !values.some((one) => known.some((two) => Math.abs(one - two) <= two * 0.02)),
       )
       .map(({ value }) => value);
+    return [...new Set(only)];
   };
-  return [...new Set([...missing(a, b), ...missing(b, a)])];
+  return [missing(a, b), missing(b, a)];
 }
+
+export const unequalNumbers = (left, right) => [...new Set(numbersOnOneSide(left, right).flat())];
 
 export function sentencesOf(text) {
   return text
@@ -320,4 +360,35 @@ export function countLongQuotes(text) {
   return (text.match(/["“][^"“”]+["”]|(?<!\p{L})[‘'][^‘’']+[’'](?!\p{L})/gu) ?? []).filter(
     (quote) => quote.split(/\s+/).length >= 5,
   ).length;
+}
+
+const COUNT = '(\\d+|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|sixteen|twenty)';
+const LISTED = new RegExp(
+  `((?:[^,.;]+,\\s*)*[^,.;]+?),?\\s+and\\s+${COUNT}\\s+other\\s+(\\p{L}+?)s?\\b`,
+  'iu',
+);
+
+// "Three teams and seven other teams" cannot play in an eight-team event. Only a clear case is
+// found: a total and its parts with the same word. Returns the reason, or null.
+export function numbersDoNotFit({ headline, what_happened }) {
+  const text = `${headline}. ${what_happened}`;
+  for (const sentence of [headline, ...sentencesOf(what_happened)]) {
+    const [, list, others, noun] = LISTED.exec(sentence) ?? [];
+    if (!noun) continue;
+    const total = new RegExp(
+      `\\b${COUNT}[- ]${noun}\\b(?!s)|\\b(?:of|with|between|among|for) ${COUNT} ${noun}s\\b`,
+      'i',
+    ).exec(text);
+    if (!total) continue;
+    const [all] = numbersIn(total[1] ?? total[2]);
+    const [rest] = numbersIn(others);
+    // "Three teams and seven others", or the names "Pakistan, New Zealand, Bangladesh and seven".
+    const counted = new RegExp(`\\b${COUNT}\\s+${noun}s?$`, 'i').exec(list.trim());
+    const items = list.split(',').filter((item) => !/^\s*(?:On|In|At|After|Before)\b/.test(item));
+    const named = counted ? numbersIn(counted[1])[0] : Math.max(1, items.length);
+    if (named + rest > all) {
+      return `the numbers do not fit together: ${named} and ${rest} other ${noun}s are more than ${all}`;
+    }
+  }
+  return null;
 }
