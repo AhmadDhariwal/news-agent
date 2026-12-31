@@ -47,6 +47,17 @@ You can also run the same script locally with `npm run check-feeds:render` (expe
 
 `.github/workflows/test.yml` runs on every push to `main` and pull request, with read-only permissions (`contents: read`), `persist-credentials: false`, and no secrets. It runs two jobs: `news` (`npm ci`, `npm run format:check`, `npm test`) and `website` in `web/` (`npm ci`, `npm run format:check`, `npm test`, `node --test dev/api.test.js dev/structure.test.js`, `npm run build`).
 
+## Where to deploy each change
+
+| What changed | Render (news pipeline) | Cloudflare (website) | Notes |
+| --- | --- | --- | --- |
+| `src/`, `workflows/templates/` (after `npm run build`), `prompts/`, `templates/`, `config/`, `scripts/`, `Dockerfile`, `render.yaml` | **Yes** (push to `main`, then **Manual Deploy**) | No | Runs the hourly news pipeline and emails |
+| `database/migrations/` (new numbered migration) | **Yes, first** (push, **Manual Deploy**, wait for first run) | Only if `server/` or `web/` also changed | If the website needs the new tables or columns, run updated `server/db/web-reader.sql` in Neon after the migration |
+| `web/` (Angular app, `web/wrangler.jsonc`) | No | **Yes** (`npm run build` and `npx wrangler deploy` in `web/`) | Website files and Cloudflare Worker settings |
+| `server/` (read-only API, `server/worker.js`) | No | **Yes** (`npm run build` and `npx wrangler deploy` in `web/`) | Express is not in the Render image; Cloudflare runs `server/worker.js` |
+| `server/db/web-reader.sql` | No | Run in **Neon SQL Editor** (plus Cloudflare if `server/` or `web/` changed) | Grants the read-only `web_reader` role access to new tables or columns |
+| `docs/`, `tests/`, `.github/workflows/`, `README.md`, `AGENTS.md` | No | No | Documentation and automated checks only |
+
 ## Deploying a new version between two editions
 
 Migrations and the configuration are applied by the **first run** of the new version, not by the deployment itself. The best time is **11:10 in Karachi**, after the 11:00 edition: the runs at 12:00, 13:00 and 14:00 only collect, so there are almost four hours to look before the 15:00 edition.

@@ -25,14 +25,16 @@ Do the steps in this order. The website is closed from the first minute: without
 2. Open **Workers & Pages**.
    **You should see:** your address, such as `your-name.workers.dev`. The website will be `https://daily-brief.your-name.workers.dev`.
 
-## 3. The login, only for you
+## 3. A placeholder Worker and the login, only for you
 
-1. Open **Zero Trust** and choose a team name and the **Free** plan. Cloudflare asks for payment details here too, but the free plan costs nothing.
-2. Open **Settings**.
-   **You should see:** your team domain, such as `your-team.cloudflareaccess.com`.
-3. Open **Access controls > Applications > Create new application > Self-hosted**. Add the public hostname `daily-brief.your-name.workers.dev`, without a path.
-4. Add a policy: action **Allow**, include **Emails**, and only your own email address. Do not choose "Everyone" or an email domain. Save it.
-5. Open the application again with **Edit > Additional settings** and copy the **Application Audience (AUD) Tag**.
+Create an empty placeholder Worker first and put Cloudflare Access in front of it before any news or database settings are uploaded.
+
+1. Open **Workers & Pages > Create** and create a placeholder Worker named `daily-brief` (using the default starter script, with no database connection yet).
+   **You should see:** `https://daily-brief.your-name.workers.dev`.
+2. Open **Zero Trust**, choose a team name and the **Free** plan (Cloudflare asks for payment details, but the free plan costs nothing), and confirm that **One-time PIN** is enabled as a login method. Open **Settings** to note your team domain, such as `your-team.cloudflareaccess.com`.
+3. Open **Workers & Pages > daily-brief > Settings > Domains & Routes** and choose **Protect this Worker behind Access** for **all traffic** (the whole `workers.dev` hostname, not a sub-path).
+4. Set the login rule to **One-time PIN** and add one policy: action **Allow**, include **Emails**, and enter only your **one exact email address**. Do not choose "Everyone" or an email domain. Save it.
+5. Open the created application in **Zero Trust > Access > Applications** and copy its **Application Audience (AUD) Tag**.
    **You should see:** a long line of letters and numbers.
 
 ## 4. Connect Cloudflare with the database
@@ -40,18 +42,18 @@ Do the steps in this order. The website is closed from the first minute: without
 1. In Neon open **Connect**. Choose the role `web_reader` and switch **Connection pooling** off. Copy the address.
 2. In Cloudflare open **Hyperdrive > Create configuration**. Name it `daily-brief`, paste the address, and switch **caching** off, so that a new edition appears at once.
    **You should see:** the new configuration with an ID. The ID is not a secret.
-3. Open `wrangler.jsonc` and put this ID in the place of the zeros after `"hyperdrive"`.
+3. Put this ID in `wrangler.jsonc` under `"hyperdrive"` (already set for this project).
 
 ## 5. First deployment
 
 1. Log in: `npx wrangler login`
    **You should see:** a browser page. Press **Allow**.
-2. Save the two settings of the login. Each command asks for the value:
+2. Save the two settings of the login on the `daily-brief` Worker. Each command asks for the value:
    ```powershell
    npx wrangler secret put TEAM_DOMAIN
    npx wrangler secret put POLICY_AUD
    ```
-   The first is `https://your-team.cloudflareaccess.com`, with `https://` and without `/` at the end. The second is the AUD tag. When it asks to create the Worker `daily-brief`, answer yes.
+   The first is `https://your-team.cloudflareaccess.com`, with `https://` and without `/` at the end. The second is the AUD tag.
    **You should see:** "Success" two times.
 3. Build and deploy:
    ```powershell
@@ -69,6 +71,17 @@ Do the steps in this order. The website is closed from the first minute: without
 5. In Cloudflare open **Workers & Pages > daily-brief > Metrics** after some visits and look at **CPU time**. The free plan allows about 10 ms for one request. With "Exceeded CPU" errors, tell the developer before you pay for anything.
 
 If the page says "The news could not be loaded" after some days, your login has ended. Reload the page and log in again.
+
+## Update the website later
+
+After a change in `web/` or `server/`, run these commands in `D:\Projects\news-agent\web`:
+
+```powershell
+npm run build
+npx wrangler deploy
+```
+
+If a new database migration added columns or tables that the website reads, deploy the news system to Render first, wait for its first run, and run the updated `server/db/web-reader.sql` in the Neon SQL Editor before deploying the website.
 
 ## Go back or switch it off
 
