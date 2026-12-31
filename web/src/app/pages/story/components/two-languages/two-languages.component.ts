@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { Lang } from '../../core/story-text';
+import { Lang } from '../../../../core/story-text';
 
 export interface Paragraphs {
   lang: Lang;

@@ -21,9 +21,9 @@ import { textsOf } from '../../core/story-text';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { PictureComponent } from '../../shared/picture/picture.component';
 import { StoryGridComponent } from '../../shared/story-grid/story-grid.component';
-import { ReportsComponent } from './reports.component';
-import { TwoLanguagesComponent } from './two-languages.component';
-import { VideoComponent } from './video.component';
+import { ReportsComponent } from './components/reports/reports.component';
+import { TwoLanguagesComponent } from './components/two-languages/two-languages.component';
+import { VideoComponent } from './components/video/video.component';
 
 const EXTRAS = [
   { key: 'why_it_matters', en: 'Why it matters', ur: 'اہمیت' },

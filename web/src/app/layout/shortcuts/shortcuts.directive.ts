@@ -1,8 +1,8 @@
 import { Directive, HostListener, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Reading } from '../core/reading';
-import { Saving } from '../core/saving';
-import { Settings } from '../core/settings';
+import { Reading } from '../../core/reading';
+import { Saving } from '../../core/saving';
+import { Settings } from '../../core/settings';
 
 /** J and K go from story to story, S saves, / opens the search and ? shows this help. */
 @Directive({ selector: '[briefShortcuts]' })

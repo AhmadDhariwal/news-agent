@@ -11,8 +11,8 @@ import { Screen } from '../../core/screen';
 import { Settings } from '../../core/settings';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ToolsComponent } from '../../shared/tools/tools.component';
-import { FullViewComponent } from './full-view.component';
-import { QuickViewComponent } from './quick-view.component';
+import { FullViewComponent } from './components/full-view/full-view.component';
+import { QuickViewComponent } from './components/quick-view/quick-view.component';
 
 const allOf = ({ lead, four, sections, sinceEmail }: FullPage) => [
   ...(lead ? [lead] : []),

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { firstPicture } from '../../core/arrange';
-import { Story } from '../../core/models';
-import { Pictures } from '../../core/pictures';
-import { StoryCardComponent } from '../../shared/story-card/story-card.component';
-import { StoryRowComponent } from '../../shared/story-row/story-row.component';
+import { firstPicture } from '../../../../core/arrange';
+import { Story } from '../../../../core/models';
+import { Pictures } from '../../../../core/pictures';
+import { StoryCardComponent } from '../../../../shared/story-card/story-card.component';
+import { StoryRowComponent } from '../../../../shared/story-row/story-row.component';
 
 /** A small section in half of the width: one story with a picture, the others below it. */
 @Component({

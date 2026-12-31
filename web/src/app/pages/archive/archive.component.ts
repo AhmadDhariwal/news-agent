@@ -14,7 +14,7 @@ import { PagerComponent } from '../../shared/pager/pager.component';
   imports: [LoadErrorComponent, PagerComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive.component.html',
-  styleUrls: ['../list-page.scss', './archive.component.scss'],
+  styleUrls: ['../../../styles/_list-page.scss', './archive.component.scss'],
 })
 export class ArchiveComponent {
   settings = inject(Settings);

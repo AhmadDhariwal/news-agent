@@ -45,7 +45,7 @@ export const routes: Routes = [
   {
     path: 'edition/:id',
     loadComponent: () =>
-      import('./pages/archive/edition.component').then((m) => m.EditionComponent),
+      import('./pages/edition/edition.component').then((m) => m.EditionComponent),
   },
   { path: '**', redirectTo: '' },
 ];

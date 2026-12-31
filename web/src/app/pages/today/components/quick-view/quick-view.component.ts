@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { picturesFirst, quickPage } from '../../core/arrange';
-import { Story } from '../../core/models';
-import { Screen } from '../../core/screen';
-import { Settings } from '../../core/settings';
-import { SectionHeaderComponent } from '../../shared/section-header/section-header.component';
-import { StoryGridComponent } from '../../shared/story-grid/story-grid.component';
+import { picturesFirst, quickPage } from '../../../../core/arrange';
+import { Story } from '../../../../core/models';
+import { Screen } from '../../../../core/screen';
+import { Settings } from '../../../../core/settings';
+import { SectionHeaderComponent } from '../../../../shared/section-header/section-header.component';
+import { StoryGridComponent } from '../../../../shared/story-grid/story-grid.component';
 
 /** Today in Quick view: the name of each section on one side, a few short stories on the other. */
 @Component({

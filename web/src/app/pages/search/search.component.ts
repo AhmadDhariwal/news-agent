@@ -23,7 +23,7 @@ import { ToolsComponent } from '../../shared/tools/tools.component';
   imports: [LoadErrorComponent, PagerComponent, StoryGridComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
-  styleUrls: ['../list-page.scss'],
+  styleUrls: ['../../../styles/_list-page.scss'],
 })
 export class SearchComponent implements OnDestroy {
   settings = inject(Settings);

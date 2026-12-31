@@ -14,7 +14,7 @@ import { ToolsComponent } from '../../shared/tools/tools.component';
   imports: [FeatureComponent, LoadErrorComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './edition.component.html',
-  styleUrls: ['../list-page.scss'],
+  styleUrls: ['../../../styles/_list-page.scss'],
 })
 export class EditionComponent {
   settings = inject(Settings);

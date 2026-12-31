@@ -31,7 +31,7 @@ import { ToolsComponent } from '../../shared/tools/tools.component';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './section.component.html',
-  styleUrls: ['../list-page.scss'],
+  styleUrls: ['../../../styles/_list-page.scss'],
 })
 export class SectionComponent {
   settings = inject(Settings);

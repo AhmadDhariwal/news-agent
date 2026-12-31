@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { splitWide } from '../../core/arrange';
-import { Story } from '../../core/models';
-import { Pictures } from '../../core/pictures';
-import { Screen } from '../../core/screen';
-import { Settings } from '../../core/settings';
-import { needsOwnRow } from '../../core/story-text';
-import { StoryGridComponent } from '../../shared/story-grid/story-grid.component';
-import { StoryLeadComponent } from '../../shared/story-lead/story-lead.component';
-import { StoryRowComponent } from '../../shared/story-row/story-row.component';
+import { splitWide } from '../../../../core/arrange';
+import { Story } from '../../../../core/models';
+import { Pictures } from '../../../../core/pictures';
+import { Screen } from '../../../../core/screen';
+import { Settings } from '../../../../core/settings';
+import { needsOwnRow } from '../../../../core/story-text';
+import { StoryGridComponent } from '../../../../shared/story-grid/story-grid.component';
+import { StoryLeadComponent } from '../../../../shared/story-lead/story-lead.component';
+import { StoryRowComponent } from '../../../../shared/story-row/story-row.component';
 
 /** A small section over the full width: the picture on one side, the text and more stories on the other. */
 @Component({

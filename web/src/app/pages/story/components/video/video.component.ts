@@ -9,9 +9,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { videoUrl } from '../../core/links';
-import { Story } from '../../core/models';
-import { Settings } from '../../core/settings';
+import { videoUrl } from '../../../../core/links';
+import { Story } from '../../../../core/models';
+import { Settings } from '../../../../core/settings';
 
 /** The player loads only after a click. */
 @Component({

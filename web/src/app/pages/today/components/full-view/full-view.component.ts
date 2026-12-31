@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Section, fullPage, pairSmall, picturesFirst } from '../../core/arrange';
-import { Story } from '../../core/models';
-import { Settings } from '../../core/settings';
-import { PrintStoriesComponent } from '../../shared/print-stories/print-stories.component';
-import { SectionHeaderComponent } from '../../shared/section-header/section-header.component';
-import { StoryGridComponent } from '../../shared/story-grid/story-grid.component';
-import { StoryLeadComponent } from '../../shared/story-lead/story-lead.component';
-import { MainSectionComponent } from './main-section.component';
-import { PairSectionComponent } from './pair-section.component';
-import { WideSectionComponent } from './wide-section.component';
+import { Section, fullPage, pairSmall, picturesFirst } from '../../../../core/arrange';
+import { Story } from '../../../../core/models';
+import { Settings } from '../../../../core/settings';
+import { PrintStoriesComponent } from '../../../../shared/print-stories/print-stories.component';
+import { SectionHeaderComponent } from '../../../../shared/section-header/section-header.component';
+import { StoryGridComponent } from '../../../../shared/story-grid/story-grid.component';
+import { StoryLeadComponent } from '../../../../shared/story-lead/story-lead.component';
+import { MainSectionComponent } from '../main-section/main-section.component';
+import { PairSectionComponent } from '../pair-section/pair-section.component';
+import { WideSectionComponent } from '../wide-section/wide-section.component';
 
 const SOFT = ['business', 'technology'];
 

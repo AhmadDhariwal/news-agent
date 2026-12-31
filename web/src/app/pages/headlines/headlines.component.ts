@@ -15,7 +15,7 @@ import { PagerComponent } from '../../shared/pager/pager.component';
   imports: [LoadErrorComponent, PagerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './headlines.component.html',
-  styleUrls: ['../list-page.scss', './headlines.component.scss'],
+  styleUrls: ['../../../styles/_list-page.scss', './headlines.component.scss'],
 })
 export class HeadlinesComponent {
   settings = inject(Settings);

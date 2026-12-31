@@ -13,7 +13,7 @@ import { ToolsComponent } from '../../shared/tools/tools.component';
   imports: [LoadErrorComponent, PagerComponent, StoryGridComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './saved.component.html',
-  styleUrls: ['../list-page.scss'],
+  styleUrls: ['../../../styles/_list-page.scss'],
 })
 export class SavedComponent {
   settings = inject(Settings);

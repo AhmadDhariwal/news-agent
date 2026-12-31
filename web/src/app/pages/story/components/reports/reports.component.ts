@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { safe } from '../../core/links';
-import { Source } from '../../core/models';
-import { Settings } from '../../core/settings';
+import { safe } from '../../../../core/links';
+import { Source } from '../../../../core/models';
+import { Settings } from '../../../../core/settings';
 
 /** Links to the publishers, one line for each. */
 @Component({
