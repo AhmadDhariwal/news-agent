@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { HttpError } from '../http/errors.js';
 import { keys, readDate, readId, readPage } from '../http/input.js';
-import { getEdition, listEditions, PAGE_SIZE, renderEdition } from '../queries/editions.js';
+import { sendJson } from '../http/json.js';
+import { getEdition, listEditions, renderEdition } from '../queries/editions.js';
 
 export function editionRoutes(db) {
   const find = async (id) => {
@@ -15,14 +16,12 @@ export function editionRoutes(db) {
     keys(request.query, ['page', 'date']);
     const page = readPage(request.query.page);
     const date = readDate(request.query.date);
-    const editions = await listEditions(db, page, date);
-    response.json({ page, page_size: PAGE_SIZE, editions });
+    sendJson(response, await listEditions(db, page, date));
   });
 
   router.get('/api/editions/:id', async (request, response) => {
     keys(request.query, []);
-    const edition = await find(request.params.id);
-    response.json(edition);
+    sendJson(response, await find(request.params.id));
   });
 
   router.get('/editions/:id/preview', async (request, response) => {

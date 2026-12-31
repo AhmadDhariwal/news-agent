@@ -102,7 +102,7 @@ The demo API generates its SVG illustrations locally. Story 56 has a deliberatel
 
 ## Hosting
 
-Prepared but not deployed. `HOSTING.md` has the steps for the owner, and `wrangler.jsonc` the settings. `npm run test:cloud` starts the Cloudflare version on this computer with invented news and checks right, wrong and missing tokens. `npm run measure:cloud` measures the CPU time of every address. After a new migration, add new columns to `server/db/web-reader.sql` and run it again.
+Prepared but not deployed. `HOSTING.md` has the steps for the owner, and `wrangler.jsonc` the settings. `npm run test:cloud` starts the Cloudflare version on this computer with invented news and checks right, wrong and missing tokens. `npm run measure:cloud` measures the CPU time of every address: loading the program, the first request in a new program and later requests, each split into Express, login, database, JSON, our queries and the runtime itself. `npm run measure:cloud -- real` uses the larger invented database, and addresses such as `npm run measure:cloud -- home stories/51` measure only those. After a new migration, add new columns to `server/db/web-reader.sql` and run it again.
 
 ## Verification
 

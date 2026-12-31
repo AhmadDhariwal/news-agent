@@ -88,9 +88,12 @@ server/
   worker.js             Cloudflare Worker entrypoint with Access auth
   db/                   Read-only connections, schema version check and web-reader.sql
     connection.js  request.js  version.js  web-reader.sql
-  http/                 Input validation, filters, errors and Cloudflare Access check
+  http/                 Input validation, filters, errors, Cloudflare Access check and sending answers
     access.js  errors.js  filters.js  input.js
-  queries/              Parameterized read-only SQL queries
+    json.js             Sends the JSON text that PostgreSQL wrote
+    gzip.js             Packs answers of the Cloudflare program for browsers that accept gzip
+    no-body.cjs         Stand-in for iconv-lite and qs in the Cloudflare bundle (GET only, no bodies)
+  queries/              Parameterized read-only SQL queries; each answer is one query that returns JSON text
     columns.js  editions.js  headlines.js  home.js  sources.js  stories.js  story.js
   routes/               HTTP endpoints (/health, /api/*, /editions/:id/preview)
     editions.js  headlines.js  health.js  home.js  sources.js  stories.js
@@ -192,5 +195,5 @@ docs/
    - Locally: `server/server.js` passes the request to `server/app.js` using `server/db/connection.js`.
    - On Cloudflare: `server/worker.js` checks the Cloudflare Access login in `server/http/access.js`, opens one `BEGIN READ ONLY` transaction via `server/db/request.js`, and calls `server/app.js`.
 4. **Input check.** `server/routes/stories.js` receives `GET /api/stories` and validates all query parameters with `readStoryFilters()` in `server/http/filters.js` and `server/http/input.js`.
-5. **Database query.** `server/queries/stories.js` runs `listStories()` against PostgreSQL (`story_details`, `story_versions`, `stories` and `categories`) in read-only mode and returns `{ total, new_total, stories, countries }`.
+5. **Database query.** `server/queries/stories.js` runs `listStories()` against PostgreSQL (`story_details`, `story_versions`, `stories` and `categories`) in read-only mode. PostgreSQL writes the whole answer `{ page, page_size, total, new_total, stories, countries }` as JSON text in one query, and `server/http/json.js` sends it unchanged.
 6. **Drawing the page.** `SectionComponent` groups the returned stories by world region (`web/src/app/core/constants/sections.constants.ts`) and passes them to shared display components in `web/src/app/shared/components/`: `ToolsComponent`, `FeatureComponent`, `StoryGridComponent` (which uses `StoryCardComponent`, `StoryTitleComponent`, `StoryTextComponent`, `StoryMetaComponent`, `PictureComponent`, `SaveButtonComponent`) and `PagerComponent`.

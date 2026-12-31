@@ -485,3 +485,61 @@ test('website shows the same stories, lead, order, sources and Read also links a
     assert.ok(email.html.includes(link.name), `email includes Read also publisher ${link.name}`);
   }
 });
+
+// PostgreSQL writes the answers as JSON text (server/queries/columns.js). Times must look as
+// JavaScript writes them, numbers must be numbers, and a page after the last one stays empty.
+test('answers written by PostgreSQL keep the JavaScript form of times and numbers', async (t) => {
+  const db = await createMigratedDatabase();
+  await seed(db);
+  // Times with microseconds, as now() saves them: JavaScript keeps only milliseconds.
+  await db.exec(`UPDATE story_versions SET created_at = created_at + interval '0.123456 seconds'`);
+  const server = createApp(db).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await db.close();
+  });
+  const get = async (path) => {
+    const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8');
+    return response.json();
+  };
+  const times = [];
+  const numbers = [];
+  const look = (value, key) => {
+    if (Array.isArray(value)) return value.forEach((item) => look(item, key));
+    if (value && typeof value === 'object')
+      return Object.entries(value).forEach(([name, item]) => look(item, name));
+    if (/_at$/.test(key) && value !== null) times.push(value);
+    // The id of a source is its name, such as "geo-world". Other ids are numbers.
+    const isNumber = /^(story_id|event_id|importance|version|total|new_total|page|page_size)$/;
+    if (isNumber.test(key) || (key === 'id' && typeof value !== 'string')) numbers.push(value);
+  };
+  for (const path of [
+    'home',
+    'home?edition=1',
+    'stories',
+    'stories/51',
+    'headlines',
+    'editions',
+    'editions/6',
+    'sources',
+  ])
+    look(await get(path));
+  assert.ok(times.length > 100);
+  for (const time of times) assert.equal(time, new Date(time).toISOString());
+  assert.ok(
+    times.some((time) => time.endsWith('.123Z')),
+    'microseconds are cut, not rounded',
+  );
+  assert.ok(numbers.length > 100);
+  assert.ok(numbers.every((value) => value === null || Number.isInteger(value)));
+  assert.ok((await get('editions')).editions.every(({ id }) => Number.isInteger(id)));
+  assert.ok((await get('headlines')).headlines.every(({ id }) => Number.isInteger(id)));
+
+  const late = await get('stories?page=999');
+  assert.deepEqual([late.page, late.stories, late.countries], [999, [], []]);
+  assert.deepEqual((await get('editions?page=999')).editions, []);
+  assert.deepEqual((await get('headlines?page=999')).headlines, []);
+});

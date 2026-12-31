@@ -2,6 +2,24 @@
 
 Read this first when you continue the work. State on 31 December 2026.
 
+## Better coverage (31 December, branch `better-coverage`, not merged or deployed)
+
+The owner's points 1 to 11. Point 8 (website speed) was done first.
+
+### 8. Website speed
+
+The live Worker showed a median of 40.9 ms CPU time; the free plan allows 10 ms. `npm run measure:cloud` now splits the time by part (entries 81 to 86 in `docs/decisions.md`). Measured on this laptop with the invented database, middle of three runs, before (`1932be9`) and after:
+
+| | Before | After |
+| --- | --- | --- |
+| Bundle | 1,516 kB | 847 kB |
+| Loading a new program | 138 ms | 61 ms |
+| First request, middle of all addresses | 38.8 ms | 36.3 ms |
+| Later requests, middle of all addresses | 12.4 ms | 9.5 ms |
+| Later `/api/home` | 22.1 ms | 9.4 ms |
+
+What still costs the time: on a first request the compiling and first run of pg (12 to 25 ms) and Express (8 to 18 ms); on later requests opening the database connection and its socket (4 to 9 ms). Our own queries and JSON are below 1 ms. The table per address is in the final report of this branch.
+
 ## Repository restructure (31 December, branch `structure`, not merged or deployed)
 
 Following `docs/briefs/RESTRUCTURE.md` with zero behaviour change:
