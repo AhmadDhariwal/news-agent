@@ -6,8 +6,8 @@ import {
   inject,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { loadStories, loadStory, notFound } from '../../core/api';
 import { picturesFirst } from '../../core/arrange';
 import { ago, time } from '../../core/format';
@@ -52,10 +52,10 @@ export class StoryComponent {
   saving = inject(Saving);
   pictures = inject(Pictures);
   private params = toSignal(inject(ActivatedRoute).paramMap);
+
   story = loadStory(() => this.params()?.get('id') ?? '');
   notFound = computed(() => notFound(this.story));
   private data = computed(() => (this.story.hasValue() ? this.story.value() : undefined));
-
   texts = computed(() => {
     const story = this.data();
     return story ? textsOf(story, this.settings.mode()) : [];
@@ -76,16 +76,22 @@ export class StoryComponent {
       ),
     })).filter(({ sides }) => sides.length),
   );
-  shortSides = (item: Story) =>
-    textsOf(item, this.settings.mode()).map(({ lang, copy }) => ({
-      lang,
-      texts: [copy.headline, copy.what_happened],
-    }));
-
   private section = computed(() => SECTIONS.find(({ id }) => id === this.data()?.category));
   sectionName = computed(() => this.section()?.name ?? this.data()?.category ?? '');
   sectionLink = computed(() => this.section()?.link ?? '/');
-  time = (item: Story) => time(item, true, this.settings.ur());
+  saveButtonLabel = computed(() => {
+    const id = this.data()?.story_id;
+    const isSaved = id !== undefined && this.reading.saved().includes(id);
+    return isSaved
+      ? this.settings.text('Remove from saved', 'محفوظ سے ہٹائیں')
+      : this.settings.text('Save', 'محفوظ کریں');
+  });
+  moreHeading = computed(() =>
+    this.settings.text(
+      'More from ' + this.sectionName(),
+      this.settings.label(this.sectionName()) + ' کی مزید خبریں',
+    ),
+  );
   /** Behind the name of the section: place, time, sources and what is missing. */
   facts = computed(() => {
     const story = this.data();
@@ -121,7 +127,6 @@ export class StoryComponent {
           `${name} کا اصل متن، مصنوعی ذہانت کے بغیر۔`,
         );
   });
-
   private newest = loadStories(() => {
     const category = this.data()?.category;
     return category ? { category } : undefined;
@@ -134,7 +139,6 @@ export class StoryComponent {
     const others = this.newest.value().stories.filter((s) => !known.includes(s.story_id));
     return picturesFirst(others).slice(0, 3);
   });
-
   back = computed(
     () =>
       this.reading.returnTarget() ?? {
@@ -146,12 +150,10 @@ export class StoryComponent {
       },
   );
   backLabel = computed(() => this.settings.text(this.back().labelEn, this.back().labelUr));
+  backText = computed(() =>
+    this.settings.ur() ? '→ ' + this.backLabel() : '← ' + this.backLabel(),
+  );
   backQuery = computed(() => ({ ...this.back().query, lang: this.settings.mode() }));
-  restoreBack() {
-    const target = this.back();
-    const qs = new URLSearchParams(this.backQuery()).toString();
-    this.reading.returnPosition = { url: target.path + (qs ? '?' + qs : ''), y: target.y };
-  }
 
   constructor() {
     // The stories below this one do not change the order for "Next story".
@@ -167,9 +169,28 @@ export class StoryComponent {
       }
     });
   }
+
+  shortSides(item: Story) {
+    return textsOf(item, this.settings.mode()).map(({ lang, copy }) => ({
+      lang,
+      texts: [copy.headline, copy.what_happened],
+    }));
+  }
+
+  time(item: Story) {
+    return time(item, true, this.settings.ur());
+  }
+
+  restoreBack() {
+    const target = this.back();
+    const qs = new URLSearchParams(this.backQuery()).toString();
+    this.reading.returnPosition = { url: target.path + (qs ? '?' + qs : ''), y: target.y };
+  }
+
   print() {
     window.print();
   }
+
   async copy() {
     try {
       await navigator.clipboard.writeText(location.href);

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { longDay } from '../../core/format';
 import { Reading } from '../../core/reading';
@@ -18,7 +18,14 @@ import { SectionMenuComponent } from '../section-menu/section-menu.component';
 export class HeaderComponent {
   settings = inject(Settings);
   reading = inject(Reading);
+
+  settingsOpen = computed(() => this.reading.menu() === 'settings');
+
   today() {
     return longDay(new Date(), this.settings.ur());
+  }
+
+  toggleSettings() {
+    this.reading.menu.set(this.settingsOpen() ? '' : 'settings');
   }
 }

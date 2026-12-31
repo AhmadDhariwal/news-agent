@@ -1,0 +1,7 @@
+@for (side of sides(); track side.lang) {
+  <div [attr.lang]="side.lang" [attr.dir]="side.lang === 'ur' ? 'rtl' : 'ltr'">
+    @for (text of side.texts; track $index) {
+      <p>{{ text }}</p>
+    }
+  </div>
+}

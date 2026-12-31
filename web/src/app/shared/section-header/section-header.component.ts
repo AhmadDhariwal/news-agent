@@ -13,13 +13,18 @@ import { Settings } from '../../core/settings';
   styleUrl: './section-header.component.scss',
 })
 export class SectionHeaderComponent {
-  settings = inject(Settings);
   section = input.required<Section>();
   /** All stories of the section, also those that are not on this page. */
   total = input(0);
-  /** long: "All 30 Pakistan stories". middle: "All 30 stories". short: "All 30", also on every phone. */
+  /**
+   * long: "All 30 Pakistan stories". middle: "All 30 stories".
+   * short: "All 30", also on every phone.
+   */
   link = input<'long' | 'middle' | 'short'>('long');
+
+  settings = inject(Settings);
   private phone = inject(Screen).phone;
+
   all = computed(() => {
     const { name, ur } = this.section();
     const count = this.total() > 1 ? this.total() + ' ' : '';

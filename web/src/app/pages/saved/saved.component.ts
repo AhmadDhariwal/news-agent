@@ -13,14 +13,16 @@ import { ToolsComponent } from '../../shared/tools/tools.component';
   imports: [LoadErrorComponent, PagerComponent, StoryGridComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './saved.component.html',
-  styleUrls: ['../../../styles/_list-page.scss'],
+  styleUrl: './saved.component.scss',
 })
 export class SavedComponent {
   settings = inject(Settings);
   private reading = inject(Reading);
   private filters = inject(Filters);
+
   title = computed(() => this.settings.label('Saved'));
-  // A story that is removed here stays on the page until the next visit, so a mistake is easy to undo.
+  // A story that is removed here stays on the page until the next visit,
+  // so a mistake is easy to undo.
   private savedIds = this.reading.saved();
   result = loadStories(() => {
     const first = (this.filters.page() - 1) * 20;
@@ -34,6 +36,7 @@ export class SavedComponent {
   });
   order = computed(() => this.stories().map((s) => s.story_id));
   more = computed(() => this.filters.page() * 20 < this.savedIds.length);
+
   constructor() {
     effect(() => {
       if (this.result.hasValue()) this.reading.restore(location.pathname + location.search);

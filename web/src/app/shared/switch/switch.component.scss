@@ -1,0 +1,21 @@
+div {
+  display: flex;
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--switch);
+}
+button {
+  padding-inline: 1.25rem;
+  border-radius: 22px;
+  color: var(--quiet);
+}
+[aria-pressed='true'] {
+  background: var(--chosen);
+  color: var(--ink);
+  font-weight: var(--bold);
+}
+@media (max-width: 359px) {
+  button {
+    padding-inline: 0.75rem;
+  }
+}

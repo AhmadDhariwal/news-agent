@@ -2,7 +2,7 @@
   @if (text(); as t) {
     <a
       class="headline"
-      [class.read]="reading.seen().includes(item().story_id)"
+      [class.read]="isRead()"
       [routerLink]="['/story', item().story_id]"
       [queryParams]="{ lang: settings.mode() }"
       [attr.data-story]="item().story_id"

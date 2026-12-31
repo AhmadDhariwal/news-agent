@@ -15,10 +15,13 @@ import { textsOf } from '../../core/story-text';
   styleUrl: './story-title.component.scss',
 })
 export class StoryTitleComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
   item = input.required<Story>();
   /** 2 when the page has no names of sections above the stories. */
   level = input(3);
+
+  settings = inject(Settings);
+  reading = inject(Reading);
+
   text = computed(() => textsOf(this.item(), this.settings.mode())[0]);
+  isRead = computed(() => this.reading.seen().includes(this.item().story_id));
 }

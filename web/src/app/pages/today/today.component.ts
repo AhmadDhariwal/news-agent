@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { loadHome } from '../../core/api';
 import { FullPage, fullPage, onePerEvent } from '../../core/arrange';
 import { EditionWatch } from '../../core/edition-watch';
@@ -35,13 +35,13 @@ export class TodayComponent {
   private watch = inject(EditionWatch);
   private screen = inject(Screen);
   private params = toSignal(inject(ActivatedRoute).queryParamMap);
+
   // Only this part of the address, so that another language does not load the same news again.
   private chosen = computed(() => this.params()?.get('edition'));
   home = loadHome(this.chosen);
   private data = computed(() => (this.home.hasValue() ? this.home.value() : undefined));
   totals = computed(() => this.data()?.totals ?? {});
   quick = computed(() => this.reading.quick() && !this.settings.printing());
-
   /** An email is complete. Without an email the server sends more than one page should show. */
   private complete = computed(() => !!this.data()?.edition || this.settings.printing());
   /** The stories that belong to this page. Both numbers in the row above count only these. */
@@ -56,8 +56,22 @@ export class TodayComponent {
   stories = computed(() =>
     this.onlyNew() ? this.all().filter((story) => this.reading.isNew(story)) : this.all(),
   );
-
+  latest = computed(() => this.settings.text('Latest saved news', 'تازہ ترین محفوظ خبریں'));
+  empty = computed(() => {
+    if (this.settings.onlyNew())
+      return this.settings.text(
+        'Nothing new since your last visit.',
+        'آخری بار کے بعد کوئی نئی خبر نہیں۔',
+      );
+    if (this.data()?.edition)
+      return this.settings.text('No stories in this edition.', 'اس شمارے میں خبریں نہیں ہیں۔');
+    return this.settings.text(
+      'Today shows the newest news. No news has been saved yet.',
+      'یہاں تازہ ترین خبریں ہوتی ہیں۔ ابھی کوئی خبر محفوظ نہیں ہوئی۔',
+    );
+  });
   private lastTick = this.watch.refreshTick();
+
   constructor() {
     effect(() => {
       const data = this.data();
@@ -90,10 +104,10 @@ export class TodayComponent {
     });
   }
 
-  private stamp = ({ date, slot }: Edition, full: boolean, ur = this.settings.ur()) =>
-    editionStamp(date, slot, ur, full);
-  name = (edition: Edition) => editionName(edition, this.settings.ur());
-  latest = computed(() => this.settings.text('Latest saved news', 'تازہ ترین محفوظ خبریں'));
+  name(edition: Edition) {
+    return editionName(edition, this.settings.ur());
+  }
+
   /** The title on paper. */
   paperTitle() {
     const edition = this.data()?.edition;
@@ -101,23 +115,15 @@ export class TodayComponent {
       ? this.stamp(edition, true)
       : `${this.latest()}, ${stamp(new Date(), false, true)}`;
   }
-  empty = computed(() => {
-    if (this.settings.onlyNew())
-      return this.settings.text(
-        'Nothing new since your last visit.',
-        'آخری بار کے بعد کوئی نئی خبر نہیں۔',
-      );
-    if (this.data()?.edition)
-      return this.settings.text('No stories in this edition.', 'اس شمارے میں خبریں نہیں ہیں۔');
-    return this.settings.text(
-      'Today shows the newest news. No news has been saved yet.',
-      'یہاں تازہ ترین خبریں ہوتی ہیں۔ ابھی کوئی خبر محفوظ نہیں ہوئی۔',
-    );
-  });
+
   select(edition: string) {
     this.router.navigate([], {
       queryParams: { edition: edition || null },
       queryParamsHandling: 'merge',
     });
+  }
+
+  private stamp({ date, slot }: Edition, full: boolean, ur = this.settings.ur()) {
+    return editionStamp(date, slot, ur, full);
   }
 }

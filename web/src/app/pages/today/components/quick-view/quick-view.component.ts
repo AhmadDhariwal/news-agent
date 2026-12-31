@@ -15,12 +15,14 @@ import { StoryGridComponent } from '../../../../shared/story-grid/story-grid.com
   styleUrl: './quick-view.component.scss',
 })
 export class QuickViewComponent {
-  settings = inject(Settings);
-  private columns = inject(Screen).columns;
   stories = input.required<Story[]>();
   totals = input<Record<string, number>>({});
   /** False when the reader asked for all new stories. */
   limited = input(true);
+
+  settings = inject(Settings);
+  private columns = inject(Screen).columns;
+
   picturesFirst = picturesFirst;
   page = computed(() => quickPage(this.stories(), this.columns(), this.limited()));
 }

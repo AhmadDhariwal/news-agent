@@ -14,21 +14,31 @@ import { PagerComponent } from '../../shared/pager/pager.component';
   imports: [LoadErrorComponent, PagerComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './archive.component.html',
-  styleUrls: ['../../../styles/_list-page.scss', './archive.component.scss'],
+  styleUrl: './archive.component.scss',
 })
 export class ArchiveComponent {
   settings = inject(Settings);
   filters = inject(Filters);
   private reading = inject(Reading);
+
   title = computed(() => this.settings.label('Archive'));
   result = loadEditions(() => this.filters.values('page', 'date'));
   editions = computed(() => (this.result.hasValue() ? this.result.value().editions : []));
+  hasMore = computed(() => this.editions().length === 20);
   nothingSent = computed(
     () =>
       this.result.hasValue() &&
       !this.editions().length &&
       !this.filters.value('date') &&
       this.filters.page() === 1,
+  );
+  emptyMessage = computed(() =>
+    this.nothingSent()
+      ? this.settings.text(
+          'Every sent email is kept here automatically. None has been sent from this database yet.',
+          'ہر بھیجی گئی ای میل یہاں خود بخود محفوظ ہو جاتی ہے۔ اس ڈیٹا بیس سے ابھی تک کوئی ای میل نہیں بھیجی گئی۔',
+        )
+      : this.settings.text('No editions for this date.', 'اس تاریخ کا شمارہ نہیں ملا۔'),
   );
   /** The editions of each day together, the newest day first. */
   days = computed(() => {
@@ -40,13 +50,7 @@ export class ArchiveComponent {
     }
     return days;
   });
-  name = (date: string) => longDay(new Date(date + 'T12:00:00+05:00'), this.settings.ur());
-  time = (slot: string) => formatSlotTime(slot, this.settings.ur());
-  /** The main headline in the chosen language, or in the other one. */
-  headline({ headline_en: en, headline_ur: ur }: Edition) {
-    const urdu = this.settings.ur() ? !!ur : !en;
-    return { lang: urdu ? 'ur' : 'en', text: (urdu ? ur : en) ?? '' };
-  }
+
   constructor() {
     effect(() => {
       if (this.result.hasValue()) {
@@ -60,5 +64,19 @@ export class ArchiveComponent {
       this.settings.setTitle(this.title());
       this.reading.setOrigin('Archive', 'پرانی خبریں');
     });
+  }
+
+  name(date: string) {
+    return longDay(new Date(date + 'T12:00:00+05:00'), this.settings.ur());
+  }
+
+  time(slot: string) {
+    return formatSlotTime(slot, this.settings.ur());
+  }
+
+  /** The main headline in the chosen language, or in the other one. */
+  headline({ headline_en: en, headline_ur: ur }: Edition) {
+    const urdu = this.settings.ur() ? !!ur : !en;
+    return { lang: urdu ? 'ur' : 'en', text: (urdu ? ur : en) ?? '' };
   }
 }

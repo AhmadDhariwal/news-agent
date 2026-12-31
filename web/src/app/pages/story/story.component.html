@@ -4,7 +4,7 @@
     [routerLink]="back().path"
     [queryParams]="backQuery()"
     (click)="restoreBack()"
-    >{{ settings.ur() ? '→ ' + backLabel() : '← ' + backLabel() }}</a
+    >{{ backText() }}</a
   >
   @if (story.error()) {
     @if (notFound()) {
@@ -30,11 +30,7 @@
       </h1>
       <div class="actions screen-only">
         <button type="button" class="pill" (click)="saving.toggle(s.story_id)">
-          {{
-            reading.saved().includes(s.story_id)
-              ? settings.text('Remove from saved', 'محفوظ سے ہٹائیں')
-              : settings.text('Save', 'محفوظ کریں')
-          }}
+          {{ saveButtonLabel() }}
         </button>
         <button type="button" class="pill" (click)="copy()">
           {{ settings.text('Copy link', 'لنک کاپی کریں') }}
@@ -106,14 +102,7 @@
       }
       @if (more().length) {
         <section class="more screen-only">
-          <h2>
-            {{
-              settings.text(
-                'More from ' + sectionName(),
-                settings.label(sectionName()) + ' کی مزید خبریں'
-              )
-            }}
-          </h2>
+          <h2>{{ moreHeading() }}</h2>
           <brief-grid [items]="more()" />
         </section>
       }

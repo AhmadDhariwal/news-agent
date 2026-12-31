@@ -29,12 +29,18 @@ const SOFT = ['business', 'technology'];
   styleUrl: './full-view.component.scss',
 })
 export class FullViewComponent {
-  settings = inject(Settings);
   stories = input.required<Story[]>();
   totals = input<Record<string, number>>({});
-  page = computed(() => fullPage(this.stories(), true));
-  picturesFirst = picturesFirst;
 
+  settings = inject(Settings);
+
+  picturesFirst = picturesFirst;
+  page = computed(() => fullPage(this.stories(), true));
+  printLeadItems = computed(() => {
+    const { lead, four } = this.page();
+    return lead ? [lead, ...four] : four;
+  });
+  showFour = computed(() => this.page().four.length > 0 && !this.settings.printing());
   /** Every band has the full width of the window: Pakistan, World, then the small sections. */
   bands = computed(() => {
     const { sections } = this.page();
@@ -48,8 +54,9 @@ export class FullViewComponent {
       const kind = isMain(group[0]) ? group[0].id : group.length === 2 ? 'pair' : 'wide';
       const soft = group.some(({ id }) => SOFT.includes(id));
       const back = kind === 'pakistan' ? 'tinted' : soft ? 'soft' : 'white';
+      const linkKind: 'short' | 'long' = kind === 'pair' || kind === 'wide' ? 'short' : 'long';
       // One after the other, the picture stands on the left and on the right.
-      return { group, kind, back, flip: kind === 'wide' && single++ % 2 === 1 };
+      return { group, kind, back, linkKind, flip: kind === 'wide' && single++ % 2 === 1 };
     });
   });
 }

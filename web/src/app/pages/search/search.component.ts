@@ -23,12 +23,13 @@ import { ToolsComponent } from '../../shared/tools/tools.component';
   imports: [LoadErrorComponent, PagerComponent, StoryGridComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './search.component.html',
-  styleUrls: ['../../../styles/_list-page.scss'],
+  styleUrl: './search.component.scss',
 })
 export class SearchComponent implements OnDestroy {
   settings = inject(Settings);
   reading = inject(Reading);
   filters = inject(Filters);
+
   title = computed(() => this.settings.label('Search'));
   result = loadStories(() => ({
     ...this.filters.values('page', 'date', 'sort'),
@@ -44,21 +45,9 @@ export class SearchComponent implements OnDestroy {
     () => this.filters.page() * 20 < (this.settings.onlyNew() ? this.fresh() : this.total()),
   );
   order = computed(() => this.stories().map((s) => s.story_id));
-
   private field = viewChild<ElementRef<HTMLInputElement>>('search');
   private timer?: ReturnType<typeof setTimeout>;
-  /** Searches when the reader stops typing for a moment. */
-  type(text: string) {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.filters.change('q', text.trim()), 260);
-  }
-  clear() {
-    clearTimeout(this.timer);
-    this.filters.clear();
-  }
-  ngOnDestroy() {
-    clearTimeout(this.timer);
-  }
+
   constructor() {
     afterNextRender(() => this.field()?.nativeElement.focus());
     effect(() => {
@@ -72,5 +61,20 @@ export class SearchComponent implements OnDestroy {
     effect(() =>
       this.reading.marks.set(!this.settings.onlyNew() && this.fresh() * 2 <= this.total()),
     );
+  }
+
+  /** Searches when the reader stops typing for a moment. */
+  type(text: string) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.filters.change('q', text.trim()), 260);
+  }
+
+  clear() {
+    clearTimeout(this.timer);
+    this.filters.clear();
+  }
+
+  ngOnDestroy() {
+    clearTimeout(this.timer);
   }
 }

@@ -10,7 +10,10 @@ import { StoryMetaComponent } from '../story-meta/story-meta.component';
 import { StoryTextComponent } from '../story-text/story-text.component';
 import { StoryTitleComponent } from '../story-title/story-title.component';
 
-/** One story in one column: the picture above the text. Without a picture the headline stands in a box. */
+/**
+ * One story in one column: the picture above the text.
+ * Without a picture the headline stands in a box.
+ */
 @Component({
   selector: 'brief-card',
   imports: [
@@ -25,9 +28,6 @@ import { StoryTitleComponent } from '../story-title/story-title.component';
   styleUrl: './story-card.component.scss',
 })
 export class StoryCardComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
-  pictures = inject(Pictures);
   item = input.required<Story>();
   level = input(3);
   /** False in a row where no story has a picture: then there is no box either. */
@@ -36,7 +36,17 @@ export class StoryCardComponent {
   label = input(false);
   /** A large story has the complete text in both languages. */
   large = input(false);
-  length = computed<Length>(() =>
-    this.large() ? 'complete' : this.reading.quick() ? 'line' : 'short',
-  );
+
+  settings = inject(Settings);
+  reading = inject(Reading);
+  pictures = inject(Pictures);
+
+  isQuick = computed(() => this.reading.quick() && !this.large());
+  isOpen = computed(() => this.reading.opened() === this.item().story_id);
+  showBox = computed(() => this.picture() && !this.pictures.of(this.item()));
+  showPlace = computed(() => !this.label() && !this.reading.quick());
+  length = computed<Length>(() => {
+    if (this.large()) return 'complete';
+    return this.reading.quick() ? 'line' : 'short';
+  });
 }

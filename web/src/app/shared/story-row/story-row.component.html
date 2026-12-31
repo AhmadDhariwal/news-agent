@@ -2,7 +2,7 @@
 <article
   class="card"
   [class.with-picture]="shown()"
-  [class.open]="reading.opened() === s.story_id"
+  [class.open]="isOpen()"
   [attr.data-section]="s.category"
 >
   <div class="head">
@@ -14,6 +14,6 @@
   @if (shown()) {
     <brief-picture [item]="s" />
   }
-  <brief-text [item]="s" [length]="reading.quick() ? 'line' : 'short'" />
+  <brief-text [item]="s" [length]="textLength()" />
   <brief-meta [item]="s" [place]="!label()" />
 </article>

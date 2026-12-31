@@ -23,10 +23,6 @@ import { SaveButtonComponent } from '../save-button/save-button.component';
   styleUrl: './story-meta.component.scss',
 })
 export class StoryMetaComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
-  private stay = inject(StayPut);
-  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   item = input.required<Story>();
   /** A large story shows its complete text already. */
   readHere = input(true);
@@ -34,8 +30,31 @@ export class StoryMetaComponent {
   place = input(false);
   /** The main story says how many sources it has. */
   sources = input(false);
+
+  settings = inject(Settings);
+  reading = inject(Reading);
+  private stay = inject(StayPut);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
   isNew = computed(() => this.reading.marks() && this.reading.isNew(this.item()));
   open = computed(() => this.reading.opened() === this.item().story_id);
+  readHereLabel = computed(() =>
+    this.open()
+      ? this.settings.text('Close', 'بند کریں')
+      : this.settings.text('Read here', 'یہیں پڑھیں'),
+  );
+  notes = computed(() => this.formatNotes(false));
+  shortNotes = computed(() => this.formatNotes(true));
+
+  toggle() {
+    const story = this.host.closest('.card') ?? this.host;
+    // On opening, the top of the story stays. On closing, the button stays under the finger,
+    // but only when the top of the story is no longer on the screen.
+    const above = this.open() && story.getBoundingClientRect().top < 0;
+    this.stay.around(above ? this.host : story, () =>
+      this.reading.opened.set(this.open() ? null : this.item().story_id),
+    );
+  }
 
   private formatNotes(short: boolean) {
     const item = this.item();
@@ -59,18 +78,5 @@ export class StoryMetaComponent {
     ]
       .filter(Boolean)
       .join(text(', ', '، '));
-  }
-
-  notes = computed(() => this.formatNotes(false));
-  shortNotes = computed(() => this.formatNotes(true));
-
-  toggle() {
-    const story = this.host.closest('.card') ?? this.host;
-    // On opening, the top of the story stays. On closing, the button stays under the finger,
-    // but only when the top of the story is no longer on the screen.
-    const above = this.open() && story.getBoundingClientRect().top < 0;
-    this.stay.around(above ? this.host : story, () =>
-      this.reading.opened.set(this.open() ? null : this.item().story_id),
-    );
   }
 }

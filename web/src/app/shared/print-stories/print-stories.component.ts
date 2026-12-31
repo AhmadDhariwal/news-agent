@@ -12,9 +12,11 @@ import { textsOf } from '../../core/story-text';
   styleUrl: './print-stories.component.scss',
 })
 export class PrintStoriesComponent {
-  private pictures = inject(Pictures);
   items = input.required<Story[]>();
   level = input(3);
+
+  private pictures = inject(Pictures);
+
   stories = computed(() =>
     this.items().map((item) => ({
       item,

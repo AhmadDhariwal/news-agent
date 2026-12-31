@@ -1,0 +1,13 @@
+<div role="group" [attr.aria-label]="settings.text('Reading language', 'پڑھنے کی زبان')">
+  @for (option of options; track option.id) {
+    <button
+      type="button"
+      [attr.lang]="option.lang"
+      [attr.data-lang]="option.id"
+      [attr.aria-pressed]="settings.mode() === option.id"
+      (click)="settings.choose(option.id)"
+    >
+      {{ option.name }}
+    </button>
+  }
+</div>

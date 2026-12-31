@@ -11,30 +11,19 @@ const PATHS = {
 };
 export type IconName = keyof typeof PATHS;
 
-/** The small drawings of the menus. The words beside them say the same, so a screen reader skips them. */
+/**
+ * The small drawings of the menus. The words beside them say the same,
+ * so a screen reader skips them.
+ */
 @Component({
   selector: 'brief-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" aria-hidden="true">
-      <path [attr.d]="paths[name()]" />
-    </svg>
-  `,
-  styles: `
-    svg {
-      display: block;
-    }
-    path {
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.7;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-  `,
+  templateUrl: './icon.component.html',
+  styleUrl: './icon.component.scss',
 })
 export class IconComponent {
-  paths = PATHS;
   name = input.required<IconName>();
   size = input(22);
+
+  paths = PATHS;
 }

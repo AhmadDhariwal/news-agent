@@ -15,8 +15,8 @@
         type="button"
         class="settings"
         [attr.aria-label]="settings.text('Language and settings', 'زبان اور ترتیبات')"
-        [attr.aria-expanded]="reading.menu() === 'settings'"
-        (click)="reading.menu.set(reading.menu() === 'settings' ? '' : 'settings')"
+        [attr.aria-expanded]="settingsOpen()"
+        (click)="toggleSettings()"
       >
         <brief-icon name="settings" [size]="24" />
       </button>

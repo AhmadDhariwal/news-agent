@@ -17,14 +17,16 @@ import { StoryRowComponent } from '../story-row/story-row.component';
   styleUrl: './story-grid.component.scss',
 })
 export class StoryGridComponent {
-  settings = inject(Settings);
-  private screen = inject(Screen);
-  phone = this.screen.phone;
   items = input.required<Story[]>();
   level = input(3);
   label = input(false);
   /** The row below the main story has 4 columns when there is room. */
   four = input(false);
+
+  settings = inject(Settings);
+  private screen = inject(Screen);
+
+  phone = this.screen.phone;
   rows = computed(() => {
     const items = this.items();
     const columns = this.screen.columns();

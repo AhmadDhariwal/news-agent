@@ -1,0 +1,8 @@
+<brief-lead [item]="parts().large" [flip]="flip()" [rows]="parts().beside.length">
+  @for (story of parts().beside; track story.story_id) {
+    <brief-row [item]="story" [picture]="false" />
+  }
+</brief-lead>
+@if (parts().below.length) {
+  <brief-grid class="below" [items]="parts().below" />
+}

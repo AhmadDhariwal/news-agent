@@ -1,0 +1,47 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Reading } from './reading';
+import { Saving } from './saving';
+import { Settings } from './settings';
+
+describe('Saving', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('saves and removes a story and shows a confirmation toast', () => {
+    const saving = TestBed.inject(Saving);
+    const reading = TestBed.inject(Reading);
+
+    saving.toggle(12);
+    expect(reading.saved()).toEqual([12]);
+    expect(reading.message()).toBe('Saved');
+
+    saving.toggle(12);
+    expect(reading.saved()).toEqual([]);
+    expect(reading.message()).toBe('Removed from saved stories');
+  });
+
+  it('uses Urdu notifications when Urdu mode is active', () => {
+    localStorage.setItem('language', 'ur');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const saving = TestBed.inject(Saving);
+    const reading = TestBed.inject(Reading);
+    expect(TestBed.inject(Settings).ur()).toBe(true);
+
+    saving.toggle(5);
+    expect(reading.message()).toBe('محفوظ ہو گئی');
+
+    saving.toggle(5);
+    expect(reading.message()).toBe('محفوظ خبروں سے ہٹا دی گئی');
+  });
+});

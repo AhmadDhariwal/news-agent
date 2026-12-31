@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Settings } from '../../core/settings';
 import { Menu } from '../menu';
@@ -14,4 +14,6 @@ import { Menu } from '../menu';
 export class SectionMenuComponent {
   settings = inject(Settings);
   menu = inject(Menu);
+
+  primaryPages = computed(() => [this.menu.today(), ...this.menu.sections()]);
 }

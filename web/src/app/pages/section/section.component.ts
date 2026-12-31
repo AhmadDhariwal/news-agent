@@ -31,13 +31,14 @@ import { ToolsComponent } from '../../shared/tools/tools.component';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './section.component.html',
-  styleUrls: ['../../../styles/_list-page.scss'],
+  styleUrl: './section.component.scss',
 })
 export class SectionComponent {
   settings = inject(Settings);
   reading = inject(Reading);
   filters = inject(Filters);
   private route = inject(ActivatedRoute);
+
   private params = toSignal(this.route.paramMap);
   private path = this.route.snapshot.routeConfig?.path ?? '';
   id = computed(() => this.params()?.get('id') ?? this.path);
@@ -48,8 +49,18 @@ export class SectionComponent {
   });
   regions = REGIONS;
   topics = TOPICS;
-  region = (id: string) => regionName(id, this.settings.ur());
-
+  isFirstPage = computed(() => this.filters.page() === 1);
+  emptyMessage = computed(() =>
+    this.settings.onlyNew()
+      ? this.settings.text(
+          'Nothing new since your last visit.',
+          'آخری بار کے بعد کوئی نئی خبر نہیں۔',
+        )
+      : this.settings.text(
+          'All stories of this section are here, the newest first. None was found for this choice.',
+          'اس حصے کی تمام خبریں یہاں ہوتی ہیں، تازہ ترین سب سے پہلے۔ اس انتخاب کی کوئی خبر نہیں ملی۔',
+        ),
+  );
   result = loadStories(() => ({
     ...this.filters.values('page', 'date', 'topic', 'country', 'region', 'sort'),
     category: this.id(),
@@ -92,5 +103,9 @@ export class SectionComponent {
     effect(() =>
       this.reading.marks.set(!this.settings.onlyNew() && this.fresh() * 2 <= this.total()),
     );
+  }
+
+  region(id: string) {
+    return regionName(id, this.settings.ur());
   }
 }

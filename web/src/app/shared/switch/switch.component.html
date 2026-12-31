@@ -1,0 +1,8 @@
+<div role="group" [attr.aria-label]="settings.text('View', 'انداز')">
+  <button type="button" [attr.aria-pressed]="!reading.quick()" (click)="reading.setQuick(false)">
+    {{ settings.text('Full', 'مکمل') }}
+  </button>
+  <button type="button" [attr.aria-pressed]="reading.quick()" (click)="reading.setQuick(true)">
+    {{ settings.text('Quick', 'مختصر') }}
+  </button>
+</div>

@@ -1,0 +1,10 @@
+@if (url(); as address) {
+  <img
+    [src]="address"
+    alt=""
+    [attr.loading]="loading()"
+    [attr.fetchpriority]="fetchPriority()"
+    referrerpolicy="no-referrer"
+    (error)="pictures.fail(address)"
+  />
+}

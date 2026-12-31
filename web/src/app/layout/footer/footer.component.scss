@@ -1,0 +1,28 @@
+footer {
+  background: var(--footer);
+  color: #e8eeeb;
+  padding-block: 3rem;
+}
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 3rem;
+}
+p,
+a {
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: var(--tall, 1.55);
+}
+p {
+  flex: 0 1 44rem;
+}
+a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}

@@ -1,4 +1,4 @@
-@if (fresh() !== null && reading.marker()) {
+@if (showNews()) {
   @if (settings.onlyNew()) {
     <button type="button" class="news" (click)="toggle()">
       {{ settings.text('Show all ' + total(), 'تمام ' + total() + ' دکھائیں') }}

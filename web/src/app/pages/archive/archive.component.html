@@ -47,18 +47,9 @@
         </ul>
       </section>
     } @empty {
-      <p class="message">
-        {{
-          nothingSent()
-            ? settings.text(
-                'Every sent email is kept here automatically. None has been sent from this database yet.',
-                'ہر بھیجی گئی ای میل یہاں خود بخود محفوظ ہو جاتی ہے۔ اس ڈیٹا بیس سے ابھی تک کوئی ای میل نہیں بھیجی گئی۔'
-              )
-            : settings.text('No editions for this date.', 'اس تاریخ کا شمارہ نہیں ملا۔')
-        }}
-      </p>
+      <p class="message">{{ emptyMessage() }}</p>
     }
-    <brief-pager [more]="editions().length === 20" />
+    <brief-pager [more]="hasMore()" />
   } @else {
     <div class="loading" role="status">
       <span class="unseen">{{ settings.text('Loading', 'لوڈ ہو رہا ہے') }}</span>

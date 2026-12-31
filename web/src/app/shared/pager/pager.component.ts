@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Filters } from '../../core/filters';
 import { Settings } from '../../core/settings';
 
@@ -6,35 +6,23 @@ import { Settings } from '../../core/settings';
 @Component({
   selector: 'brief-pager',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <nav class="screen-only" [attr.aria-label]="settings.text('More pages', 'مزید صفحات')">
-      @if (filters.page() > 1) {
-        <button type="button" class="pill" (click)="filters.change('page', filters.page() - 1)">
-          {{ settings.text('Previous', 'پچھلا') }}
-        </button>
-      }
-      @if (more()) {
-        <button type="button" class="pill" (click)="filters.change('page', filters.page() + 1)">
-          {{ settings.text('Next', 'اگلا') }}
-        </button>
-      }
-    </nav>
-  `,
-  styles: `
-    nav {
-      display: flex;
-      justify-content: center;
-      gap: 1rem;
-      margin-block-start: 3.5rem;
-    }
-    nav:empty {
-      display: none;
-    }
-  `,
+  templateUrl: './pager.component.html',
+  styleUrl: './pager.component.scss',
 })
 export class PagerComponent {
-  settings = inject(Settings);
-  filters = inject(Filters);
   /** True when another page follows. */
   more = input(false);
+
+  settings = inject(Settings);
+  filters = inject(Filters);
+
+  hasPrevious = computed(() => this.filters.page() > 1);
+
+  previous() {
+    this.filters.change('page', this.filters.page() - 1);
+  }
+
+  next() {
+    this.filters.change('page', this.filters.page() + 1);
+  }
 }

@@ -1,0 +1,15 @@
+:host {
+  display: block;
+}
+.large {
+  display: block;
+  margin-block-end: 3.5rem;
+}
+@media (max-width: 699px) {
+  .large + brief-grid {
+    --first-line: 1px;
+  }
+  .large {
+    margin-block-end: 0.875rem;
+  }
+}

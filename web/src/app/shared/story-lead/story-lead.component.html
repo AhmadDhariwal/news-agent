@@ -2,14 +2,14 @@
 <article
   [class]="'card ' + kind()"
   [attr.data-rows]="rows() || null"
-  [class.plain]="kind() === 'single' && !pictures.of(s)"
+  [class.plain]="isPlain()"
   [class.flip]="flip()"
   [class.apart]="apart()"
-  [class.open]="reading.opened() === s.story_id"
+  [class.open]="isOpen()"
   [attr.data-section]="s.category"
 >
   <ng-template #words>
-    @if (label() || kind() === 'main') {
+    @if (showLabel()) {
       <p class="label">{{ settings.label(s.category) }}</p>
     }
     <brief-title [item]="s" [level]="level()" />

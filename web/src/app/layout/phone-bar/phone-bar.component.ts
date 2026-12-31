@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Reading } from '../../core/reading';
 import { Settings } from '../../core/settings';
@@ -18,4 +18,10 @@ export class PhoneBarComponent {
   settings = inject(Settings);
   reading = inject(Reading);
   menu = inject(Menu);
+
+  sectionsOpen = computed(() => this.reading.menu() === 'sections');
+
+  toggleSections() {
+    this.reading.menu.set(this.sectionsOpen() ? '' : 'sections');
+  }
 }

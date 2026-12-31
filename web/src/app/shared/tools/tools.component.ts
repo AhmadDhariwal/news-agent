@@ -15,13 +15,17 @@ import { SwitchComponent } from '../switch/switch.component';
   host: { class: 'screen-only' },
 })
 export class ToolsComponent {
-  reading = inject(Reading);
-  settings = inject(Settings);
-  private router = inject(Router);
   total = input.required<number>();
   /** How many stories are new. Null: this page has no such choice. */
   fresh = input<number | null>(null);
+
+  reading = inject(Reading);
+  settings = inject(Settings);
+  private router = inject(Router);
+
+  showNews = computed(() => this.fresh() !== null && !!this.reading.marker());
   since = computed(() => when(new Date(this.reading.marker()), this.settings.ur()));
+
   toggle() {
     this.router.navigate([], {
       queryParams: { show: this.settings.onlyNew() ? null : 'new', page: null },

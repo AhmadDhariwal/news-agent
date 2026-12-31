@@ -1,0 +1,14 @@
+:host {
+  display: block;
+  aspect-ratio: var(--shape, 3 / 2);
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+}

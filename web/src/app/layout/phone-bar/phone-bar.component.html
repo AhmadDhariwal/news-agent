@@ -1,4 +1,4 @@
-@if (reading.menu() === 'sections') {
+@if (sectionsOpen()) {
   <nav class="list" [attr.aria-label]="settings.label('Sections')">
     @for (page of menu.sections(); track page.link) {
       <a [routerLink]="page.link" [queryParams]="{ lang: settings.mode() }">{{ page.label }}</a>
@@ -21,9 +21,9 @@
   >
   <button
     type="button"
-    [class.active]="reading.menu() === 'sections'"
-    [attr.aria-expanded]="reading.menu() === 'sections'"
-    (click)="reading.menu.set(reading.menu() === 'sections' ? '' : 'sections')"
+    [class.active]="sectionsOpen()"
+    [attr.aria-expanded]="sectionsOpen()"
+    (click)="toggleSections()"
   >
     <brief-icon name="sections" />{{ settings.label('Sections') }}
   </button>

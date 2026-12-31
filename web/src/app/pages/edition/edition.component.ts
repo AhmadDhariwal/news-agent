@@ -14,12 +14,13 @@ import { ToolsComponent } from '../../shared/tools/tools.component';
   imports: [FeatureComponent, LoadErrorComponent, ToolsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './edition.component.html',
-  styleUrls: ['../../../styles/_list-page.scss'],
+  styleUrl: './edition.component.scss',
 })
 export class EditionComponent {
   settings = inject(Settings);
   private reading = inject(Reading);
   private params = toSignal(inject(ActivatedRoute).paramMap);
+
   result = loadEdition(() => this.params()?.get('id') ?? '');
   missing = computed(() => notFound(this.result));
   private edition = computed(() => (this.result.hasValue() ? this.result.value() : undefined));
@@ -33,13 +34,7 @@ export class EditionComponent {
     ),
   );
   order = computed(() => this.stories().map((s) => s.story_id));
-  private stamp(ur: boolean, full = false) {
-    const edition = this.edition();
-    return edition ? editionStamp(edition.date, edition.slot, ur, full) : '';
-  }
-  print() {
-    window.print();
-  }
+
   constructor() {
     effect(() => {
       if (this.edition()) {
@@ -51,5 +46,14 @@ export class EditionComponent {
         this.settings.setTitle(this.settings.text('Edition not found', 'شمارہ نہیں ملا'));
       }
     });
+  }
+
+  print() {
+    window.print();
+  }
+
+  private stamp(ur: boolean, full = false) {
+    const edition = this.edition();
+    return edition ? editionStamp(edition.date, edition.slot, ur, full) : '';
   }
 }

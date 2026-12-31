@@ -13,12 +13,14 @@ import { Length, describe, textsOf } from '../../core/story-text';
   host: { '[attr.id]': "only() === 'second' ? null : 'text-' + item().story_id" },
 })
 export class StoryTextComponent {
-  private settings = inject(Settings);
-  private reading = inject(Reading);
   item = input.required<Story>();
   length = input<Length>('short');
   /** The main story can place its two languages apart. */
   only = input<'first' | 'second' | null>(null);
+
+  private settings = inject(Settings);
+  private reading = inject(Reading);
+
   open = computed(() => this.reading.opened() === this.item().story_id);
   parts = computed(() => {
     const open = this.open();

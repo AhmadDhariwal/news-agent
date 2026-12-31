@@ -1,13 +1,13 @@
 @if (page().lead; as lead) {
   <div class="wrap lead">
     @if (settings.printing()) {
-      <brief-print-stories [items]="[lead].concat(page().four)" [level]="2" />
+      <brief-print-stories [items]="printLeadItems()" [level]="2" />
     } @else {
       <brief-lead kind="main" [item]="lead" [level]="2" />
     }
   </div>
 }
-@if (page().four.length && !settings.printing()) {
+@if (showFour()) {
   <div class="wrap four">
     <brief-grid [items]="page().four" [level]="2" [label]="true" [four]="true" />
   </div>
@@ -30,7 +30,7 @@
           <brief-section-header
             [section]="section"
             [total]="totals()[section.id]"
-            [link]="band.kind === 'pair' || band.kind === 'wide' ? 'short' : 'long'"
+            [link]="band.linkKind"
           />
           @if (settings.printing()) {
             <brief-print-stories [items]="section.stories" />

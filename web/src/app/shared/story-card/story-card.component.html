@@ -2,8 +2,8 @@
 <article
   class="card"
   [class.large]="large()"
-  [class.quick]="reading.quick() && !large()"
-  [class.open]="reading.opened() === s.story_id"
+  [class.quick]="isQuick()"
+  [class.open]="isOpen()"
   [attr.data-section]="s.category"
 >
   <ng-template #words>
@@ -13,7 +13,7 @@
     <brief-title [item]="s" [level]="level()" />
   </ng-template>
 
-  @if (picture() && !pictures.of(s)) {
+  @if (showBox()) {
     <div class="box"><ng-container [ngTemplateOutlet]="words" /></div>
   } @else {
     @if (picture()) {
@@ -22,5 +22,5 @@
     <ng-container [ngTemplateOutlet]="words" />
   }
   <brief-text [item]="s" [length]="length()" />
-  <brief-meta [item]="s" [readHere]="!large()" [place]="!label() && !reading.quick()" />
+  <brief-meta [item]="s" [readHere]="!large()" [place]="showPlace()" />
 </article>
