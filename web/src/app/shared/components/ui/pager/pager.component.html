@@ -1,0 +1,12 @@
+<nav class="screen-only" [attr.aria-label]="settings.text('More pages', 'مزید صفحات')">
+  @if (hasPrevious()) {
+    <button type="button" class="pill" (click)="previous()">
+      {{ settings.text('Previous', 'پچھلا') }}
+    </button>
+  }
+  @if (more()) {
+    <button type="button" class="pill" (click)="next()">
+      {{ settings.text('Next', 'اگلا') }}
+    </button>
+  }
+</nav>

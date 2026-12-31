@@ -5,13 +5,13 @@ import { keys, readId } from '../http/input.js';
 import { listStories, PAGE_SIZE } from '../queries/stories.js';
 import { story } from '../queries/story.js';
 
-/** @param {import('../queries/editions.js').Db} db */
 export function storyRoutes(db) {
   const router = Router();
 
   router.get('/api/stories', async (request, response) => {
     const filter = await readStoryFilters(db, request.query);
-    response.json({ page: filter.page, page_size: PAGE_SIZE, ...(await listStories(db, filter)) });
+    const result = await listStories(db, filter);
+    response.json({ page: filter.page, page_size: PAGE_SIZE, ...result });
   });
 
   router.get('/api/stories/:id', async (request, response) => {

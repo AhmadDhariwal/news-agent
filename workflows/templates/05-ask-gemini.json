@@ -22,10 +22,7 @@
       "name": "Note: 1. Count first",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -40,
-        -150
-      ]
+      "position": [-40, -150]
     },
     {
       "parameters": {
@@ -38,10 +35,7 @@
       "name": "Note: 2. Ask and check",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        800,
-        -150
-      ]
+      "position": [800, -150]
     },
     {
       "parameters": {
@@ -54,10 +48,7 @@
       "name": "Note: 3. Backup model",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        800,
-        200
-      ]
+      "position": [800, 200]
     },
     {
       "parameters": {
@@ -67,10 +58,7 @@
       "name": "When asked by another workflow",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.3,
-      "position": [
-        0,
-        0
-      ]
+      "position": [0, 0]
     },
     {
       "parameters": {
@@ -84,10 +72,7 @@
       "name": "Reserve a request",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        200,
-        0
-      ],
+      "position": [200, 0],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -103,10 +88,7 @@
       "name": "Keep the allowed questions",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        400,
-        0
-      ]
+      "position": [400, 0]
     },
     {
       "parameters": {
@@ -137,10 +119,7 @@
       "name": "May we ask?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        600,
-        0
-      ]
+      "position": [600, 0]
     },
     {
       "parameters": {
@@ -152,10 +131,7 @@
       "name": "Wait a moment",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.3,
-      "position": [
-        840,
-        0
-      ]
+      "position": [840, 0]
     },
     {
       "parameters": {
@@ -187,10 +163,7 @@
       "name": "Call Gemini",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [
-        1060,
-        0
-      ],
+      "position": [1060, 0],
       "credentials": {
         "httpHeaderAuth": {
           "id": "newsGemini000001",
@@ -207,10 +180,7 @@
       "name": "Check the answers",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1280,
-        0
-      ]
+      "position": [1280, 0]
     },
     {
       "parameters": {
@@ -224,10 +194,7 @@
       "name": "Save the results",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1500,
-        0
-      ],
+      "position": [1500, 0],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -243,10 +210,7 @@
       "name": "Questions for the backup model",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        840,
-        350
-      ]
+      "position": [840, 350]
     },
     {
       "parameters": {
@@ -277,10 +241,7 @@
       "name": "Try the backup model?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        1060,
-        350
-      ]
+      "position": [1060, 350]
     },
     {
       "parameters": {
@@ -290,10 +251,7 @@
       "name": "Return the answers",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1500,
-        350
-      ]
+      "position": [1500, 350]
     }
   ],
   "connections": {

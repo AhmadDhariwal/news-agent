@@ -1,9 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Reading } from '../../core/reading';
-import { Settings } from '../../core/settings';
-import { IconComponent } from '../../shared/icon/icon.component';
-import { Menu } from '../menu';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
+import { IconComponent } from '@shared/components/ui/icon/icon.component';
+import { MenuService } from '@core/services/menu.service';
 
 /** The menu at the bottom of a phone. "Sections" opens a list above it. */
 @Component({
@@ -15,7 +15,13 @@ import { Menu } from '../menu';
   host: { class: 'screen-only' },
 })
 export class PhoneBarComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
-  menu = inject(Menu);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  menu = inject(MenuService);
+
+  sectionsOpen = computed(() => this.reading.menu() === 'sections');
+
+  toggleSections() {
+    this.reading.menu.set(this.sectionsOpen() ? '' : 'sections');
+  }
 }

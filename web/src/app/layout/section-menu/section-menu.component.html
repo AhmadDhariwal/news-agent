@@ -1,6 +1,6 @@
 <nav class="sections" [attr.aria-label]="settings.label('Sections')">
   <div class="wrap">
-    @for (page of [menu.today()].concat(menu.sections()); track page.link) {
+    @for (page of primaryPages(); track page.link) {
       <a
         [attr.data-section]="page.id"
         [routerLink]="page.link"

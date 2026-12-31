@@ -12,10 +12,7 @@ const REQUIRED_COLUMNS = [
   ['sources', 'ownership'],
 ];
 
-/**
- * Verifies that migration 004 columns exist before the read-only server starts serving requests.
- * @param {import('./queries/editions.js').Db} db
- */
+// Verifies that migration 004 columns exist before the read-only server starts serving requests.
 export async function checkSchema(db) {
   const { rows } = await db.query(
     `SELECT table_name, column_name

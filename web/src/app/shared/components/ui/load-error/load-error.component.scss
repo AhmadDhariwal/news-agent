@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  max-inline-size: 1200px;
+  margin-inline: auto;
+  padding: 0 var(--side) 4rem;
+}
+.message {
+  padding-block-end: 1rem;
+}

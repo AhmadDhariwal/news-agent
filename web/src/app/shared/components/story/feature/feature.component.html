@@ -1,0 +1,10 @@
+@if (large(); as story) {
+  @if (phone()) {
+    <brief-card class="large" [item]="story" [level]="level()" [label]="label()" [large]="true" />
+  } @else {
+    <brief-lead class="large" [item]="story" [level]="level()" [label]="label()" />
+  }
+}
+@if (rest().length) {
+  <brief-grid [items]="rest()" [level]="level()" [label]="label()" />
+}

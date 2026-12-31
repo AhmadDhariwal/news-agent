@@ -1,0 +1,4 @@
+<brief-card class="first" [item]="ordered()[0]" [large]="true" />
+@for (story of rest(); track story.story_id) {
+  <brief-row [item]="story" [picture]="false" />
+}

@@ -1,0 +1,22 @@
+div {
+  display: flex;
+  gap: 0.25rem;
+}
+button {
+  padding-inline: 0.75rem;
+  border-radius: 22px;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--quiet);
+}
+button:hover {
+  color: var(--ink);
+}
+[aria-pressed='true'],
+[aria-pressed='true']:hover {
+  padding-inline: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: var(--half);
+}

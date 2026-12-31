@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Settings } from '../../core/settings';
-import { Menu } from '../menu';
+import { SettingsService } from '@core/services/settings.service';
+import { MenuService } from '@core/services/menu.service';
 
 /** All pages in one line. On a narrow screen the line scrolls. */
 @Component({
@@ -12,6 +12,8 @@ import { Menu } from '../menu';
   styleUrl: './section-menu.component.scss',
 })
 export class SectionMenuComponent {
-  settings = inject(Settings);
-  menu = inject(Menu);
+  settings = inject(SettingsService);
+  menu = inject(MenuService);
+
+  primaryPages = computed(() => [this.menu.today(), ...this.menu.sections()]);
 }

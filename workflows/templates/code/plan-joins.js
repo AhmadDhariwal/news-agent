@@ -1,4 +1,4 @@
-import { planJoins } from '../../../src/editor.js';
+import { planJoins } from '../../../src/editions/joins.js';
 
 const { stories } = $('Load the stories to join').first().json.work;
 const { ok, result } = $input.first().json;

@@ -1,0 +1,8 @@
+<footer class="screen-only">
+  <div class="wrap">
+    <p>{{ scheduleText() }}</p>
+    <a routerLink="/archive" [queryParams]="{ lang: settings.mode() }">
+      {{ settings.text('Read older editions in Archive', 'پرانے شمارے یہاں پڑھیں') }}
+    </a>
+  </div>
+</footer>

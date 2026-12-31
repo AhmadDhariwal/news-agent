@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 
 import { it, expect, vi, afterEach } from 'vitest';
 import { AppComponent } from './app.component';
-import { Settings } from './core/settings';
+import { SettingsService } from '@core/services/settings.service';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -15,7 +15,7 @@ it('shows the newspaper masthead and adapts footer when no email was sent', asyn
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient()] });
   const fixture = TestBed.createComponent(AppComponent);
-  const settings = TestBed.inject(Settings);
+  const settings = TestBed.inject(SettingsService);
 
   settings.hasEditions.set(false);
   fixture.detectChanges();

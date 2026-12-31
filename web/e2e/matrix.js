@@ -99,14 +99,19 @@ async function runViewport({ width, height }) {
         }
         // Check no why_it_matters leaked into collapsed cards.
         const leakedWhy = await page.locator('.card:not(.open) .why').count();
-        if (leakedWhy > 0) problems.push(`${label}: ${leakedWhy} why_it_matters shown without label`);
+        if (leakedWhy > 0)
+          problems.push(`${label}: ${leakedWhy} why_it_matters shown without label`);
         // Capture key screenshots for visual inspection.
         if (spec.name === 'today' && SHOT_WIDTHS.has(width) && lang === 'both') {
           await page.screenshot({
             path: `shots/matrix/today-${width}x${height}-${quick ? 'quick' : 'full'}-both.png`,
           });
         }
-        if (spec.name === 'story' && (width === 1920 || width === 2560 || width === 360) && lang === 'both') {
+        if (
+          spec.name === 'story' &&
+          (width === 1920 || width === 2560 || width === 360) &&
+          lang === 'both'
+        ) {
           await page.screenshot({ path: `shots/matrix/story-${width}x${height}-both.png` });
         }
         if (spec.name === 'headlines' && (width === 1536 || width === 2560) && lang === 'both') {
@@ -127,13 +132,15 @@ async function runViewport({ width, height }) {
     if (footerText.includes('Today shows the newest email')) {
       problems.push(`${width}x${height} real demo footer mentions newest email`);
     }
-    for (const f of await page.evaluate(faults)) problems.push(`${width}x${height} real full: ${f}`);
+    for (const f of await page.evaluate(faults))
+      problems.push(`${width}x${height} real full: ${f}`);
     if ([1024, 1536, 1920, 2560].includes(width)) {
       await page.screenshot({ path: `shots/matrix/real-${width}x${height}-full-both.png` });
     }
     await setView(page, true);
     await settle(page);
-    for (const f of await page.evaluate(faults)) problems.push(`${width}x${height} real quick: ${f}`);
+    for (const f of await page.evaluate(faults))
+      problems.push(`${width}x${height} real quick: ${f}`);
     if ([1536, 1920, 2560].includes(width)) {
       await page.screenshot({ path: `shots/matrix/real-${width}x${height}-quick-both.png` });
     }

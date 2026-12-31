@@ -1,0 +1,8 @@
+web/
+workflows/dist/
+database/migrations/
+package-lock.json
+*.md
+templates/newsletter.html
+.env*
+tmp/

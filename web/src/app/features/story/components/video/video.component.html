@@ -1,0 +1,14 @@
+@if (readyVideo(); as v) {
+  @if (playing()) {
+    <iframe
+      #frame
+      [title]="v.title"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen
+    ></iframe>
+  } @else {
+    <button type="button" class="play pill" (click)="playing.set(true)">
+      ▷ {{ settings.text('Play video', 'ویڈیو چلائیں') }}: {{ v.title }}, {{ v.channel }}
+    </button>
+  }
+}

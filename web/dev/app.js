@@ -5,10 +5,11 @@ import { seed } from './data.js';
 import { seedReal } from './real.js';
 import { illustration, illustrated } from './illustrations.js';
 
-/** @param {'tidy' | 'real'} [kind] The tidy demo has 6 sent editions. The real one is uneven and has none. */
+// The tidy demo has 6 sent editions. The real one is uneven and has none.
 export async function demo(kind = 'tidy') {
   const db = await createMigratedDatabase();
-  await (kind === 'real' ? seedReal : seed)(db);
+  if (kind === 'real') await seedReal(db);
+  else await seed(db);
   const app = express();
   app.disable('x-powered-by');
   app.get('/api/pictures/:name', (req, res) => {

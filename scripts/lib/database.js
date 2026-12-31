@@ -1,32 +1,35 @@
 import pg from 'pg';
 
-/** "require" already checks the certificate in this version of pg. This keeps it so in later versions. @param {string} url */
+// "require" already checks the certificate in this version of pg. This keeps it so in later
+// versions.
 const strictTls = (url) => url.replace('sslmode=require', 'sslmode=verify-full');
 
-/**
- * Opens one PostgreSQL connection.
- * @param {string} connectionString
- */
+// Opens one PostgreSQL connection.
 export async function connect(connectionString) {
-  const client = new pg.Client({ connectionString: strictTls(connectionString), connectionTimeoutMillis: 20000 });
+  const client = new pg.Client({
+    connectionString: strictTls(connectionString),
+    connectionTimeoutMillis: 20000,
+  });
   await client.connect();
   return {
-    query: (/** @type {string} */ sql, /** @type {unknown[]} */ params) => client.query(sql, params),
-    exec: (/** @type {string} */ sql) => client.query(sql),
+    query: (sql, params) => client.query(sql, params),
+    exec: (sql) => client.query(sql),
     close: () => client.end(),
   };
 }
 
-/**
- * Opens a pool for the backend. Every query runs in a read-only transaction, so it can never change the news.
- * @param {string} connectionString
- */
+// Opens a pool for the backend. Every query runs in a read-only transaction, so it can never
+// change the news.
 export function connectReadOnly(connectionString) {
-  const pool = new pg.Pool({ connectionString: strictTls(connectionString), max: 4, connectionTimeoutMillis: 20000 });
+  const pool = new pg.Pool({
+    connectionString: strictTls(connectionString),
+    max: 4,
+    connectionTimeoutMillis: 20000,
+  });
   // An idle connection may be closed by the server. The pool opens a new one for the next query.
   pool.on('error', () => {});
   return {
-    async query(/** @type {string} */ sql, /** @type {unknown[]} */ params) {
+    async query(sql, params) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN READ ONLY');

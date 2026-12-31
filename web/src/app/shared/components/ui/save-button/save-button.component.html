@@ -1,0 +1,11 @@
+<button
+  type="button"
+  [attr.aria-pressed]="saved()"
+  [attr.aria-label]="label()"
+  [title]="tooltip()"
+  (click)="saving.toggle(item().story_id)"
+>
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6 3.5h12v17l-6-4.6-6 4.6z" />
+  </svg>
+</button>

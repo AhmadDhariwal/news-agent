@@ -10,9 +10,9 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     # Every hour. Editions go out at 10:00, 11:00, 15:00, 18:00 and 21:00 in Karachi, all other runs only collect.
-    schedule: "0 * * * *"
+    schedule: '0 * * * *'
     # A push changes nothing in the cloud until you press Manual Deploy
-    autoDeployTrigger: "off"
+    autoDeployTrigger: 'off'
     envVars:
       - key: DATABASE_URL
         sync: false

@@ -9,7 +9,10 @@ const db = connectReadOnly(localDatabaseUrl());
 try {
   const newest = (await listEditions(db, 1)).find(({ status }) => status === 'sent');
   if (!newest) {
-    console.log('No edition was sent from the local database yet. To see a new email without sending it: npm run run-now -- --mode=test --no-email');
+    console.log(
+      'No edition was sent from the local database yet. ' +
+        'To see a new email without sending it: npm run run-now -- --mode=test --no-email',
+    );
   } else {
     const { subject, html } = await renderEdition(db, await getEdition(db, newest.id));
     await mkdir(path.join(ROOT, 'tmp'), { recursive: true });

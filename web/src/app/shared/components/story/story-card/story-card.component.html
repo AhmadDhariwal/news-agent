@@ -1,0 +1,26 @@
+@let s = item();
+<article
+  class="card"
+  [class.large]="large()"
+  [class.quick]="isQuick()"
+  [class.open]="isOpen()"
+  [attr.data-section]="s.category"
+>
+  <ng-template #words>
+    @if (label()) {
+      <p class="label">{{ settings.label(s.category) }}</p>
+    }
+    <brief-title [item]="s" [level]="level()" />
+  </ng-template>
+
+  @if (showBox()) {
+    <div class="box"><ng-container [ngTemplateOutlet]="words" /></div>
+  } @else {
+    @if (picture()) {
+      <brief-picture [item]="s" />
+    }
+    <ng-container [ngTemplateOutlet]="words" />
+  }
+  <brief-text [item]="s" [length]="length()" />
+  <brief-meta [item]="s" [readHere]="!large()" [place]="showPlace()" />
+</article>

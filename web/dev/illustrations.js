@@ -148,7 +148,8 @@ export function illustration(name) {
   const [filter, transform] = (!Object.hasOwn(scenes, name) && variants[name.at(-1)]) || [];
   if (filter) name = name.slice(0, -1);
   if (!Object.hasOwn(scenes, name)) return null;
-  const height = name === 'train' ? 420 : name === 'library' ? 1485 : name === 'ferry' ? 675 : 900;
+  const heights = { train: 420, library: 1485, ferry: 675 };
+  const height = heights[name] ?? 900;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}" viewBox="0 0 1200 ${height}">
   <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#e68b61"/><stop offset="1" stop-color="#ffdd9b"/></linearGradient></defs>
   <g${filter ? ` style="filter:${filter}" transform="${transform}"` : ''}>

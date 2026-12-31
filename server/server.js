@@ -13,7 +13,11 @@ let db;
 try {
   db = openDatabase({ neon: useNeon });
 } catch (error) {
-  console.error(error instanceof Error ? error.message : 'Configuration is missing.');
+  if (error instanceof Error) {
+    console.error(error.message);
+  } else {
+    console.error('Configuration is missing.');
+  }
   process.exit(1);
 }
 
@@ -34,15 +38,18 @@ const app = createApp(db, {
 });
 const server = app.listen(PORT, HOST, (error) => {
   if (error) {
-    console.error(
-      error.code === 'EADDRINUSE'
-        ? `Port ${PORT} is already in use. Close the program using port ${PORT} and try again.`
-        : `The server did not start (${error.code || 'error'}).`,
-    );
+    if (error.code === 'EADDRINUSE') {
+      console.error(
+        `Port ${PORT} is already in use. Close the program using port ${PORT} and try again.`,
+      );
+    } else {
+      console.error(`The server did not start (${error.code || 'error'}).`);
+    }
     db.close().finally(() => process.exit(1));
     return;
   }
-  console.log(`Reading the ${useNeon ? 'Neon' : 'local'} database. Open http://${HOST}:${PORT}/api/editions`);
+  const target = useNeon ? 'Neon' : 'local';
+  console.log(`Reading the ${target} database. Open http://${HOST}:${PORT}/api/editions`);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

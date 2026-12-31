@@ -1,0 +1,9 @@
+@for (source of safeSources(); track source.url) {
+  <a [href]="source.url" target="_blank" rel="noopener noreferrer">
+    <b>{{ source.name }}{{ source.label ? ' (' + source.label + ')' : '' }}</b>
+    @if (source.title) {
+      <bdi>{{ source.title }}</bdi>
+    }
+    <span class="unseen">{{ settings.text('opens a new page', 'نیا صفحہ کھلتا ہے') }}</span>
+  </a>
+}

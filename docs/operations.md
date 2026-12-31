@@ -45,7 +45,18 @@ You can also run the same script locally with `npm run check-feeds:render` (expe
 
 ### 6. Continuous integration
 
-`.github/workflows/test.yml` runs `npm test` on every push to `main` and pull request, with read-only permissions (`contents: read`), `persist-credentials: false`, and no secrets.
+`.github/workflows/test.yml` runs on every push to `main` and pull request, with read-only permissions (`contents: read`), `persist-credentials: false`, and no secrets. It runs two jobs: `news` (`npm ci`, `npm run format:check`, `npm test`) and `website` in `web/` (`npm ci`, `npm run format:check`, `npm test`, `node --test dev/api.test.js dev/structure.test.js`, `npm run build`).
+
+## Where to deploy each change
+
+| What changed | Render (news pipeline) | Cloudflare (website) | Notes |
+| --- | --- | --- | --- |
+| `src/`, `workflows/templates/` (after `npm run build`), `prompts/`, `templates/`, `config/`, `scripts/`, `Dockerfile`, `render.yaml` | **Yes** (push to `main`, then **Manual Deploy**) | No | Runs the hourly news pipeline and emails |
+| `database/migrations/` (new numbered migration) | **Yes, first** (push, **Manual Deploy**, wait for first run) | Only if `server/` or `web/` also changed | If the website needs the new tables or columns, run updated `server/db/web-reader.sql` in Neon after the migration |
+| `web/` (Angular app, `web/wrangler.jsonc`) | No | **Yes** (`npm run build` and `npx wrangler deploy` in `web/`) | Website files and Cloudflare Worker settings |
+| `server/` (read-only API, `server/worker.js`) | No | **Yes** (`npm run build` and `npx wrangler deploy` in `web/`) | Express is not in the Render image; Cloudflare runs `server/worker.js` |
+| `server/db/web-reader.sql` | No | Run in **Neon SQL Editor** (plus Cloudflare if `server/` or `web/` changed) | Grants the read-only `web_reader` role access to new tables or columns |
+| `docs/`, `tests/`, `.github/workflows/`, `README.md`, `AGENTS.md` | No | No | Documentation and automated checks only |
 
 ## Deploying a new version between two editions
 
@@ -63,11 +74,11 @@ A deployment does not touch an active run, and Render never runs two at once.
 
 ### Going back
 
-Render's rollback does not support cron jobs (API documentation), so go back with Git. This keeps the history and also restores the old schedule in `render.yaml`:
+Render's rollback does not support cron jobs (API documentation), so go back with Git. The owner chooses the commit that was live before the deployment (for example, `5f78b18` was the last live version before the restructure work). This keeps the history and also restores the old schedule in `render.yaml`:
 
 ```bash
-git restore --source=d5996d0 --staged --worktree .
-git commit -m "Go back to the version before the next phase"
+git restore --source=<last-live-commit> --staged --worktree .
+git commit -m "Go back to the previous live version"
 git push origin main
 ```
 

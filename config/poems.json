@@ -1,74 +1,506 @@
 [
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 16","body":"شب کہ برقِ سوزِ دل سے زہرۂ ابر آب تھا\nشعلۂ جوّالہ ہر اک حلقۂ گرداب تھا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=62"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 17","body":"نالۂ دل میں شب اندازِ اثر نایاب تھا\nتھا سپندِبزمِ وصلِ غیر ، گو بیتاب تھا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=62"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 18","body":"ایک ایک قطرے کا مجھے دینا پڑا حساب\nخونِ جگر ودیعتِ مژگانِ یار تھا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=62"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 19","body":"بسکہ دشوار ہے ہر کام کا آساں ہونا\nآدمی کو بھی میسر نہیں انساں ہونا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=62"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 20","body":"شب خمارِ شوقِ ساقی رستخیز اندازہ تھا\nتا محیطِ بادہ صورت خانۂ خمیازہ تھا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=62"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 21","body":"دوست غمخواری میں میری سعی فرمائیں گے کیا\nزخم کے بھرنے تلک ناخن نہ بڑھ جائیں گے کیا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=62"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 31","body":"جب بہ تقریبِ سفر یار نے محمل باندھا\nتپشِ شوق نے ہر ذرّے پہ اک دل باندھا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=66"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 32","body":"میں اور بزمِ مے سے یوں تشنہ کام آؤں\nگر میں نے کی تھی توبہ، ساقی کو کیا ہوا تھا؟","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=66"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 33","body":"گھر ہمارا جو نہ روتے بھی تو ویراں ہوتا\nبحر گر بحر نہ ہوتا تو بیاباں ہوتا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=66"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 34","body":"نہ تھا کچھ تو خدا تھا، کچھ نہ ہوتا تو خدا ہوتا\nڈُبویا مجھ کو ہونے نے، نہ ہوتا میں تو کیا ہوتا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=66"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 35","body":"یک ذرۂ زمیں نہیں بے کار باغ کا\nیاں جادہ بھی فتیلہ ہے لالے کے داغ کا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=66"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 36","body":"وہ میری چینِ جبیں سے غمِ پنہاں سمجھا\nرازِ مکتوب بہ بے ربطئِ عنواں سمجھا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=66"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 46","body":"رشک کہتا ہے کہ اس کا غیر سے اخلاص حیف!\nعقل کہتی ہے کہ وہ بے مہر کس کا آشنا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=68"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 47","body":"ذکر اس پری وش کا، اور پھر بیاں اپنا\nبن گیا رقیب آخر۔ تھا جو رازداں اپنا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=68"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 49","body":"غافل بہ وہمِ ناز خود آرا ہے ورنہ یاں\nبے شانۂ صبا نہیں طُرّہ گیاہ کا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=68"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 50","body":"جور سے باز آئے پر باز آئیں کیا\nکہتے ہیں ہم تجھ کو منہ دکھلائیں کیا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=68"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 51","body":"لطافت بےکثافت جلوہ پیدا کر نہیں سکتی\nچمن زنگار ہے آئینۂ بادِ بہاری کا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=68"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 52","body":"عشرتِ قطرہ ہے دریا میں فنا ہو جانا\nدرد کا حد سے گزرنا ہے دوا ہو جانا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=68"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 70","body":"حسن غمزے کی کشاکش سے چھٹا میرے بعد\nبارے آرام سے ہیں اہلِ جفا میرے بعد","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=81"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 71","body":"ہلاکِ بے خبری نغمۂ وجود و عدم\nجہان و اہلِ جہاں سے جہاں جہاں آباد","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=81"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 72","body":"تجھ سے مقابلے کی کسے تاب ہے ولے\nمیرا لہو بھی خوب ہے تیری حنا کے بعد","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=81"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 73","body":"بلا سے ہیں جو یہ پیشِ نظر در و دیوار\nنگاہِ شوق کو ہیں بال و پر در و دیوار","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=81"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 74","body":"گھر جب بنا لیا ترے در پر کہے بغیر\nجانے گا اب بھی تو نہ مرا گھر کہے بغیر؟","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=81"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 75","body":"کیوں جل گیا نہ، تابِ رخِ یار دیکھ کر\nجلتا ہوں اپنی طاقتِ دیدار دیکھ کر","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=81"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 98","body":"ہے کس قدر ہلاکِ فریبِ وفائے گُل\nبُلبُل کے کاروبارپہ ہیں خندہ ہائے گُل","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=86"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 99","body":"غم نہیں ہوتا ہے آزادوں کو بیش از یک نفس\nبرق سے کرتے ہیں روشن، شمعِ ماتم خانہ ہم","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=86"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 100","body":"بـہ نالہ دل بستگـی فراہــم کـر\nمتاعِ خانۂ زنجیر جز صدا، معلوم","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=86"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 101","body":"مجھ کو دیارِ غیر میں مارا، وطن سے دور\nرکھ لی مرے خدا نے مری بےکسی کی شرم","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=86"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 102","body":"رسیدن گلِ باغ واماندگی ہے\nعبث محفل آراۓ رفتار ہیں ہم","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=86"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 104","body":"وہ فراق اور وہ وصال کہاں\nوہ شب و روز و ماہ و سال کہاں","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=103"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 105","body":"کی وفا ہم سے تو غیر اس کو جفا کہتے ہیں\nہوتی آئی ہے کہ اچھوں کو برا کہتے ہیں","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=103"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 106","body":"آبرو کیا خاک اُس گُل کی۔ کہ گلشن میں نہیں\nہے گریبان ننگِ پیراہن جو دامن میں نہیں","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=103"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 107","body":"عہدے سے مدِح‌ناز کے باہر نہ آ سکا\nگراک ادا ہو تو اُسے اپنی قضا کہوں","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=103"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 108","body":"مہرباں ہو کے بلالو مجھے، چاہو جس وقت\nمیں گیا وقت نہیں ہوں‌کہ پھر آ بھی نہ سکوں","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=103"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 109","body":"ہم سے کھل جاؤ بوقتِ مے پرستی ایک دن\nورنہ ہم چھیڑیں گے رکھ کر عُذرِ مستی ایک دن","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=103"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 143","body":"حسد سے دل اگر افسردہ ہے، گرمِ تماشا ہو\nکہ چشمِ تنگ شاید کثرتِ نظّارہ سے وا ہو","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=110"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 144","body":"کعبے میں جا رہا، تو نہ دو طعنہ، کیا کہیں\nبھولا ہوں حقِّ صحبتِ اہلِ کُنِشت کو","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=110"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 145","body":"وارستہ اس سے ہیں کہ محبّت ہی کیوں نہ ہو\nکیجے ہمارے ساتھ، عداوت ہی کیوں نہ ہو","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=110"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 146","body":"ابر روتا ہے کہ بزمِ طرب آمادہ کرو\nبرق ہنستی ہے کہ فرصت کوئی دم دے ہم کو","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=110"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 147","body":"ملی نہ وسعتِ جولان یک جنون ہم کو\nعدم کو لے گۓ دل میں غبارِ صحرا کو","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=110"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 148","body":"قفس میں ہوں گر اچّھا بھی نہ جانیں میرے شیون کو\nمرا ہونا برا کیا ہے نوا سنجانِ گلشن کو","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=110"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 161","body":"صد جلوہ رو بہ رو ہے جو مژگاں اٹھائیے\nطاقت کہاں کہ دید کا احساں اٹھائیے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=142"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 162","body":"مسجد کے زیرِ سایہ خرابات چاہیے\nبھَوں پاس آنکھ قبلۂ حاجات چاہیے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=142"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 163","body":"بساطِ عجز میں تھا ایک دل یک قطرہ خوں وہ بھی\nسو رہتا ہے بہ اندازِ چکیدن سر نگوں وہ بھی","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=142"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 164","body":"ہے بزمِ بتاں میں سخن آزردہ لبوں سے\nتنگ آئے ہیں ہم ایسے خوشامد طلبوں سے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=142"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 165","body":"تا ہم کو شکایت کی بھی باقی نہ رہے جا\nسن لیتے ہیں گو ذکر ہمارا نہیں کرتے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=142"},
-  {"poet":"مرزا اسد اللہ خان غالب","title":"غزل 166","body":"گھر میں تھا کیا کہ ترا غم اسے غارت کرتا\nوہ جو رکھتے تھے ہم اک حسرتِ تعمیر، سو ہے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=142"},
-  {"poet":"علامہ محمد اقبال","title":"شبِ معراج","body":"اخترِ شام کی آتی ہے فلک سے آواز\nسجدہ کرتی ہے سحَر جس کو، وہ ہے آج کی رات\nرہِ یک گام ہے ہمّت کے لیے عرشِ بریں\nکہہ رہی ہے یہ مسلمان سے معراج کی رات","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6270"},
-  {"poet":"علامہ محمد اقبال","title":"ترے شیشے میں مے باقی نہیں ہے","body":"ترے شیشے میں مے باقی نہیں ہے\nبتا، کیا تُو مرا ساقی نہیں ہے\nسمندر سے مِلے پیاسے کو شبنم\nبخِیلی ہے یہ رزّاقی نہیں ہے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6411"},
-  {"poet":"علامہ محمد اقبال","title":"دِلوں کو مرکزِ مہر و وفا کر","body":"دِلوں کو مرکزِ مہر و وفا کر\nحریمِ کبریا سے آشنا کر\nجسے نانِ جویں بخشی ہے تُو نے\nاُسے بازُوئے حیدرؓ بھی عطا کر","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6420"},
-  {"poet":"علامہ محمد اقبال","title":"جوانوں کو مری آہِ سَحر دے","body":"جوانوں کو مری آہِ سحَر دے\nپھر ان شاہیں بچوں کو بال و پر دے\nخدایا! آرزو میری یہی ہے\nمرا نورِ بصیرت عام کر دے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6426"},
-  {"poet":"علامہ محمد اقبال","title":"تری دنیا جہانِ مُرغ و ماہی","body":"تری دنیا جہانِ مُرغ و ماہی\nمری دنیا فُغانِ صبح گاہی\nتری دنیا میں مَیں محکوم و مجبور\nمِری دنیا میں تیری پادشاہی!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6435"},
-  {"poet":"علامہ محمد اقبال","title":"کرم تیرا کہ بے جوہر نہیں مَیں","body":"کرم تیرا کہ بے جوہر نہیں مَیں\nغلامِ طغرل و سنجر نہیں مَیں\nجہاں بِینی مری فطرت ہے لیکن\nکسی جمشید کا ساغر نہیں مَیں","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6441"},
-  {"poet":"علامہ محمد اقبال","title":"وہی اصلِ مکان و لامکاں ہے","body":"وہی اصلِ مکان و لامکاں ہے\nمکاں کیا شے ہے، اندازِ بیاں ہے\nخِضَر کیونکر بتائے، کیا بتائے\nاگر ماہی کہے دریا کہاں ہے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6447"},
-  {"poet":"علامہ محمد اقبال","title":"کبھی آوارہ و بے خانماں عشق","body":"کبھی آوارہ و بے خانماں عشق\nکبھی شاہِ شہاں نوشیرواں عشق\nکبھی میداں میں آتا ہے زرہ پوش\nکبھی عُریان و بے تیغ و سناں عشق!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6453"},
-  {"poet":"علامہ محمد اقبال","title":"کبھی تنہائیِ کوہ و دمن عشق","body":"کبھی تنہائیِ کوہ و دمن عشق\nکبھی سوز و سرُور و انجمن عشق\nکبھی سرمایۂ محراب و منبر\nکبھی مولا علیؓ خیبر شکن عشق!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6459"},
-  {"poet":"علامہ محمد اقبال","title":"عطا اسلاف کا جذبِ دُروں کر","body":"عطا اسلاف کا جذبِ دُروں کر\nشریکِ زمرۂ ’لَا یحْزَنُوْں‘ کر\nخرد کی گُتھّیاں سُلجھا چُکا مَیں\nمرے مَولا مجھے صاحِب جُنوں کر!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6465"},
-  {"poet":"علامہ محمد اقبال","title":"یہ نکتہ میں نے سیکھا بُوالحسن سے","body":"یہ نکتہ میں نے سیکھا بُوالحسن سے\nکہ جاں مرتی نہیں مرگِ بدن سے\nچمک سورج میں کیا باقی رہے گی\nاگر بیزار ہو اپنی کِرن سے!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6471"},
-  {"poet":"علامہ محمد اقبال","title":"خرد واقف نہیں ہے نیک و بد سے","body":"خرد واقف نہیں ہے نیک و بد سے\nبڑھی جاتی ہے ظالم اپنی حد سے\nخدا جانے مجھے کیا ہو گیا ہے\nخرد بیزار دل سے، دِل خرد سے!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6477"},
-  {"poet":"علامہ محمد اقبال","title":"خدائی اہتمامِ خشک و تر ہے","body":"خدائی اہتمامِ خشک و تر ہے\nخداوندا! خدائی دردِ سر ہے\nولیکن بندگی، استغفراللہ!\nیہ دردِ سر نہیں، دردِ جگر ہے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6483"},
-  {"poet":"علامہ محمد اقبال","title":"یہی آدم ہے سُلطاں بحر و بَر کا","body":"یہی آدم ہے سُلطاں بحر و بَر کا\nکہوں کیا ماجرا اس بے بصر کا\nنہ خود بیں، نَے خدا بیں نے جہاں بیں\nیہی شہکار ہے تیرے ہُنر کا!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6489"},
-  {"poet":"علامہ محمد اقبال","title":"رہ و رسمِ حرم نا محرمانہ","body":"رہ و رسمِ حرم نا محرمانہ\nکلیسا کی ادا سوداگرانہ\nتبرّک ہے مرا پیراہنِ چاک\nنہیں اہلِ جُنوں کا یہ زمانہ","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6670"},
-  {"poet":"علامہ محمد اقبال","title":"ظلامِ بحر میں کھو کر سنبھل جا","body":"ظلامِ بحر میں کھو کر سنبھل جا\nتڑپ جا، پیچ کھا کھا کر بدل جا\nنہیں ساحل تری قسمت میں اے موج\nاُبھر کر جس طرف چاہے نِکل جا!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6673"},
-  {"poet":"علامہ محمد اقبال","title":"مکانی ہُوں کہ آزادِ مکاں ہُوں","body":"مکانی ہُوں کہ آزادِ مکاں ہُوں\nجہاں‌بِیں ہُوں کہ خود سارا جہاں ہُوں\nوہ اپنی لامکانی میں رہیں مست\nمجھے اتنا بتا دیں مَیں کہاں ہُوں!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6676"},
-  {"poet":"علامہ محمد اقبال","title":"خودی کی خلوتوں میں گُم رہا مَیں","body":"خودی کی خلوتوں میں گُم رہا مَیں\nخدا کے سامنے گویا نہ تھا مَیں\nنہ دیکھا آنکھ اٹھا کر جلوۂ دوست\nقیامت میں تماشا بن گیا مَیں!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6679"},
-  {"poet":"علامہ محمد اقبال","title":"پریشاں کاروبارِ آشنائی","body":"پریشاں کاروبارِ آشنائی\nپریشاں تر مری رنگیں نوائی!\nکبھی مَیں ڈھونڈتا ہوں لذّتِ وصل\nخوش آتا ہے کبھی سوزِ جُدائی!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6682"},
-  {"poet":"علامہ محمد اقبال","title":"یقیں، مثلِ خلیل آتش نشینی","body":"یقیں، مثلِ خلیل آتش نشینی\nیقیں، اللہ مستی، خود گُزینی\nسُن، اے تہذیبِ حاضر کے گرفتار\nغلامی سے بَتر ہے بے یقینی","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6685"},
-  {"poet":"علامہ محمد اقبال","title":"عرب کے سوز میں سازِ عجم ہے","body":"عرب کے سوز میں سازِ عجم ہے\nحرم کا راز توحیدِ اُمَم ہے\nتہی وحدت سے ہے اندیشۂ غرب\nکہ تہذیبِ فرنگی بے حرم ہے","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6688"},
-  {"poet":"علامہ محمد اقبال","title":"کوئی دیکھے تو میری نَے نوازی","body":"کوئی دیکھے تو میری نَے نوازی\nنفس ہندی، مقامِ نغمہ تازی\nنِگہ آلُودۂ اندازِ افرنگ\nطبیعت غزنوی، قسمت ایازی!","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6691"},
-  {"poet":"علامہ محمد اقبال","title":"فلسفی","body":"بلند بال تھا، لیکن نہ تھا جسور و غیور\nحکیم سِرِّ محبّت سے بے نصیب رہا\nپھرا فضاؤں میں کرگس اگرچہ شاہیں وار\nشکارِ زندہ کی لذّت سے بے نصیب رہا","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6929"},
-  {"poet":"علامہ محمد اقبال","title":"مشرق میں اصول دین بن جاتے ہیں","body":"مشرق میں اصول دین بن جاتے ہیں\nمغرب میں مگر مشین بن جاتے ہیں\nرہتا نہیں ایک بھی ہمارے پلّے\nواں ایک کے تین تین بن جاتے ہیں","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6323"},
-  {"poet":"علامہ محمد اقبال","title":"کارخانے کا ہے مالک مَردکِ ناکردہ کار","body":"کارخانے کا ہے مالک مَردکِ ناکردہ کار\nعیش کا پُتلا ہے، محنت ہے اسے ناسازگار\nحکمِ حق ہے لَیْسَ لِلْاِنْسَانِ اِلَّا مَاسَعیٰ\nکھائے کیوں مزدور کی محنت کا پھل سرمایہ دار","language":"ur","source_url":"https://ur.wikisource.org/w/index.php?oldid=6402"}
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 16",
+    "body": "شب کہ برقِ سوزِ دل سے زہرۂ ابر آب تھا\nشعلۂ جوّالہ ہر اک حلقۂ گرداب تھا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=62"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 17",
+    "body": "نالۂ دل میں شب اندازِ اثر نایاب تھا\nتھا سپندِبزمِ وصلِ غیر ، گو بیتاب تھا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=62"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 18",
+    "body": "ایک ایک قطرے کا مجھے دینا پڑا حساب\nخونِ جگر ودیعتِ مژگانِ یار تھا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=62"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 19",
+    "body": "بسکہ دشوار ہے ہر کام کا آساں ہونا\nآدمی کو بھی میسر نہیں انساں ہونا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=62"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 20",
+    "body": "شب خمارِ شوقِ ساقی رستخیز اندازہ تھا\nتا محیطِ بادہ صورت خانۂ خمیازہ تھا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=62"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 21",
+    "body": "دوست غمخواری میں میری سعی فرمائیں گے کیا\nزخم کے بھرنے تلک ناخن نہ بڑھ جائیں گے کیا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=62"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 31",
+    "body": "جب بہ تقریبِ سفر یار نے محمل باندھا\nتپشِ شوق نے ہر ذرّے پہ اک دل باندھا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=66"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 32",
+    "body": "میں اور بزمِ مے سے یوں تشنہ کام آؤں\nگر میں نے کی تھی توبہ، ساقی کو کیا ہوا تھا؟",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=66"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 33",
+    "body": "گھر ہمارا جو نہ روتے بھی تو ویراں ہوتا\nبحر گر بحر نہ ہوتا تو بیاباں ہوتا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=66"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 34",
+    "body": "نہ تھا کچھ تو خدا تھا، کچھ نہ ہوتا تو خدا ہوتا\nڈُبویا مجھ کو ہونے نے، نہ ہوتا میں تو کیا ہوتا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=66"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 35",
+    "body": "یک ذرۂ زمیں نہیں بے کار باغ کا\nیاں جادہ بھی فتیلہ ہے لالے کے داغ کا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=66"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 36",
+    "body": "وہ میری چینِ جبیں سے غمِ پنہاں سمجھا\nرازِ مکتوب بہ بے ربطئِ عنواں سمجھا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=66"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 46",
+    "body": "رشک کہتا ہے کہ اس کا غیر سے اخلاص حیف!\nعقل کہتی ہے کہ وہ بے مہر کس کا آشنا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=68"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 47",
+    "body": "ذکر اس پری وش کا، اور پھر بیاں اپنا\nبن گیا رقیب آخر۔ تھا جو رازداں اپنا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=68"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 49",
+    "body": "غافل بہ وہمِ ناز خود آرا ہے ورنہ یاں\nبے شانۂ صبا نہیں طُرّہ گیاہ کا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=68"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 50",
+    "body": "جور سے باز آئے پر باز آئیں کیا\nکہتے ہیں ہم تجھ کو منہ دکھلائیں کیا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=68"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 51",
+    "body": "لطافت بےکثافت جلوہ پیدا کر نہیں سکتی\nچمن زنگار ہے آئینۂ بادِ بہاری کا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=68"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 52",
+    "body": "عشرتِ قطرہ ہے دریا میں فنا ہو جانا\nدرد کا حد سے گزرنا ہے دوا ہو جانا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=68"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 70",
+    "body": "حسن غمزے کی کشاکش سے چھٹا میرے بعد\nبارے آرام سے ہیں اہلِ جفا میرے بعد",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=81"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 71",
+    "body": "ہلاکِ بے خبری نغمۂ وجود و عدم\nجہان و اہلِ جہاں سے جہاں جہاں آباد",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=81"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 72",
+    "body": "تجھ سے مقابلے کی کسے تاب ہے ولے\nمیرا لہو بھی خوب ہے تیری حنا کے بعد",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=81"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 73",
+    "body": "بلا سے ہیں جو یہ پیشِ نظر در و دیوار\nنگاہِ شوق کو ہیں بال و پر در و دیوار",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=81"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 74",
+    "body": "گھر جب بنا لیا ترے در پر کہے بغیر\nجانے گا اب بھی تو نہ مرا گھر کہے بغیر؟",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=81"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 75",
+    "body": "کیوں جل گیا نہ، تابِ رخِ یار دیکھ کر\nجلتا ہوں اپنی طاقتِ دیدار دیکھ کر",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=81"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 98",
+    "body": "ہے کس قدر ہلاکِ فریبِ وفائے گُل\nبُلبُل کے کاروبارپہ ہیں خندہ ہائے گُل",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=86"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 99",
+    "body": "غم نہیں ہوتا ہے آزادوں کو بیش از یک نفس\nبرق سے کرتے ہیں روشن، شمعِ ماتم خانہ ہم",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=86"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 100",
+    "body": "بـہ نالہ دل بستگـی فراہــم کـر\nمتاعِ خانۂ زنجیر جز صدا، معلوم",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=86"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 101",
+    "body": "مجھ کو دیارِ غیر میں مارا، وطن سے دور\nرکھ لی مرے خدا نے مری بےکسی کی شرم",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=86"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 102",
+    "body": "رسیدن گلِ باغ واماندگی ہے\nعبث محفل آراۓ رفتار ہیں ہم",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=86"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 104",
+    "body": "وہ فراق اور وہ وصال کہاں\nوہ شب و روز و ماہ و سال کہاں",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=103"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 105",
+    "body": "کی وفا ہم سے تو غیر اس کو جفا کہتے ہیں\nہوتی آئی ہے کہ اچھوں کو برا کہتے ہیں",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=103"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 106",
+    "body": "آبرو کیا خاک اُس گُل کی۔ کہ گلشن میں نہیں\nہے گریبان ننگِ پیراہن جو دامن میں نہیں",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=103"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 107",
+    "body": "عہدے سے مدِح‌ناز کے باہر نہ آ سکا\nگراک ادا ہو تو اُسے اپنی قضا کہوں",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=103"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 108",
+    "body": "مہرباں ہو کے بلالو مجھے، چاہو جس وقت\nمیں گیا وقت نہیں ہوں‌کہ پھر آ بھی نہ سکوں",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=103"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 109",
+    "body": "ہم سے کھل جاؤ بوقتِ مے پرستی ایک دن\nورنہ ہم چھیڑیں گے رکھ کر عُذرِ مستی ایک دن",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=103"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 143",
+    "body": "حسد سے دل اگر افسردہ ہے، گرمِ تماشا ہو\nکہ چشمِ تنگ شاید کثرتِ نظّارہ سے وا ہو",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=110"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 144",
+    "body": "کعبے میں جا رہا، تو نہ دو طعنہ، کیا کہیں\nبھولا ہوں حقِّ صحبتِ اہلِ کُنِشت کو",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=110"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 145",
+    "body": "وارستہ اس سے ہیں کہ محبّت ہی کیوں نہ ہو\nکیجے ہمارے ساتھ، عداوت ہی کیوں نہ ہو",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=110"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 146",
+    "body": "ابر روتا ہے کہ بزمِ طرب آمادہ کرو\nبرق ہنستی ہے کہ فرصت کوئی دم دے ہم کو",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=110"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 147",
+    "body": "ملی نہ وسعتِ جولان یک جنون ہم کو\nعدم کو لے گۓ دل میں غبارِ صحرا کو",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=110"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 148",
+    "body": "قفس میں ہوں گر اچّھا بھی نہ جانیں میرے شیون کو\nمرا ہونا برا کیا ہے نوا سنجانِ گلشن کو",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=110"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 161",
+    "body": "صد جلوہ رو بہ رو ہے جو مژگاں اٹھائیے\nطاقت کہاں کہ دید کا احساں اٹھائیے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=142"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 162",
+    "body": "مسجد کے زیرِ سایہ خرابات چاہیے\nبھَوں پاس آنکھ قبلۂ حاجات چاہیے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=142"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 163",
+    "body": "بساطِ عجز میں تھا ایک دل یک قطرہ خوں وہ بھی\nسو رہتا ہے بہ اندازِ چکیدن سر نگوں وہ بھی",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=142"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 164",
+    "body": "ہے بزمِ بتاں میں سخن آزردہ لبوں سے\nتنگ آئے ہیں ہم ایسے خوشامد طلبوں سے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=142"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 165",
+    "body": "تا ہم کو شکایت کی بھی باقی نہ رہے جا\nسن لیتے ہیں گو ذکر ہمارا نہیں کرتے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=142"
+  },
+  {
+    "poet": "مرزا اسد اللہ خان غالب",
+    "title": "غزل 166",
+    "body": "گھر میں تھا کیا کہ ترا غم اسے غارت کرتا\nوہ جو رکھتے تھے ہم اک حسرتِ تعمیر، سو ہے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=142"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "شبِ معراج",
+    "body": "اخترِ شام کی آتی ہے فلک سے آواز\nسجدہ کرتی ہے سحَر جس کو، وہ ہے آج کی رات\nرہِ یک گام ہے ہمّت کے لیے عرشِ بریں\nکہہ رہی ہے یہ مسلمان سے معراج کی رات",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6270"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "ترے شیشے میں مے باقی نہیں ہے",
+    "body": "ترے شیشے میں مے باقی نہیں ہے\nبتا، کیا تُو مرا ساقی نہیں ہے\nسمندر سے مِلے پیاسے کو شبنم\nبخِیلی ہے یہ رزّاقی نہیں ہے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6411"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "دِلوں کو مرکزِ مہر و وفا کر",
+    "body": "دِلوں کو مرکزِ مہر و وفا کر\nحریمِ کبریا سے آشنا کر\nجسے نانِ جویں بخشی ہے تُو نے\nاُسے بازُوئے حیدرؓ بھی عطا کر",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6420"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "جوانوں کو مری آہِ سَحر دے",
+    "body": "جوانوں کو مری آہِ سحَر دے\nپھر ان شاہیں بچوں کو بال و پر دے\nخدایا! آرزو میری یہی ہے\nمرا نورِ بصیرت عام کر دے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6426"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "تری دنیا جہانِ مُرغ و ماہی",
+    "body": "تری دنیا جہانِ مُرغ و ماہی\nمری دنیا فُغانِ صبح گاہی\nتری دنیا میں مَیں محکوم و مجبور\nمِری دنیا میں تیری پادشاہی!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6435"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "کرم تیرا کہ بے جوہر نہیں مَیں",
+    "body": "کرم تیرا کہ بے جوہر نہیں مَیں\nغلامِ طغرل و سنجر نہیں مَیں\nجہاں بِینی مری فطرت ہے لیکن\nکسی جمشید کا ساغر نہیں مَیں",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6441"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "وہی اصلِ مکان و لامکاں ہے",
+    "body": "وہی اصلِ مکان و لامکاں ہے\nمکاں کیا شے ہے، اندازِ بیاں ہے\nخِضَر کیونکر بتائے، کیا بتائے\nاگر ماہی کہے دریا کہاں ہے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6447"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "کبھی آوارہ و بے خانماں عشق",
+    "body": "کبھی آوارہ و بے خانماں عشق\nکبھی شاہِ شہاں نوشیرواں عشق\nکبھی میداں میں آتا ہے زرہ پوش\nکبھی عُریان و بے تیغ و سناں عشق!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6453"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "کبھی تنہائیِ کوہ و دمن عشق",
+    "body": "کبھی تنہائیِ کوہ و دمن عشق\nکبھی سوز و سرُور و انجمن عشق\nکبھی سرمایۂ محراب و منبر\nکبھی مولا علیؓ خیبر شکن عشق!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6459"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "عطا اسلاف کا جذبِ دُروں کر",
+    "body": "عطا اسلاف کا جذبِ دُروں کر\nشریکِ زمرۂ ’لَا یحْزَنُوْں‘ کر\nخرد کی گُتھّیاں سُلجھا چُکا مَیں\nمرے مَولا مجھے صاحِب جُنوں کر!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6465"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "یہ نکتہ میں نے سیکھا بُوالحسن سے",
+    "body": "یہ نکتہ میں نے سیکھا بُوالحسن سے\nکہ جاں مرتی نہیں مرگِ بدن سے\nچمک سورج میں کیا باقی رہے گی\nاگر بیزار ہو اپنی کِرن سے!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6471"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "خرد واقف نہیں ہے نیک و بد سے",
+    "body": "خرد واقف نہیں ہے نیک و بد سے\nبڑھی جاتی ہے ظالم اپنی حد سے\nخدا جانے مجھے کیا ہو گیا ہے\nخرد بیزار دل سے، دِل خرد سے!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6477"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "خدائی اہتمامِ خشک و تر ہے",
+    "body": "خدائی اہتمامِ خشک و تر ہے\nخداوندا! خدائی دردِ سر ہے\nولیکن بندگی، استغفراللہ!\nیہ دردِ سر نہیں، دردِ جگر ہے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6483"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "یہی آدم ہے سُلطاں بحر و بَر کا",
+    "body": "یہی آدم ہے سُلطاں بحر و بَر کا\nکہوں کیا ماجرا اس بے بصر کا\nنہ خود بیں، نَے خدا بیں نے جہاں بیں\nیہی شہکار ہے تیرے ہُنر کا!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6489"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "رہ و رسمِ حرم نا محرمانہ",
+    "body": "رہ و رسمِ حرم نا محرمانہ\nکلیسا کی ادا سوداگرانہ\nتبرّک ہے مرا پیراہنِ چاک\nنہیں اہلِ جُنوں کا یہ زمانہ",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6670"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "ظلامِ بحر میں کھو کر سنبھل جا",
+    "body": "ظلامِ بحر میں کھو کر سنبھل جا\nتڑپ جا، پیچ کھا کھا کر بدل جا\nنہیں ساحل تری قسمت میں اے موج\nاُبھر کر جس طرف چاہے نِکل جا!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6673"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "مکانی ہُوں کہ آزادِ مکاں ہُوں",
+    "body": "مکانی ہُوں کہ آزادِ مکاں ہُوں\nجہاں‌بِیں ہُوں کہ خود سارا جہاں ہُوں\nوہ اپنی لامکانی میں رہیں مست\nمجھے اتنا بتا دیں مَیں کہاں ہُوں!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6676"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "خودی کی خلوتوں میں گُم رہا مَیں",
+    "body": "خودی کی خلوتوں میں گُم رہا مَیں\nخدا کے سامنے گویا نہ تھا مَیں\nنہ دیکھا آنکھ اٹھا کر جلوۂ دوست\nقیامت میں تماشا بن گیا مَیں!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6679"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "پریشاں کاروبارِ آشنائی",
+    "body": "پریشاں کاروبارِ آشنائی\nپریشاں تر مری رنگیں نوائی!\nکبھی مَیں ڈھونڈتا ہوں لذّتِ وصل\nخوش آتا ہے کبھی سوزِ جُدائی!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6682"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "یقیں، مثلِ خلیل آتش نشینی",
+    "body": "یقیں، مثلِ خلیل آتش نشینی\nیقیں، اللہ مستی، خود گُزینی\nسُن، اے تہذیبِ حاضر کے گرفتار\nغلامی سے بَتر ہے بے یقینی",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6685"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "عرب کے سوز میں سازِ عجم ہے",
+    "body": "عرب کے سوز میں سازِ عجم ہے\nحرم کا راز توحیدِ اُمَم ہے\nتہی وحدت سے ہے اندیشۂ غرب\nکہ تہذیبِ فرنگی بے حرم ہے",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6688"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "کوئی دیکھے تو میری نَے نوازی",
+    "body": "کوئی دیکھے تو میری نَے نوازی\nنفس ہندی، مقامِ نغمہ تازی\nنِگہ آلُودۂ اندازِ افرنگ\nطبیعت غزنوی، قسمت ایازی!",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6691"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "فلسفی",
+    "body": "بلند بال تھا، لیکن نہ تھا جسور و غیور\nحکیم سِرِّ محبّت سے بے نصیب رہا\nپھرا فضاؤں میں کرگس اگرچہ شاہیں وار\nشکارِ زندہ کی لذّت سے بے نصیب رہا",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6929"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "مشرق میں اصول دین بن جاتے ہیں",
+    "body": "مشرق میں اصول دین بن جاتے ہیں\nمغرب میں مگر مشین بن جاتے ہیں\nرہتا نہیں ایک بھی ہمارے پلّے\nواں ایک کے تین تین بن جاتے ہیں",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6323"
+  },
+  {
+    "poet": "علامہ محمد اقبال",
+    "title": "کارخانے کا ہے مالک مَردکِ ناکردہ کار",
+    "body": "کارخانے کا ہے مالک مَردکِ ناکردہ کار\nعیش کا پُتلا ہے، محنت ہے اسے ناسازگار\nحکمِ حق ہے لَیْسَ لِلْاِنْسَانِ اِلَّا مَاسَعیٰ\nکھائے کیوں مزدور کی محنت کا پھل سرمایہ دار",
+    "language": "ur",
+    "source_url": "https://ur.wikisource.org/w/index.php?oldid=6402"
+  }
 ]

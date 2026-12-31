@@ -7,11 +7,7 @@ import { homeRoutes } from './routes/home.js';
 import { sourceRoutes } from './routes/sources.js';
 import { storyRoutes } from './routes/stories.js';
 
-/**
- * The read-only backend. It gets its database from outside, so the tests can use their own.
- * @param {import('./queries/editions.js').Db} db
- * @param {{ logError?: (error: Error) => void }} [options]
- */
+// The read-only backend. It gets its database from outside, so the tests can use their own.
 export function createApp(db, { logError = () => {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -37,11 +33,15 @@ export function createApp(db, { logError = () => {} } = {}) {
   app.use((_request, _response, next) => next(new HttpError(404, 'Not found')));
 
   // Express recognises an error handler by its four parameters.
-  app.use((/** @type {any} */ error, /** @type {any} */ _request, /** @type {any} */ response, /** @type {any} */ _next) => {
+  app.use((error, _request, response, _next) => {
     response.set('Cache-Control', 'no-store');
-    if (error instanceof HttpError) return response.status(error.status).json({ error: error.message });
+    if (error instanceof HttpError) {
+      return response.status(error.status).json({ error: error.message });
+    }
     // For example an address with a broken % code.
-    if (error.status === 400) return response.status(400).json({ error: 'Bad request' });
+    if (error.status === 400) {
+      return response.status(400).json({ error: 'Bad request' });
+    }
     logError(error);
     return response.status(500).json({ error: 'Internal server error' });
   });

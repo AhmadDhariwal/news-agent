@@ -1,0 +1,6 @@
+<p class="message" role="alert">
+  {{ settings.text('The news could not be loaded.', 'خبریں لوڈ نہیں ہو سکیں۔') }}
+</p>
+<button type="button" class="pill" (click)="retry.emit()">
+  {{ settings.text('Try again', 'دوبارہ کوشش کریں') }}
+</button>

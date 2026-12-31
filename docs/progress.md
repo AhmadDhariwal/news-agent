@@ -1,10 +1,21 @@
 # Progress
 
-Read this first when you continue the work. State on 30 December 2026.
+Read this first when you continue the work. State on 31 December 2026.
+
+## Repository restructure (31 December, branch `structure`, not merged or deployed)
+
+Following `docs/briefs/RESTRUCTURE.md` with zero behaviour change:
+
+- **Step 1:** Added root Prettier (`^3.10.3`), `.editorconfig`, `.git-blame-ignore-revs`, formatted all code, and broke up long SQL, comments, chains and nested ternaries.
+- **Step 2:** Gave every Angular component its own folder with `.html`, `.scss`, `.spec.ts` and `.ts`, extracted all 15 inline templates/styles, and added missing specs (`58` spec files, `135` tests).
+- **Step 3:** Reorganized `web/src/app/` into `core/`, `layout/`, `features/`, `shared/` and `testing/`, introduced `ApiService`, `demoInterceptor`, `@core/*`/`@layout/*`/`@features/*`/`@shared/*` aliases, and `web/dev/structure.test.js` (`59` spec files, `136` tests, `15/15` E2E scripts, `2/2` cloud tests, first page `+235` bytes gzip, pixel-compared `216` screenshots).
+- **Step 4:** Organized `src/` and `tests/unit/` into domain subfolders (`text`, `feeds`, `matching`, `places`, `editions`, `ai`, `email`), split `ai-schema.js` (6 files) and `editor.js` (4 files), removed top-level `DAY_MS`/`storyTexts` collisions, added a bundled Code-node duplicate-declaration check (`187` unit/integration tests, `4/4` Docker pipeline tests, byte-for-byte identical email HTML and text).
+- **Step 5:** Moved briefs into `docs/briefs/`, added `docs/structure.md`, and updated root, `docs/` and `web/` documentation.
+- **Step 6:** Updated `.github/workflows/test.yml` with separate `news` and `website` jobs (read-only permissions, no secrets).
 
 ## Better email news (30 December, afternoon, pushed, not deployed)
 
-The nine points of the owner are done: entries 64 to 80 in `docs/decisions.md`. Each point has a test in `tests/unit/better-news.test.js`. Migration 005 only adds three functions. 174 unit and integration tests and 4 container tests pass.
+The nine points of the owner are done: entries 64 to 80 in `docs/decisions.md`. Each point has a test in `tests/unit/editions/better-news.test.js`. Migration 005 only adds three functions. 174 unit and integration tests and 4 container tests pass.
 
 Two real TEST emails with the local database:
 
@@ -59,7 +70,7 @@ The run was slower than before (263 to 323 s), with two answers 503 and two time
 
 ## Next phase, Part A: built and tested on this computer, not deployed
 
-The brief is `NEXT-PHASE.md`. Part B has not started. The code was not deployed, and no new source is on. The commits up to `e84e27d` are on GitHub: they were pushed on 29 December, not by the coding agent. Render then started to run every hour (first at 17:01), still with the old code and its old limits.
+The brief is `docs/briefs/NEXT-PHASE.md`. Part B has not started. The code was not deployed, and no new source is on. The commits up to `e84e27d` are on GitHub: they were pushed on 29 December, not by the coding agent. Render then started to run every hour (first at 17:01), still with the old code and its old limits.
 
 | Step | State | Proof |
 | --- | --- | --- |

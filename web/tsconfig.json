@@ -6,9 +6,15 @@
     "isolatedModules": true,
     "experimentalDecorators": true,
     "skipLibCheck": true,
-    "types": []
+    "types": [],
+    "paths": {
+      "@core/*": ["./src/app/core/*"],
+      "@layout/*": ["./src/app/layout/*"],
+      "@features/*": ["./src/app/features/*"],
+      "@shared/*": ["./src/app/shared/*"]
+    }
   },
   "angularCompilerOptions": { "strictTemplates": true, "strictInjectionParameters": true },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts", "src/app/pages/testing.ts"]
+  "exclude": ["src/**/*.spec.ts", "src/app/testing/open-page.ts"]
 }

@@ -14,7 +14,7 @@
     "run_worker_first": ["/api/*"],
   },
   // The connection to Neon. The number comes from Cloudflare and is not a secret.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "487699c5543a446d87cb2aab86ee83d0" }],
   // The program runs near the database, because it asks it several times for one page.
   "placement": { "mode": "smart" },
   // Without these two the website stays closed: npx wrangler secret put TEAM_DOMAIN

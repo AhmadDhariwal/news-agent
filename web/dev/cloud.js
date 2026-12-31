@@ -1,5 +1,5 @@
-// Cloudflare on this computer: `wrangler dev` with invented news, a login page of our own and free ports.
-// Nothing leaves the computer, and no account is needed.
+// Cloudflare on this computer: `wrangler dev` with invented news, a local login page and free
+// ports. Nothing leaves the computer, and no account is needed.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ const RSA = {
   publicExponent: new Uint8Array([1, 0, 1]),
 };
 
-/** Signs tokens as Cloudflare Access does, and shows its public key in the same way. */
+// Signs tokens as Cloudflare Access does, and shows its public key in the same way.
 export async function createIssuer() {
   const pair = await crypto.subtle.generateKey(RSA, true, ['sign', 'verify']);
   const other = await crypto.subtle.generateKey(RSA, true, ['sign', 'verify']);
@@ -38,27 +38,29 @@ export async function createIssuer() {
   const keys = { keys: [{ kid: 'test-key', kty, alg: 'RS256', use: 'sig', n, e }] };
   return {
     keys,
-    /** `forged` signs with a key that does not belong to the login page. */
+    // `forged` signs with a key that does not belong to the login page.
     async sign(claims, { head = { alg: 'RS256', kid: 'test-key' }, forged = false } = {}) {
       const text = `${encode(head)}.${encode(claims)}`;
-      const key = (forged ? other : pair).privateKey;
+      let key = pair.privateKey;
+      if (forged) key = other.privateKey;
       const signature = await crypto.subtle.sign(RSA.name, key, new TextEncoder().encode(text));
       return `${text}.${Buffer.from(signature).toString('base64url')}`;
     },
   };
 }
 
-/** Stops a program and everything it started. */
+// Stops a program and everything it started.
 function stop(child) {
   if (process.platform === 'win32')
     spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
   else process.kill(-child.pid, 'SIGTERM');
 }
 
-/** @param {{ kind?: 'tidy' | 'real', settings?: boolean }} [options] Without settings nobody may read. */
+// Starts a local Cloudflare dev server. Without settings nobody may read.
 export async function startCloud({ kind = 'tidy', settings = true } = {}) {
   const db = await createMigratedDatabase();
-  await (kind === 'real' ? seedReal : seed)(db);
+  if (kind === 'real') await seedReal(db);
+  else await seed(db);
   await db.exec(readFileSync(READER, 'utf8'));
   // From here on the database only knows the user of the website.
   await db.exec('SET ROLE web_reader; SET default_transaction_read_only = on;');
@@ -75,25 +77,32 @@ export async function startCloud({ kind = 'tidy', settings = true } = {}) {
   const teamDomain = `http://127.0.0.1:${login.address().port}`;
   const audience = 'daily-brief-test';
 
-  const child = spawn(
-    process.execPath,
-    [
-      ...['node_modules/wrangler/bin/wrangler.js', 'dev', '--local', '--ip', '127.0.0.1'],
-      ...['--port', port, '--inspector-port', inspector, '--show-interactive-dev-session=false'],
-      ...(settings ? ['--var', `TEAM_DOMAIN:${teamDomain}`, `POLICY_AUD:${audience}`] : []),
-    ].map(String),
-    {
-      cwd: WEB,
-      detached: process.platform !== 'win32',
-      env: {
-        ...process.env,
-        CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: `postgres://web_reader:test@127.0.0.1:${databasePort}/postgres?sslmode=disable`,
-        WRANGLER_SEND_METRICS: 'false',
-        WRANGLER_HIDE_BANNER: 'true',
-        CI: 'true',
-      },
+  const wranglerArgs = [
+    'node_modules/wrangler/bin/wrangler.js',
+    'dev',
+    '--local',
+    '--ip',
+    '127.0.0.1',
+    '--port',
+    String(port),
+    '--inspector-port',
+    String(inspector),
+    '--show-interactive-dev-session=false',
+  ];
+  if (settings) {
+    wranglerArgs.push('--var', `TEAM_DOMAIN:${teamDomain}`, `POLICY_AUD:${audience}`);
+  }
+  const child = spawn(process.execPath, wranglerArgs, {
+    cwd: WEB,
+    detached: process.platform !== 'win32',
+    env: {
+      ...process.env,
+      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: `postgres://web_reader:test@127.0.0.1:${databasePort}/postgres?sslmode=disable`,
+      WRANGLER_SEND_METRICS: 'false',
+      WRANGLER_HIDE_BANNER: 'true',
+      CI: 'true',
     },
-  );
+  });
   let output = '';
   child.stdout.on('data', (data) => (output += data));
   child.stderr.on('data', (data) => (output += data));
@@ -127,7 +136,7 @@ export async function startCloud({ kind = 'tidy', settings = true } = {}) {
     inspector,
     close,
     output: () => output,
-    /** A token as after a real login. The parts can be changed to make a wrong one. */
+    // A token as after a real login. The parts can be changed to make a wrong one.
     token: (claims = {}, options = {}) =>
       issuer.sign(
         { iss: teamDomain, aud: [audience], iat: now(), nbf: now(), exp: now() + 600, ...claims },

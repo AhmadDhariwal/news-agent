@@ -1,0 +1,20 @@
+<ng-template #link>
+  @if (text(); as t) {
+    <a
+      class="headline"
+      [class.read]="isRead()"
+      [routerLink]="['/story', item().story_id]"
+      [queryParams]="{ lang: settings.mode() }"
+      [attr.data-story]="item().story_id"
+      [attr.lang]="t.lang"
+      [attr.dir]="t.lang === 'ur' ? 'rtl' : 'ltr'"
+      (click)="reading.leave()"
+      >{{ t.copy.headline }}</a
+    >
+  }
+</ng-template>
+@if (level() === 2) {
+  <h2><ng-container *ngTemplateOutlet="link" /></h2>
+} @else {
+  <h3><ng-container *ngTemplateOutlet="link" /></h3>
+}

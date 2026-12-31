@@ -845,6 +845,12 @@ export async function seed(db) {
       for (const [i, category] of beats.entries()) {
         const en = report(i, day, 0),
           ur = report(i, day, 1);
+        let country = 'Pakistan';
+        let worldRegion = null;
+        if (category === 'world') {
+          country = i === 4 ? 'Sundara' : 'Norland';
+          worldRegion = i === 4 ? 'south-asia' : 'europe';
+        }
         const {
           rows: [{ id }],
         } = await db.query(
@@ -854,13 +860,16 @@ export async function seed(db) {
             category,
             10 - i,
             en.headline,
-            category === 'world' ? (i === 4 ? 'Sundara' : 'Norland') : 'Pakistan',
-            category === 'world' ? (i === 4 ? 'south-asia' : 'europe') : null,
+            country,
+            worldRegion,
             i === 0 || i === 2 ? day + 1 : null,
             i % 2 === 1 ? 'provincial' : 'national',
           ],
         );
-        const sources = sourceNames.slice(0, i === 4 ? 8 : i ? 1 : 2).map((source_name, k) => ({
+        let sourceCount = 1;
+        if (i === 4) sourceCount = 8;
+        else if (i === 0) sourceCount = 2;
+        const sources = sourceNames.slice(0, sourceCount).map((source_name, k) => ({
           source_name,
           title: en.headline,
           url: 'https://example.org/' + id + '/' + k,
@@ -905,12 +914,17 @@ export async function seed(db) {
             item.topic ?? null,
           ],
         );
-        const sources = sourceNames.slice(0, item.sources).map((source_name, k) => ({
-          source_name,
-          title: item.en?.headline ?? item.ur?.headline ?? 'Story',
-          url: 'https://example.org/' + id + '/' + k,
-          label: item.stateSource ? 'state' : k === 2 ? 'state' : k === 3 ? 'government' : null,
-        }));
+        const sources = sourceNames.slice(0, item.sources).map((source_name, k) => {
+          let label = null;
+          if (item.stateSource || k === 2) label = 'state';
+          else if (k === 3) label = 'government';
+          return {
+            source_name,
+            title: item.en?.headline ?? item.ur?.headline ?? 'Story',
+            url: 'https://example.org/' + id + '/' + k,
+            label,
+          };
+        });
         const pubTime = new Date(Date.parse(sent) - (5 + i * 4) * 60000);
         if (item.update) {
           await db.query('SELECT save_story_versions_with_source($1)', [
