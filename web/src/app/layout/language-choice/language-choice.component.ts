@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Settings } from '../../core/settings';
+import { Settings } from '@core/services/settings.service';
 
 /** English, Urdu or both. It stands in the header, and on a phone in the settings. */
 @Component({

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Reading } from '../../core/reading';
-import { Settings } from '../../core/settings';
-import { LanguageChoiceComponent } from '../language-choice/language-choice.component';
+import { Reading } from '@core/services/reading.service';
+import { Settings } from '@core/services/settings.service';
+import { LanguageChoiceComponent } from '@layout/language-choice/language-choice.component';
 
 /** Colours, text size and help. On a phone also the language. */
 @Component({

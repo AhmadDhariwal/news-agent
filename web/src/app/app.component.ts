@@ -7,14 +7,14 @@ import {
   inject,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { EditionWatch } from './core/edition-watch';
-import { Reading } from './core/reading';
-import { Settings } from './core/settings';
-import { FooterComponent } from './layout/footer/footer.component';
-import { HeaderComponent } from './layout/header/header.component';
-import { PhoneBarComponent } from './layout/phone-bar/phone-bar.component';
-import { SettingsMenuComponent } from './layout/settings-menu/settings-menu.component';
-import { ShortcutsDirective } from './layout/shortcuts/shortcuts.directive';
+import { EditionWatch } from '@core/services/edition-watch.service';
+import { Reading } from '@core/services/reading.service';
+import { Settings } from '@core/services/settings.service';
+import { FooterComponent } from '@layout/footer/footer.component';
+import { HeaderComponent } from '@layout/header/header.component';
+import { PhoneBarComponent } from '@layout/phone-bar/phone-bar.component';
+import { SettingsMenuComponent } from '@layout/settings-menu/settings-menu.component';
+import { ShortcutsDirective } from '@shared/directives/shortcuts/shortcuts.directive';
 
 /** The frame around every page. */
 @Component({

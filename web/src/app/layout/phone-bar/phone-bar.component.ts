@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Reading } from '../../core/reading';
-import { Settings } from '../../core/settings';
-import { IconComponent } from '../../shared/icon/icon.component';
-import { Menu } from '../menu';
+import { Reading } from '@core/services/reading.service';
+import { Settings } from '@core/services/settings.service';
+import { IconComponent } from '@shared/components/ui/icon/icon.component';
+import { Menu } from '@core/services/menu.service';
 
 /** The menu at the bottom of a phone. "Sections" opens a list above it. */
 @Component({

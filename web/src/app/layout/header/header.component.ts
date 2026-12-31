@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { longDay } from '../../core/format';
-import { Reading } from '../../core/reading';
-import { Settings } from '../../core/settings';
-import { IconComponent } from '../../shared/icon/icon.component';
-import { LanguageChoiceComponent } from '../language-choice/language-choice.component';
-import { SectionMenuComponent } from '../section-menu/section-menu.component';
+import { longDay } from '@core/utils/format.util';
+import { Reading } from '@core/services/reading.service';
+import { Settings } from '@core/services/settings.service';
+import { IconComponent } from '@shared/components/ui/icon/icon.component';
+import { LanguageChoiceComponent } from '@layout/language-choice/language-choice.component';
+import { SectionMenuComponent } from '@layout/section-menu/section-menu.component';
 
 /** The date, the name of the newspaper, the language and the menu. */
 @Component({

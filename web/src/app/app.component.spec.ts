@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 
 import { it, expect, vi, afterEach } from 'vitest';
 import { AppComponent } from './app.component';
-import { Settings } from './core/settings';
+import { Settings } from '@core/services/settings.service';
 
 afterEach(() => {
   vi.restoreAllMocks();

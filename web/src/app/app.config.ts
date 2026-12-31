@@ -1,4 +1,4 @@
-import { Settings } from './core/settings';
+import { Settings } from '@core/services/settings.service';
 import { inject } from '@angular/core';
 import { withInterceptors, HttpResponse } from '@angular/common/http';
 import { tap } from 'rxjs';

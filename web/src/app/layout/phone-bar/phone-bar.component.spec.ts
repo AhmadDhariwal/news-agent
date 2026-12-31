@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from '../../core/reading';
+import { Reading } from '@core/services/reading.service';
 import { PhoneBarComponent } from './phone-bar.component';
 
 describe('PhoneBarComponent', () => {

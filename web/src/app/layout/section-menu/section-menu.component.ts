@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { Settings } from '../../core/settings';
-import { Menu } from '../menu';
+import { Settings } from '@core/services/settings.service';
+import { Menu } from '@core/services/menu.service';
 
 /** All pages in one line. On a narrow screen the line scrolls. */
 @Component({

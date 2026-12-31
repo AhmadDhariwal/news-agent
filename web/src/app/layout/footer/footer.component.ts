@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Settings } from '../../core/settings';
+import { Settings } from '@core/services/settings.service';
 
 /** The dark end of every page. */
 @Component({
