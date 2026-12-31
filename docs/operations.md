@@ -63,11 +63,11 @@ A deployment does not touch an active run, and Render never runs two at once.
 
 ### Going back
 
-Render's rollback does not support cron jobs (API documentation), so go back with Git. This keeps the history and also restores the old schedule in `render.yaml`:
+Render's rollback does not support cron jobs (API documentation), so go back with Git. The owner chooses the commit that was live before the deployment (for example, `5f78b18` was the last live version before the restructure work). This keeps the history and also restores the old schedule in `render.yaml`:
 
 ```bash
-git restore --source=d5996d0 --staged --worktree .
-git commit -m "Go back to the version before the next phase"
+git restore --source=<last-live-commit> --staged --worktree .
+git commit -m "Go back to the previous live version"
 git push origin main
 ```
 

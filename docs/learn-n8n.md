@@ -54,7 +54,7 @@ Six stages, one per coloured note.
 ## 03 Publisher
 
 1. **Claim the edition** and **Is it ours?**: the database changes the edition to `sending` for one run only.
-2. **Load the content** and **Build the email**: plans the sections (`src/edition-plan.js`), adds "Read also" links to restricted reports about the same event (`src/match.js`, no AI), then more headlines, and at 21:00 a poem.
+2. **Load the content** and **Build the email**: plans the sections (`src/editions/edition-plan.js`), adds "Read also" links to restricted reports about the same event (`src/matching/match.js`, no AI), then more headlines, and at 21:00 a poem.
 3. **Send the email**: Gmail. *On Error: Continue*, so we can look at the result.
 4. **Was it accepted?**: Gmail gives a message number when it accepts an email.
 5. **Mark as sent** saves what was in the email. **Mark as failed** never leads to a second try, because the email may have arrived.

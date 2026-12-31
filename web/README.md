@@ -21,7 +21,7 @@ npm run live       # Live Neon database (server/server.js --neon + Angular dev s
 
 ## Where everything is
 
-One question decides where code goes: does it fetch, does it decide, or does it draw?
+See [../docs/structure.md](../docs/structure.md) for the map of the whole repository. One question decides where website code goes: does it fetch, does it decide, or does it draw?
 
 ```text
 server/                    the read-only API

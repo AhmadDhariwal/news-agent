@@ -4,7 +4,7 @@ Do the steps in this order. The website is closed from the first minute: without
 
 - You type every password and key yourself. Never send one in a chat, and never save one in a file.
 - Names of buttons can change a little. Stop and ask when you see something very different.
-- Run the commands in PowerShell in this folder: `cd C:\Users\ahmad.hassan\Desktop\news-agent-web\web`
+- Run the commands in PowerShell in this folder: `cd D:\Projects\news-agent\web`
 
 ## 1. A database user that can only read
 
