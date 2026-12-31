@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Screen } from './screen.service';
+import { ScreenService } from './screen.service';
 
 describe('Screen', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -16,7 +16,7 @@ describe('Screen', () => {
       };
     });
     TestBed.resetTestingModule();
-    return { screen: TestBed.inject(Screen), listeners };
+    return { screen: TestBed.inject(ScreenService), listeners };
   }
 
   it('reports 1 column and phone=true below 700 px', () => {

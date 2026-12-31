@@ -3,8 +3,8 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from './reading.service';
-import { Settings } from './settings.service';
+import { ReadingService } from './reading.service';
+import { SettingsService } from './settings.service';
 
 describe('Settings', () => {
   const query$ = new BehaviorSubject(convertToParamMap({}));
@@ -34,7 +34,7 @@ describe('Settings', () => {
   });
 
   it('defaults to both, translates labels, and sets browser titles', () => {
-    const settings = TestBed.inject(Settings);
+    const settings = TestBed.inject(SettingsService);
     const title = TestBed.inject(Title);
 
     expect(settings.mode()).toBe('both');
@@ -56,7 +56,7 @@ describe('Settings', () => {
   it('handles light, dark and system themes and remembers theme and language choices', () => {
     const router = TestBed.inject(Router);
     const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const settings = TestBed.inject(Settings);
+    const settings = TestBed.inject(SettingsService);
 
     expect(settings.dark()).toBe(false);
     darkChange?.({ matches: true });
@@ -79,8 +79,8 @@ describe('Settings', () => {
   });
 
   it('enables onlyNew only when show=new and a previous visit marker exists', () => {
-    const settings = TestBed.inject(Settings);
-    const reading = TestBed.inject(Reading);
+    const settings = TestBed.inject(SettingsService);
+    const reading = TestBed.inject(ReadingService);
     query$.next(convertToParamMap({ show: 'new' }));
     reading.marker.set(0);
     expect(settings.onlyNew()).toBe(false);

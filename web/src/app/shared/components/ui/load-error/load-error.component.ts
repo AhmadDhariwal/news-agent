@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 
 /** Says that the news did not arrive, with a button to try again. */
 @Component({
@@ -11,5 +11,5 @@ import { Settings } from '@core/services/settings.service';
 export class LoadErrorComponent {
   retry = output();
 
-  settings = inject(Settings);
+  settings = inject(SettingsService);
 }

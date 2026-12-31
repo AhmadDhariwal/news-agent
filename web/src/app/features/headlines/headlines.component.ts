@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
-import { loadHeadlines } from '@core/services/api.service';
+import { ApiService } from '@core/services/api.service';
 import { rowSizes } from '@core/utils/arrange.util';
-import { Filters } from '@core/services/filters.service';
+import { FiltersService } from '@core/services/filters.service';
 import { safe } from '@core/utils/links.util';
-import { Reading } from '@core/services/reading.service';
-import { Screen } from '@core/services/screen.service';
+import { ReadingService } from '@core/services/reading.service';
+import { ScreenService } from '@core/services/screen.service';
 import { REGIONS, regionName } from '@core/constants/sections.constants';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 import { LoadErrorComponent } from '@shared/components/ui/load-error/load-error.component';
 import { PagerComponent } from '@shared/components/ui/pager/pager.component';
 
@@ -21,15 +21,16 @@ import { PagerComponent } from '@shared/components/ui/pager/pager.component';
   styleUrl: './headlines.component.scss',
 })
 export class HeadlinesComponent {
-  settings = inject(Settings);
-  filters = inject(Filters);
-  private reading = inject(Reading);
-  private screen = inject(Screen);
+  settings = inject(SettingsService);
+  filters = inject(FiltersService);
+  private api = inject(ApiService);
+  private reading = inject(ReadingService);
+  private screen = inject(ScreenService);
 
   safe = safe;
   regions = REGIONS;
   title = computed(() => this.settings.label('Headlines'));
-  result = loadHeadlines(() => this.filters.values('page', 'date', 'region'));
+  result = this.api.loadHeadlines(() => this.filters.values('page', 'date', 'region'));
   groups = computed(() => {
     const all = this.result.hasValue() ? this.result.value().headlines : [];
     return REGIONS.map((name) => ({ name, items: all.filter((h) => h.region === name) })).filter(

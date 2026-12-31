@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { PhoneBarComponent } from './phone-bar.component';
 
 describe('PhoneBarComponent', () => {
@@ -17,7 +17,7 @@ describe('PhoneBarComponent', () => {
 
   it('toggles the sections drawer above the phone bar and shows saved count', () => {
     const fixture = TestBed.createComponent(PhoneBarComponent);
-    const reading = TestBed.inject(Reading);
+    const reading = TestBed.inject(ReadingService);
     reading.save(3);
     fixture.detectChanges();
 

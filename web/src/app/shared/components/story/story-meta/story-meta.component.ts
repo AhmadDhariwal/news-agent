@@ -9,9 +9,9 @@ import {
 import { ago } from '@core/utils/format.util';
 import { videoUrl } from '@core/utils/links.util';
 import { Source, Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
-import { StayPut } from '@core/services/stay-put.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
+import { StayPutService } from '@core/services/stay-put.service';
 import { SaveButtonComponent } from '@shared/components/ui/save-button/save-button.component';
 
 /** The last line of a story: place and time, "Read here" and the bookmark. */
@@ -31,9 +31,9 @@ export class StoryMetaComponent {
   /** The main story says how many sources it has. */
   sources = input(false);
 
-  settings = inject(Settings);
-  reading = inject(Reading);
-  private stay = inject(StayPut);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  private stay = inject(StayPutService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   isNew = computed(() => this.reading.marks() && this.reading.isNew(this.item()));

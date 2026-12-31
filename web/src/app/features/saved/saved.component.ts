@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
-import { loadStories } from '@core/services/api.service';
-import { Filters } from '@core/services/filters.service';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ApiService } from '@core/services/api.service';
+import { FiltersService } from '@core/services/filters.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { LoadErrorComponent } from '@shared/components/ui/load-error/load-error.component';
 import { PagerComponent } from '@shared/components/ui/pager/pager.component';
 import { StoryGridComponent } from '@shared/components/story/story-grid/story-grid.component';
@@ -16,15 +16,16 @@ import { ToolsComponent } from '@shared/components/ui/tools/tools.component';
   styleUrl: './saved.component.scss',
 })
 export class SavedComponent {
-  settings = inject(Settings);
-  private reading = inject(Reading);
-  private filters = inject(Filters);
+  settings = inject(SettingsService);
+  private api = inject(ApiService);
+  private reading = inject(ReadingService);
+  private filters = inject(FiltersService);
 
   title = computed(() => this.settings.label('Saved'));
   // A story that is removed here stays on the page until the next visit,
   // so a mistake is easy to undo.
   private savedIds = this.reading.saved();
-  result = loadStories(() => {
+  result = this.api.loadStories(() => {
     const first = (this.filters.page() - 1) * 20;
     const ids = this.savedIds.slice(first, first + 20);
     return ids.length ? { ids: ids.join(',') } : undefined;

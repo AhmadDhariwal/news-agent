@@ -8,15 +8,15 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { loadStories, loadStory, notFound } from '@core/services/api.service';
+import { ApiService } from '@core/services/api.service';
 import { picturesFirst } from '@core/utils/arrange.util';
 import { ago, time } from '@core/utils/format.util';
 import { Story } from '@core/models/story.model';
-import { Pictures } from '@core/services/pictures.service';
-import { Reading } from '@core/services/reading.service';
-import { Saving } from '@core/services/saving.service';
+import { PicturesService } from '@core/services/pictures.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SavingService } from '@core/services/saving.service';
 import { SECTIONS } from '@core/constants/sections.constants';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 import { textsOf } from '@core/utils/story-text.util';
 import { LoadErrorComponent } from '@shared/components/ui/load-error/load-error.component';
 import { PictureComponent } from '@shared/components/ui/picture/picture.component';
@@ -47,14 +47,15 @@ const EXTRAS = [
   styleUrl: './story.component.scss',
 })
 export class StoryComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
-  saving = inject(Saving);
-  pictures = inject(Pictures);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  saving = inject(SavingService);
+  pictures = inject(PicturesService);
+  private api = inject(ApiService);
   private params = toSignal(inject(ActivatedRoute).paramMap);
 
-  story = loadStory(() => this.params()?.get('id') ?? '');
-  notFound = computed(() => notFound(this.story));
+  story = this.api.loadStory(() => this.params()?.get('id') ?? '');
+  notFound = computed(() => this.api.notFound(this.story));
   private data = computed(() => (this.story.hasValue() ? this.story.value() : undefined));
   texts = computed(() => {
     const story = this.data();
@@ -127,7 +128,7 @@ export class StoryComponent {
           `${name} کا اصل متن، مصنوعی ذہانت کے بغیر۔`,
         );
   });
-  private newest = loadStories(() => {
+  private newest = this.api.loadStories(() => {
     const category = this.data()?.category;
     return category ? { category } : undefined;
   });

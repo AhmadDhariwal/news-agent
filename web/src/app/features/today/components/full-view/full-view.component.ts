@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Section, fullPage, pairSmall, picturesFirst } from '@core/utils/arrange.util';
 import { Story } from '@core/models/story.model';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 import { PrintStoriesComponent } from '@shared/components/print-stories/print-stories.component';
 import { SectionHeaderComponent } from '@shared/components/ui/section-header/section-header.component';
 import { StoryGridComponent } from '@shared/components/story/story-grid/story-grid.component';
@@ -32,7 +32,7 @@ export class FullViewComponent {
   stories = input.required<Story[]>();
   totals = input<Record<string, number>>({});
 
-  settings = inject(Settings);
+  settings = inject(SettingsService);
 
   picturesFirst = picturesFirst;
   page = computed(() => fullPage(this.stories(), true));

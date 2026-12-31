@@ -1,17 +1,17 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { NewestEditions } from './api.service';
+import { ApiService } from './api.service';
 import { formatSlotTime } from '@core/utils/format.util';
-import { Settings } from './settings.service';
-import { Edition } from '@core/models/story.model';
+import { SettingsService } from './settings.service';
+import { Edition } from '@core/models/edition.model';
 
 export const RETURN_CHECK_MS = 10 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })
-export class EditionWatch {
-  private newest = inject(NewestEditions);
+export class EditionWatchService {
+  private api = inject(ApiService);
   private router = inject(Router);
-  private settings = inject(Settings);
+  private settings = inject(SettingsService);
   private destroyRef = inject(DestroyRef);
 
   private latestId: number | null = null;
@@ -52,7 +52,7 @@ export class EditionWatch {
 
   private checkOnce() {
     this.checking = true;
-    this.newest.load().subscribe({
+    this.api.loadNewestEditions().subscribe({
       next: (res) => {
         this.checking = false;
         const newest = res.editions?.[0];

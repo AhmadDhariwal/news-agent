@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { loadEditions } from '@core/services/api.service';
-import { Filters } from '@core/services/filters.service';
+import { ApiService } from '@core/services/api.service';
+import { FiltersService } from '@core/services/filters.service';
 import { formatSlotTime, longDay } from '@core/utils/format.util';
-import { Edition } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { Edition } from '@core/models/edition.model';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { LoadErrorComponent } from '@shared/components/ui/load-error/load-error.component';
 import { PagerComponent } from '@shared/components/ui/pager/pager.component';
 
@@ -17,12 +17,13 @@ import { PagerComponent } from '@shared/components/ui/pager/pager.component';
   styleUrl: './archive.component.scss',
 })
 export class ArchiveComponent {
-  settings = inject(Settings);
-  filters = inject(Filters);
-  private reading = inject(Reading);
+  settings = inject(SettingsService);
+  filters = inject(FiltersService);
+  private api = inject(ApiService);
+  private reading = inject(ReadingService);
 
   title = computed(() => this.settings.label('Archive'));
-  result = loadEditions(() => this.filters.values('page', 'date'));
+  result = this.api.loadEditions(() => this.filters.values('page', 'date'));
   editions = computed(() => (this.result.hasValue() ? this.result.value().editions : []));
   hasMore = computed(() => this.editions().length === 20);
   nothingSent = computed(

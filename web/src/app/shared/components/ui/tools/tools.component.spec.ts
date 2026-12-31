@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { ToolsComponent } from './tools.component';
 
 describe('ToolsComponent', () => {
@@ -17,14 +17,14 @@ describe('ToolsComponent', () => {
   });
 
   it('remembers the selected reading order', () => {
-    const reading = TestBed.inject(Reading);
+    const reading = TestBed.inject(ReadingService);
     reading.order.set([4, 9]);
     expect(reading.next(4)).toBe(9);
     expect(reading.next(9)).toBeUndefined();
   });
 
   it('shows new count button when marker is set and toggles show=new on click', () => {
-    const reading = TestBed.inject(Reading);
+    const reading = TestBed.inject(ReadingService);
     reading.marker.set(Date.now() - 2 * 3600000);
     const nav = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 

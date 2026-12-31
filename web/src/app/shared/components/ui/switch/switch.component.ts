@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 
 /** Full or Quick. */
 @Component({
@@ -10,6 +10,6 @@ import { Settings } from '@core/services/settings.service';
   styleUrl: './switch.component.scss',
 })
 export class SwitchComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
 }

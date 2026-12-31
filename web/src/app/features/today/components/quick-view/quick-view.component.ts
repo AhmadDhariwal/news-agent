@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { picturesFirst, quickPage } from '@core/utils/arrange.util';
 import { Story } from '@core/models/story.model';
-import { Screen } from '@core/services/screen.service';
-import { Settings } from '@core/services/settings.service';
+import { ScreenService } from '@core/services/screen.service';
+import { SettingsService } from '@core/services/settings.service';
 import { SectionHeaderComponent } from '@shared/components/ui/section-header/section-header.component';
 import { StoryGridComponent } from '@shared/components/story/story-grid/story-grid.component';
 
@@ -20,8 +20,8 @@ export class QuickViewComponent {
   /** False when the reader asked for all new stories. */
   limited = input(true);
 
-  settings = inject(Settings);
-  private columns = inject(Screen).columns;
+  settings = inject(SettingsService);
+  private columns = inject(ScreenService).columns;
 
   picturesFirst = picturesFirst;
   page = computed(() => quickPage(this.stories(), this.columns(), this.limited()));

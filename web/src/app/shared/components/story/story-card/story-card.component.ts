@@ -1,9 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Story } from '@core/models/story.model';
-import { Pictures } from '@core/services/pictures.service';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { PicturesService } from '@core/services/pictures.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { Length } from '@core/utils/story-text.util';
 import { PictureComponent } from '@shared/components/ui/picture/picture.component';
 import { StoryMetaComponent } from '@shared/components/story/story-meta/story-meta.component';
@@ -37,9 +37,9 @@ export class StoryCardComponent {
   /** A large story has the complete text in both languages. */
   large = input(false);
 
-  settings = inject(Settings);
-  reading = inject(Reading);
-  pictures = inject(Pictures);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  pictures = inject(PicturesService);
 
   isQuick = computed(() => this.reading.quick() && !this.large());
   isOpen = computed(() => this.reading.opened() === this.item().story_id);

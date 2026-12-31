@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Section } from '@core/utils/arrange.util';
-import { Screen } from '@core/services/screen.service';
-import { Settings } from '@core/services/settings.service';
+import { ScreenService } from '@core/services/screen.service';
+import { SettingsService } from '@core/services/settings.service';
 
 /** The name of a section in the chosen languages, and the link to all its stories. */
 @Component({
@@ -22,8 +22,8 @@ export class SectionHeaderComponent {
    */
   link = input<'long' | 'middle' | 'short'>('long');
 
-  settings = inject(Settings);
-  private phone = inject(Screen).phone;
+  settings = inject(SettingsService);
+  private phone = inject(ScreenService).phone;
 
   all = computed(() => {
     const { name, ur } = this.section();

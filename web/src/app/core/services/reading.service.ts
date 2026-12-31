@@ -39,7 +39,7 @@ export interface ReturnTarget {
 }
 
 @Injectable({ providedIn: 'root' })
-export class Reading {
+export class ReadingService {
   saved = signal(read<number[]>('saved', []));
   seen = signal(read<number[]>('seen', []));
   memory = signal(true);

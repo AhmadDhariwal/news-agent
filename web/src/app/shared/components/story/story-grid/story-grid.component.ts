@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { hasPicture, rowSizes } from '@core/utils/arrange.util';
 import { Story } from '@core/models/story.model';
-import { Screen } from '@core/services/screen.service';
-import { Settings } from '@core/services/settings.service';
+import { ScreenService } from '@core/services/screen.service';
+import { SettingsService } from '@core/services/settings.service';
 import { PrintStoriesComponent } from '@shared/components/print-stories/print-stories.component';
 import { StoryCardComponent } from '@shared/components/story/story-card/story-card.component';
 import { StoryLeadComponent } from '@shared/components/story/story-lead/story-lead.component';
@@ -23,8 +23,8 @@ export class StoryGridComponent {
   /** The row below the main story has 4 columns when there is room. */
   four = input(false);
 
-  settings = inject(Settings);
-  private screen = inject(Screen);
+  settings = inject(SettingsService);
+  private screen = inject(ScreenService);
 
   phone = this.screen.phone;
   rows = computed(() => {

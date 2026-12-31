@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EditionWatch, RETURN_CHECK_MS } from './edition-watch.service';
+import { EditionWatchService, RETURN_CHECK_MS } from './edition-watch.service';
 import { formatSlotTime } from '@core/utils/format.util';
 
 afterEach(() => {
@@ -28,7 +28,7 @@ describe('EditionWatch', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    const watch = TestBed.inject(EditionWatch);
+    const watch = TestBed.inject(EditionWatchService);
     const http = TestBed.inject(HttpTestingController);
     watch.record(5);
 

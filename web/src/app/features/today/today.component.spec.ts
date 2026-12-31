@@ -6,7 +6,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 
 import { it, expect, vi, afterEach } from 'vitest';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { TodayComponent } from './today.component';
 
 afterEach(() => {
@@ -178,7 +178,7 @@ it('saves with the bookmark', async () => {
   bookmark.click();
   harness.detectChanges();
   expect(bookmark.getAttribute('aria-pressed')).toBe('true');
-  const reading = TestBed.inject(Reading);
+  const reading = TestBed.inject(ReadingService);
   expect(reading.saved()).toEqual([1]);
   expect(reading.message()).toBe('Saved');
 });

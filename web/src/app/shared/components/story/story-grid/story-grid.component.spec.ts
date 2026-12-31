@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Story } from '@core/models/story.model';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 import { StoryGridComponent } from './story-grid.component';
 
 const story = (id: number, image_url: string | null = null): Story => ({
@@ -54,7 +54,7 @@ describe('StoryGridComponent', () => {
 
   it('switches to print-stories when printing', () => {
     const fixture = setup(1440);
-    TestBed.inject(Settings).printing.set(true);
+    TestBed.inject(SettingsService).printing.set(true);
     fixture.componentRef.setInput('items', [story(1), story(2)]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('brief-print-stories')).not.toBeNull();

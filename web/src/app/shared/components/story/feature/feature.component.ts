@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
-import { Screen } from '@core/services/screen.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { ScreenService } from '@core/services/screen.service';
+import { SettingsService } from '@core/services/settings.service';
 import { StoryCardComponent } from '@shared/components/story/story-card/story-card.component';
 import { StoryGridComponent } from '@shared/components/story/story-grid/story-grid.component';
 import { StoryLeadComponent } from '@shared/components/story/story-lead/story-lead.component';
@@ -20,9 +20,9 @@ export class FeatureComponent {
   level = input(2);
   label = input(false);
 
-  private settings = inject(Settings);
-  private reading = inject(Reading);
-  phone = inject(Screen).phone;
+  private settings = inject(SettingsService);
+  private reading = inject(ReadingService);
+  phone = inject(ScreenService).phone;
 
   /** Quick view and paper have no large story. */
   large = computed(() =>

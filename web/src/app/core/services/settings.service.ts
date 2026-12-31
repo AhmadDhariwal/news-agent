@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Reading } from './reading.service';
+import { ReadingService } from './reading.service';
 import { Mode } from '@core/models/story.model';
 
 function read(key: string) {
@@ -21,7 +21,7 @@ function remember(key: string, value: string) {
 }
 
 @Injectable({ providedIn: 'root' })
-export class Settings {
+export class SettingsService {
   private router = inject(Router);
   private title = inject(Title);
   private query = toSignal(inject(ActivatedRoute).queryParamMap);
@@ -66,7 +66,7 @@ export class Settings {
     };
     return this.ur() ? (words[name.toLowerCase()] ?? name) : name;
   }
-  private reading = inject(Reading);
+  private reading = inject(ReadingService);
   /** The choice "New since your last visit" is in the address. It needs an earlier visit. */
   onlyNew = computed(() => this.query()?.get('show') === 'new' && !!this.reading.marker());
   demo = signal(false);

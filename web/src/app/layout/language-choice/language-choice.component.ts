@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 
 /** English, Urdu or both. It stands in the header, and on a phone in the settings. */
 @Component({
@@ -9,7 +9,7 @@ import { Settings } from '@core/services/settings.service';
   styleUrl: './language-choice.component.scss',
 })
 export class LanguageChoiceComponent {
-  settings = inject(Settings);
+  settings = inject(SettingsService);
 
   /** Every language is written in its own letters. */
   options = [

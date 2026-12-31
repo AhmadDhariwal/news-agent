@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { longDay } from '@core/utils/format.util';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { IconComponent } from '@shared/components/ui/icon/icon.component';
 import { LanguageChoiceComponent } from '@layout/language-choice/language-choice.component';
 import { SectionMenuComponent } from '@layout/section-menu/section-menu.component';
@@ -16,8 +16,8 @@ import { SectionMenuComponent } from '@layout/section-menu/section-menu.componen
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
 
   settingsOpen = computed(() => this.reading.menu() === 'settings');
 

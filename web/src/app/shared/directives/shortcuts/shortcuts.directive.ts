@@ -1,16 +1,16 @@
 import { Directive, HostListener, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Reading } from '@core/services/reading.service';
-import { Saving } from '@core/services/saving.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SavingService } from '@core/services/saving.service';
+import { SettingsService } from '@core/services/settings.service';
 
 /** J and K go from story to story, S saves, / opens the search and ? shows this help. */
 @Directive({ selector: '[briefShortcuts]' })
 export class ShortcutsDirective {
   private router = inject(Router);
-  private reading = inject(Reading);
-  private settings = inject(Settings);
-  private saving = inject(Saving);
+  private reading = inject(ReadingService);
+  private settings = inject(SettingsService);
+  private saving = inject(SavingService);
   @HostListener('document:keydown', ['$event'])
   key(e: KeyboardEvent) {
     if (

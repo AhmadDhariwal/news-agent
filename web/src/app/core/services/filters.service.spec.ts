@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Filters } from './filters.service';
+import { FiltersService } from './filters.service';
 
 describe('Filters', () => {
   const query$ = new BehaviorSubject(convertToParamMap({ page: '3', region: 'europe', q: 'oil' }));
@@ -25,7 +25,7 @@ describe('Filters', () => {
   });
 
   it('reads current query values, page number and maps selected keys', () => {
-    const filters = TestBed.inject(Filters);
+    const filters = TestBed.inject(FiltersService);
     expect(filters.page()).toBe(3);
     expect(filters.value('region')).toBe('europe');
     expect(filters.value('missing')).toBe('');
@@ -42,7 +42,7 @@ describe('Filters', () => {
   it('resets page on filter change, resets country on region change, and replaces URL for search', () => {
     const router = TestBed.inject(Router);
     const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const filters = TestBed.inject(Filters);
+    const filters = TestBed.inject(FiltersService);
 
     filters.change('region', 'americas');
     expect(nav).toHaveBeenCalledWith([], {
@@ -69,7 +69,7 @@ describe('Filters', () => {
   it('clears all filters while keeping the active reading language', () => {
     const router = TestBed.inject(Router);
     const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const filters = TestBed.inject(Filters);
+    const filters = TestBed.inject(FiltersService);
 
     filters.clear();
     expect(nav).toHaveBeenCalledWith([], { queryParams: { lang: 'ur' } });

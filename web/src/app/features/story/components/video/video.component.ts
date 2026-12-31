@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { videoUrl } from '@core/utils/links.util';
 import { Story } from '@core/models/story.model';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 
 /** The player loads only after a click. */
 @Component({
@@ -23,7 +23,7 @@ import { Settings } from '@core/services/settings.service';
 export class VideoComponent {
   video = input<Story['video']>();
 
-  settings = inject(Settings);
+  settings = inject(SettingsService);
 
   address = computed(() => videoUrl(this.video()?.youtube_id));
   readyVideo = computed(() => (this.address() ? this.video() : undefined));

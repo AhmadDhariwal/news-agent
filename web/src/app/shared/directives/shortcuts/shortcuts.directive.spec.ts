@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { ShortcutsDirective } from './shortcuts.directive';
 
 describe('ShortcutsDirective', () => {
@@ -27,7 +27,7 @@ describe('ShortcutsDirective', () => {
     const directive = TestBed.runInInjectionContext(() => new ShortcutsDirective());
     const router = TestBed.inject(Router);
     const nav = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const reading = TestBed.inject(Reading);
+    const reading = TestBed.inject(ReadingService);
 
     const links = [...container.querySelectorAll('[data-story]')] as HTMLElement[];
     for (const link of links) {

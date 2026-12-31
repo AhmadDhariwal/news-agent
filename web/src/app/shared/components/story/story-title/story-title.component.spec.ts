@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { StoryTitleComponent } from './story-title.component';
 
 const story = (extra: Partial<Story> = {}): Story => ({
@@ -35,7 +35,7 @@ describe('StoryTitleComponent', () => {
 
   it('renders h2 or h3 link, marks read stories, and records scroll position on click', () => {
     const fixture = TestBed.createComponent(StoryTitleComponent);
-    const reading = TestBed.inject(Reading);
+    const reading = TestBed.inject(ReadingService);
     const leaveSpy = vi.spyOn(reading, 'leave');
     fixture.componentRef.setInput('item', story());
     fixture.componentRef.setInput('level', 2);

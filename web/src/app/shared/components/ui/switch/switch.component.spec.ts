@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { SwitchComponent } from './switch.component';
 
 describe('SwitchComponent', () => {
@@ -17,7 +17,7 @@ describe('SwitchComponent', () => {
 
   it('switches between Full and Quick views and updates aria-pressed', () => {
     const fixture = TestBed.createComponent(SwitchComponent);
-    const reading = TestBed.inject(Reading);
+    const reading = TestBed.inject(ReadingService);
     fixture.detectChanges();
 
     const [fullBtn, quickBtn] = fixture.nativeElement.querySelectorAll('button');

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 import { FooterComponent } from './footer.component';
 
 describe('FooterComponent', () => {
@@ -17,7 +17,7 @@ describe('FooterComponent', () => {
 
   it('adapts schedule copy to whether editions exist and links to Archive', () => {
     const fixture = TestBed.createComponent(FooterComponent);
-    const settings = TestBed.inject(Settings);
+    const settings = TestBed.inject(SettingsService);
 
     settings.hasEditions.set(false);
     fixture.detectChanges();
@@ -33,7 +33,7 @@ describe('FooterComponent', () => {
   it('renders Urdu copy when Urdu mode is active', () => {
     localStorage.setItem('language', 'ur');
     const fixture = TestBed.createComponent(FooterComponent);
-    TestBed.inject(Settings).hasEditions.set(true);
+    TestBed.inject(SettingsService).hasEditions.set(true);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('پرانے شمارے یہاں پڑھیں');

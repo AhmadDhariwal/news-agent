@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from './reading.service';
-import { Saving } from './saving.service';
-import { Settings } from './settings.service';
+import { ReadingService } from './reading.service';
+import { SavingService } from './saving.service';
+import { SettingsService } from './settings.service';
 
 describe('Saving', () => {
   beforeEach(() => {
@@ -18,8 +18,8 @@ describe('Saving', () => {
   });
 
   it('saves and removes a story and shows a confirmation toast', () => {
-    const saving = TestBed.inject(Saving);
-    const reading = TestBed.inject(Reading);
+    const saving = TestBed.inject(SavingService);
+    const reading = TestBed.inject(ReadingService);
 
     saving.toggle(12);
     expect(reading.saved()).toEqual([12]);
@@ -34,9 +34,9 @@ describe('Saving', () => {
     localStorage.setItem('language', 'ur');
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const saving = TestBed.inject(Saving);
-    const reading = TestBed.inject(Reading);
-    expect(TestBed.inject(Settings).ur()).toBe(true);
+    const saving = TestBed.inject(SavingService);
+    const reading = TestBed.inject(ReadingService);
+    expect(TestBed.inject(SettingsService).ur()).toBe(true);
 
     saving.toggle(5);
     expect(reading.message()).toBe('محفوظ ہو گئی');

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { time } from '@core/utils/format.util';
 import { Story } from '@core/models/story.model';
-import { Pictures } from '@core/services/pictures.service';
+import { PicturesService } from '@core/services/pictures.service';
 import { textsOf } from '@core/utils/story-text.util';
 
 /** Stories on paper: English beside Urdu, a small picture, and the addresses of the sources. */
@@ -15,7 +15,7 @@ export class PrintStoriesComponent {
   items = input.required<Story[]>();
   level = input(3);
 
-  private pictures = inject(Pictures);
+  private pictures = inject(PicturesService);
 
   stories = computed(() =>
     this.items().map((item) => ({

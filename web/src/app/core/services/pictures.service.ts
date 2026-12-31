@@ -4,7 +4,7 @@ import { Story } from '@core/models/story.model';
 
 /** Knows which pictures did not load, so that every place shows the story without a picture. */
 @Injectable({ providedIn: 'root' })
-export class Pictures {
+export class PicturesService {
   private failed = signal<ReadonlySet<string>>(new Set());
   of(story: Story) {
     const url = pictureUrl(story.image_url);

@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { SettingsMenuComponent } from './settings-menu.component';
 
 describe('SettingsMenuComponent', () => {
@@ -18,8 +18,8 @@ describe('SettingsMenuComponent', () => {
 
   it('updates theme, text size, keyboard help, and closes the drawer', () => {
     const fixture = TestBed.createComponent(SettingsMenuComponent);
-    const settings = TestBed.inject(Settings);
-    const reading = TestBed.inject(Reading);
+    const settings = TestBed.inject(SettingsService);
+    const reading = TestBed.inject(ReadingService);
     reading.menu.set('settings');
     settings.hasEditions.set(true);
     fixture.detectChanges();

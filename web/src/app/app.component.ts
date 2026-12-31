@@ -7,9 +7,9 @@ import {
   inject,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { EditionWatch } from '@core/services/edition-watch.service';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { EditionWatchService } from '@core/services/edition-watch.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { FooterComponent } from '@layout/footer/footer.component';
 import { HeaderComponent } from '@layout/header/header.component';
 import { PhoneBarComponent } from '@layout/phone-bar/phone-bar.component';
@@ -32,9 +32,9 @@ import { ShortcutsDirective } from '@shared/directives/shortcuts/shortcuts.direc
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
-  watch = inject(EditionWatch);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  watch = inject(EditionWatchService);
   private app = inject(ApplicationRef);
   private router = inject(Router);
 

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { StoryTextComponent } from './story-text.component';
 
 const story = (extra: Partial<Story> = {}): Story => ({
@@ -41,7 +41,7 @@ describe('StoryTextComponent', () => {
 
   it('shows primary description and secondary headline in short mode, and expands with why_it_matters when opened', () => {
     const fixture = TestBed.createComponent(StoryTextComponent);
-    const reading = TestBed.inject(Reading);
+    const reading = TestBed.inject(ReadingService);
     fixture.componentRef.setInput('item', story());
     fixture.componentRef.setInput('length', 'short');
     fixture.detectChanges();

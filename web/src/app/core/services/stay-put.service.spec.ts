@@ -1,7 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { StayPut } from './stay-put.service';
+import { StayPutService } from './stay-put.service';
 
 describe('StayPut', () => {
   afterEach(() => {
@@ -10,7 +10,7 @@ describe('StayPut', () => {
   });
 
   it('scrolls by the vertical shift caused by a change and restores overflow-anchor', () => {
-    const stay = TestBed.inject(StayPut);
+    const stay = TestBed.inject(StayPutService);
     const app = TestBed.inject(ApplicationRef);
     const tick = vi.spyOn(app, 'tick').mockImplementation(() => {});
     const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});

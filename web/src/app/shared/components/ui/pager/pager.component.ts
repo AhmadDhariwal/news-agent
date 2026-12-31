@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Filters } from '@core/services/filters.service';
-import { Settings } from '@core/services/settings.service';
+import { FiltersService } from '@core/services/filters.service';
+import { SettingsService } from '@core/services/settings.service';
 
 /** The buttons for the previous and the next page of a list. */
 @Component({
@@ -13,8 +13,8 @@ export class PagerComponent {
   /** True when another page follows. */
   more = input(false);
 
-  settings = inject(Settings);
-  filters = inject(Filters);
+  settings = inject(SettingsService);
+  filters = inject(FiltersService);
 
   hasPrevious = computed(() => this.filters.page() > 1);
 

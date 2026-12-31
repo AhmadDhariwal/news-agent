@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Story } from '@core/models/story.model';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 import { FullViewComponent } from './full-view.component';
 
 const story = (id: number, category = 'pakistan', extra: Partial<Story> = {}): Story => ({
@@ -63,7 +63,7 @@ describe('FullViewComponent', () => {
 
   it('switches to print-stories layout while printing', () => {
     const fixture = TestBed.createComponent(FullViewComponent);
-    TestBed.inject(Settings).printing.set(true);
+    TestBed.inject(SettingsService).printing.set(true);
     fixture.componentRef.setInput('stories', [story(1, 'pakistan'), story(2, 'world')]);
     fixture.detectChanges();
 

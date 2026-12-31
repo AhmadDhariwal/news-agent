@@ -9,10 +9,10 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { loadStories } from '@core/services/api.service';
-import { Filters } from '@core/services/filters.service';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ApiService } from '@core/services/api.service';
+import { FiltersService } from '@core/services/filters.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { LoadErrorComponent } from '@shared/components/ui/load-error/load-error.component';
 import { PagerComponent } from '@shared/components/ui/pager/pager.component';
 import { StoryGridComponent } from '@shared/components/story/story-grid/story-grid.component';
@@ -26,12 +26,13 @@ import { ToolsComponent } from '@shared/components/ui/tools/tools.component';
   styleUrl: './search.component.scss',
 })
 export class SearchComponent implements OnDestroy {
-  settings = inject(Settings);
-  reading = inject(Reading);
-  filters = inject(Filters);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  filters = inject(FiltersService);
+  private api = inject(ApiService);
 
   title = computed(() => this.settings.label('Search'));
-  result = loadStories(() => ({
+  result = this.api.loadStories(() => ({
     ...this.filters.values('page', 'date', 'sort'),
     search: this.filters.value('q'),
     since: this.reading.marker() && new Date(this.reading.marker()).toISOString(),

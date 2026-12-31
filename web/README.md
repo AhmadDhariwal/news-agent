@@ -1,6 +1,6 @@
 # The Daily Brief
 
-From the `news-agent-web` worktree root, run `npm --prefix web ci` followed by `npm --prefix web run demo`. The root `start` script belongs to the news pipeline.
+From the repository root, run `npm --prefix web ci` followed by `npm --prefix web run demo`. The root `start` script belongs to the news pipeline.
 
 ## Running locally
 
@@ -8,10 +8,10 @@ Run these commands inside `web/` with Node 24.19 and npm:
 
 ```sh
 npm ci
-npm run demo    # Offline demo with 6 fictional editions (30 stories in the latest)
+npm run demo       # Offline demo with 6 fictional editions (30 stories in the latest)
 npm run demo:real  # Offline demo like a real day: 60 invented stories, no sent edition
-npm run local   # Local Docker database (server/server.js + Angular dev server)
-npm run live    # Live Neon database (server/server.js --neon + Angular dev server; owner only)
+npm run local      # Local Docker database (server/server.js + Angular dev server)
+npm run live       # Live Neon database (server/server.js --neon + Angular dev server; owner only)
 ```
 
 - All commands check ports `3000` and `4200` before starting and report clearly if either port is busy.
@@ -35,33 +35,43 @@ server/                    the read-only API
                            and the database user of the website (web-reader.sql)
 
 web/src/app/
-  core/                    no HTML in here
-    api.ts                 the only file that calls the server
-    models.ts              the shape of every answer
-    settings.ts            language, dark mode (and every label in two languages)
-    reading.ts             saved stories, last visit, Full or Quick, text size
-    arrange.ts             which story stands where, so that no row has a hole
-    story-text.ts          which text of a story is shown, and how much of it
-    format.ts, sentences.ts, sections.ts, links.ts     small helpers without state
-  layout/                  what stands around every page: header, menus, phone bar, footer
-  pages/                   one folder per page: loads the data and places the parts
-  shared/                  parts that several pages use: they get inputs and never load data
-    story-lead             one story over the full width, the picture beside the text
-    story-card             the picture above the text, for rows of 2, 3 or 4 stories
-    story-row              the text with a small picture, for lists and phones
-    story-grid             puts equal stories into full rows
-    story-title, story-text, story-meta     the pieces of all three: headline, text, last line
-web/src/styles/            tokens (colours, sizes), base, typography, print
+  app.component.*          the frame around every page
+  app.config.ts            providers, router, and demoInterceptor
+  app.routes.ts            the list of all lazy-loaded pages
+  core/                    used by the whole site, draws nothing
+    models/                story.model.ts, edition.model.ts, headline.model.ts, home.model.ts
+    services/              api.service.ts (only file that calls the server), settings, reading,
+                           saving, pictures, screen, menu, filters, edition-watch, stay-put
+    utils/                 arrange.util.ts, story-text.util.ts, sentences.util.ts,
+                           format.util.ts, links.util.ts
+    constants/             sections.constants.ts
+    interceptors/          demo.interceptor.ts
+  layout/                  what stands around every page: header, section-menu, settings-menu,
+                           language-choice, phone-bar, footer
+  features/                one folder per page: today, story, section, headlines, search,
+                           saved, archive, edition (page-only parts live in components/)
+  shared/                  parts that several pages use; they never load data
+    components/
+      story/               story-lead, story-card, story-row, story-grid,
+                           story-title, story-text, story-meta, feature
+      ui/                  picture, icon, pager, switch, save-button, load-error,
+                           section-header, tools
+      print-stories/       print layout of stories
+    directives/
+      shortcuts/           keyboard shortcuts directive
+  testing/                 open-page.ts helper for component tests
+web/src/styles/            tokens, base, typography, print, _list-page
 ```
 
-How one page is made: the browser opens `/world`. `app.routes.ts` picks `pages/section`. That page asks `core/api.ts`, which calls `/api/stories`. On the server `routes/stories.js` checks the input and calls `queries/stories.js`. The answer goes back the same way, and the page gives each story to a part in `shared/`.
+How one page is made: the browser opens `/world`. `app.routes.ts` picks `features/section`. That page injects `ApiService` (`@core/services/api.service`), which calls `/api/stories`. On the server `routes/stories.js` checks the input and calls `queries/stories.js`. The answer goes back the same way, and the page gives each story to a part in `shared/`.
 
 Rules that keep it simple:
 
 - No SQL in `routes/`. No `req` or `res` in `queries/`.
-- A page never calls the server by itself, and a part in `shared/` never loads anything.
-- One job per file. Over 150 lines is a sign to split it.
-- To add a page: a function in `core/api.ts`, a folder in `pages/`, one line in `app.routes.ts`.
+- A page talks to the server only through `ApiService`, and `shared/` never loads data.
+- Features never import from each other. What two features need goes to `shared/` or `core/`.
+- Every component has its own folder with `.html`, `.scss`, `.spec.ts`, and `.ts` (checked by `dev/structure.test.js`).
+- To add a page: a method in `core/services/api.service.ts`, a folder in `features/`, one line in `app.routes.ts`.
 
 ## Demo data & design notes
 
@@ -74,17 +84,17 @@ Rules that keep it simple:
 
 ## How the pages work
 
-- **Design.** The look follows `web/design/` and `web/WEB-LIVE.md`. Colours are in `styles/tokens.scss`: an element with `data-section="world"` gives everything inside it the colour of World.
+- **Design.** The look follows `web/design/` and `docs/briefs/WEB-LIVE.md`. Colours are in `styles/tokens.scss`: an element with `data-section="world"` gives everything inside it the colour of World.
 - **Today, Full.** The main story, four important ones, then the sections. Pakistan and World come first. Two small sections with 3 or more stories stand beside each other; every other one gets the full width. Without a sent email the limits are 10 stories in Pakistan and World and 4 in the others.
 - **Today, Quick.** At most 6 stories in Pakistan and World and 3 in the others, on a phone 3 in each.
-- **Rows.** 3 columns from 1100 px, 2 from 700 px, 1 on phones. `rowSizes()` in `core/arrange.ts` never leaves one story alone below a full row. `e2e/amounts.js` checks 0 to 30 stories in a section.
-- **Texts.** Large stories show the complete `what_happened`. The others show whole sentences up to about 170 letters, and Quick shows one sentence. "Read here" opens the rest in the same place (`core/stay-put.ts` keeps the page still).
-- **No picture.** In a row with pictures the headline stands on a box in the colour of the section. `core/pictures.ts` remembers pictures that did not load, so they get the same box.
+- **Rows.** 3 columns from 1100 px, 2 from 700 px, 1 on phones. `rowSizes()` in `core/utils/arrange.util.ts` never leaves one story alone below a full row. `e2e/amounts.js` checks 0 to 30 stories in a section.
+- **Texts.** Large stories show the complete `what_happened`. The others show whole sentences up to about 170 letters, and Quick shows one sentence. "Read here" opens the rest in the same place (`core/services/stay-put.service.ts` keeps the page still).
+- **No picture.** In a row with pictures the headline stands on a box in the colour of the section. `core/services/pictures.service.ts` remembers pictures that did not load, so they get the same box.
 - **Once per page.** The same story, or two stories with the same `event_id`, are never twice on Today. After an email, at most five important new stories stand under "Since the last email".
-- **Order.** `importance × 0.5^(age in days)`, the same rule as the email (`scoreStory` in `src/rank.js`). Without a sent edition, `/api/home` uses it for the lead and for all sections.
+- **Order.** `importance × 0.5^(age in days)`, the same rule as the email (`scoreStory` in `src/editions/rank.js`). Without a sent edition, `/api/home` uses it for the lead and for all sections.
 - **New stories.** `?show=new` in the address shows only stories since the last visit. The API gets `since` (the time of the last visit) and `only=new`, and returns `total` and `new_total` for the two numbers. When more than half are new, single stories are not marked.
 - **Saved stories.** Only their numbers are kept, in this browser (`localStorage`). A removed story stays on the Saved page until the page is left, so that a mistake can be undone.
-- **Short texts.** `excerpt()` in `core/sentences.ts` never ends at an abbreviation such as `J.D.`, `Rs.`, `U.S.` or `Dr.`.
+- **Short texts.** `excerpt()` in `core/utils/sentences.util.ts` never ends at an abbreviation such as `J.D.`, `Rs.`, `U.S.` or `Dr.`.
 
 ## Pictures and video
 
@@ -97,9 +107,10 @@ Prepared but not deployed. `HOSTING.md` has the steps for the owner, and `wrangl
 ## Verification
 
 - Root tests (including read-only transaction, migration-004 check, email parity, and safe error logging): `npm test` from the repository root.
-- Web unit tests, demo API + port-check tests, and production bundle + 170 kB first-page gzip budget:
+- Web formatting, unit tests, structure check, demo API + port-check tests, and production bundle + 170 kB first-page gzip budget:
+  - `npm run format:check`
   - `npm test`
-  - `node --test dev/api.test.js`
+  - `node --test dev/api.test.js dev/structure.test.js`
   - `npm run build`
 - Full Playwright browser suite. It serves the built `dist/browser` with both demos on free ports, so run `npm run build` first:
   - `node e2e/run.js` runs all scripts, two at a time. `node e2e/run.js flow.js real.js` runs only these.

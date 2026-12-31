@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { splitWide } from '@core/utils/arrange.util';
 import { Story } from '@core/models/story.model';
-import { Pictures } from '@core/services/pictures.service';
-import { Screen } from '@core/services/screen.service';
-import { Settings } from '@core/services/settings.service';
+import { PicturesService } from '@core/services/pictures.service';
+import { ScreenService } from '@core/services/screen.service';
+import { SettingsService } from '@core/services/settings.service';
 import { needsOwnRow } from '@core/utils/story-text.util';
 import { StoryGridComponent } from '@shared/components/story/story-grid/story-grid.component';
 import { StoryLeadComponent } from '@shared/components/story/story-lead/story-lead.component';
@@ -24,9 +24,9 @@ export class WideSectionComponent {
   stories = input.required<Story[]>();
   flip = input(false);
 
-  private settings = inject(Settings);
-  private pictures = inject(Pictures);
-  private screen = inject(Screen);
+  private settings = inject(SettingsService);
+  private pictures = inject(PicturesService);
+  private screen = inject(ScreenService);
 
   parts = computed(() => {
     const parts = splitWide(this.stories(), this.pictures.has);

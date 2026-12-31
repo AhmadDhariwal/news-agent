@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { Length, describe, textsOf } from '@core/utils/story-text.util';
 
 /** The description, then the headline in the second language. "Read here" makes it complete. */
@@ -18,8 +18,8 @@ export class StoryTextComponent {
   /** The main story can place its two languages apart. */
   only = input<'first' | 'second' | null>(null);
 
-  private settings = inject(Settings);
-  private reading = inject(Reading);
+  private settings = inject(SettingsService);
+  private reading = inject(ReadingService);
 
   open = computed(() => this.reading.opened() === this.item().story_id);
   parts = computed(() => {

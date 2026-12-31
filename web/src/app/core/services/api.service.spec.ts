@@ -3,18 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  NewestEditions,
-  loadEdition,
-  loadEditions,
-  loadHeadlines,
-  loadHome,
-  loadStories,
-  loadStory,
-  notFound,
-} from './api.service';
+import { ApiService } from './api.service';
 
-describe('api', () => {
+describe('ApiService', () => {
+  let api: ApiService;
   let http: HttpTestingController;
   let app: ApplicationRef;
 
@@ -22,6 +14,7 @@ describe('api', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
+    api = TestBed.inject(ApiService);
     http = TestBed.inject(HttpTestingController);
     app = TestBed.inject(ApplicationRef);
   });
@@ -38,12 +31,12 @@ describe('api', () => {
     });
 
     const resources = TestBed.runInInjectionContext(() => ({
-      home: loadHome(edition),
-      story: loadStory(storyId),
-      stories: loadStories(query),
-      headlines: loadHeadlines(() => ({ region: 'europe', date: '' })),
-      editions: loadEditions(() => ({ page: 1 })),
-      oneEdition: loadEdition(() => '7'),
+      home: api.loadHome(edition),
+      story: api.loadStory(storyId),
+      stories: api.loadStories(query),
+      headlines: api.loadHeadlines(() => ({ region: 'europe', date: '' })),
+      editions: api.loadEditions(() => ({ page: 1 })),
+      oneEdition: api.loadEdition(() => '7'),
     }));
 
     app.tick();
@@ -70,17 +63,18 @@ describe('api', () => {
     await app.whenStable();
   });
 
-  it('loads newest editions via NewestEditions service', () => {
-    const service = TestBed.inject(NewestEditions);
+  it('loads newest editions via loadNewestEditions()', () => {
     let result: unknown;
-    service.load().subscribe((res) => (result = res));
+    api.loadNewestEditions().subscribe((res) => (result = res));
     http.expectOne('/api/editions?page=1').flush({ editions: [{ id: 5 }] });
     expect(result).toEqual({ editions: [{ id: 5 }] });
   });
 
   it('detects 404 responses from either statusCode or error object', () => {
-    expect(notFound({ statusCode: () => 404, error: () => undefined })).toBe(true);
-    expect(notFound({ statusCode: () => undefined, error: () => ({ status: 404 }) })).toBe(true);
-    expect(notFound({ statusCode: () => 500, error: () => ({ status: 500 }) })).toBe(false);
+    expect(api.notFound({ statusCode: () => 404, error: () => undefined })).toBe(true);
+    expect(api.notFound({ statusCode: () => undefined, error: () => ({ status: 404 }) })).toBe(
+      true,
+    );
+    expect(api.notFound({ statusCode: () => 500, error: () => ({ status: 500 }) })).toBe(false);
   });
 });

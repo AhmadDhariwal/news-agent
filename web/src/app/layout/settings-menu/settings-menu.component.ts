@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { LanguageChoiceComponent } from '@layout/language-choice/language-choice.component';
 
 /** Colours, text size and help. On a phone also the language. */
@@ -12,8 +12,8 @@ import { LanguageChoiceComponent } from '@layout/language-choice/language-choice
   styleUrl: './settings-menu.component.scss',
 })
 export class SettingsMenuComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
 
   sizes = [
     { en: 'Small', ur: 'چھوٹا' },

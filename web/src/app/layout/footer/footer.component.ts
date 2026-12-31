@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 
 /** The dark end of every page. */
 @Component({
@@ -11,7 +11,7 @@ import { Settings } from '@core/services/settings.service';
   styleUrl: './footer.component.scss',
 })
 export class FooterComponent {
-  settings = inject(Settings);
+  settings = inject(SettingsService);
 
   scheduleText = computed(() =>
     this.settings.hasEditions() === true

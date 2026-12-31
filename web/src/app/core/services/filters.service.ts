@@ -1,13 +1,13 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Settings } from './settings.service';
+import { SettingsService } from './settings.service';
 
 /** The filters of a page stand in the address, so Back, reload and a shared link keep them. */
 @Injectable({ providedIn: 'root' })
-export class Filters {
+export class FiltersService {
   private router = inject(Router);
-  private settings = inject(Settings);
+  private settings = inject(SettingsService);
   private query = toSignal(inject(ActivatedRoute).queryParamMap);
   page = computed(() => Number(this.value('page') || 1));
   value(key: string) {

@@ -8,12 +8,12 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { loadStories } from '@core/services/api.service';
-import { Filters } from '@core/services/filters.service';
+import { ApiService } from '@core/services/api.service';
+import { FiltersService } from '@core/services/filters.service';
 import { Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { REGIONS, SECTIONS, TOPICS, regionName } from '@core/constants/sections.constants';
-import { Settings } from '@core/services/settings.service';
+import { SettingsService } from '@core/services/settings.service';
 import { FeatureComponent } from '@shared/components/story/feature/feature.component';
 import { LoadErrorComponent } from '@shared/components/ui/load-error/load-error.component';
 import { PagerComponent } from '@shared/components/ui/pager/pager.component';
@@ -34,9 +34,10 @@ import { ToolsComponent } from '@shared/components/ui/tools/tools.component';
   styleUrl: './section.component.scss',
 })
 export class SectionComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
-  filters = inject(Filters);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  filters = inject(FiltersService);
+  private api = inject(ApiService);
   private route = inject(ActivatedRoute);
 
   private params = toSignal(this.route.paramMap);
@@ -61,7 +62,7 @@ export class SectionComponent {
           'اس حصے کی تمام خبریں یہاں ہوتی ہیں، تازہ ترین سب سے پہلے۔ اس انتخاب کی کوئی خبر نہیں ملی۔',
         ),
   );
-  result = loadStories(() => ({
+  result = this.api.loadStories(() => ({
     ...this.filters.values('page', 'date', 'topic', 'country', 'region', 'sort'),
     category: this.id(),
     // The server counts all new stories, also those on the next pages.

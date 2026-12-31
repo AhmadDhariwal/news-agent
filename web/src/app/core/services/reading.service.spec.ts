@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { read, write, visit, Reading } from './reading.service';
-import { Settings } from './settings.service';
+import { read, write, visit, ReadingService } from './reading.service';
+import { SettingsService } from './settings.service';
 import { ago, stamp, urduPeriod, when } from '@core/utils/format.util';
 
 afterEach(() => {
@@ -62,7 +62,7 @@ describe('reader preferences', () => {
     });
     expect(read('key', 7)).toBe(7);
     expect(write('key', 7)).toBe(false);
-    const reading = new Reading();
+    const reading = new ReadingService();
     expect(reading.save(8)).toBe(true);
     expect(reading.saved()).toEqual([8]);
     expect(reading.memory()).toBe(false);
@@ -71,7 +71,7 @@ describe('reader preferences', () => {
     localStorage.setItem('language', 'ur');
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const settings = TestBed.inject(Settings);
+    const settings = TestBed.inject(SettingsService);
     expect(settings.mode()).toBe('ur');
     settings.printing.set(true);
     expect(settings.mode()).toBe('both');

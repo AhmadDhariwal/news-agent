@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { firstPicture } from '@core/utils/arrange.util';
 import { Story } from '@core/models/story.model';
-import { Pictures } from '@core/services/pictures.service';
+import { PicturesService } from '@core/services/pictures.service';
 import { StoryCardComponent } from '@shared/components/story/story-card/story-card.component';
 import { StoryRowComponent } from '@shared/components/story/story-row/story-row.component';
 
@@ -16,7 +16,7 @@ import { StoryRowComponent } from '@shared/components/story/story-row/story-row.
 export class PairSectionComponent {
   stories = input.required<Story[]>();
 
-  private pictures = inject(Pictures);
+  private pictures = inject(PicturesService);
 
   /** A story with a picture leads. The others keep their order. */
   ordered = computed(() => {

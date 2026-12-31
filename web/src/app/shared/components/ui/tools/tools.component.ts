@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { when } from '@core/utils/format.util';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { SwitchComponent } from '@shared/components/ui/switch/switch.component';
 
 /** The quiet row above the news: how many stories are new, and Full or Quick. */
@@ -19,8 +19,8 @@ export class ToolsComponent {
   /** How many stories are new. Null: this page has no such choice. */
   fresh = input<number | null>(null);
 
-  reading = inject(Reading);
-  settings = inject(Settings);
+  reading = inject(ReadingService);
+  settings = inject(SettingsService);
   private router = inject(Router);
 
   showNews = computed(() => this.fresh() !== null && !!this.reading.marker());

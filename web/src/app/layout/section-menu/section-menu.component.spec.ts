@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { SectionMenuComponent } from './section-menu.component';
 
 describe('SectionMenuComponent', () => {
@@ -17,7 +17,7 @@ describe('SectionMenuComponent', () => {
 
   it('lists Today, all sections, Headlines, and the tools links', () => {
     const fixture = TestBed.createComponent(SectionMenuComponent);
-    TestBed.inject(Reading).save(9);
+    TestBed.inject(ReadingService).save(9);
     fixture.detectChanges();
 
     const labels = [...fixture.nativeElement.querySelectorAll('a')].map((a: Element) =>

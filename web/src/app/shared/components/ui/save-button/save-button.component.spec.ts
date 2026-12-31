@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { SaveButtonComponent } from './save-button.component';
 
 const story = (extra: Partial<Story> = {}): Story => ({
@@ -45,12 +45,12 @@ describe('SaveButtonComponent', () => {
     fixture.detectChanges();
     expect(btn.getAttribute('aria-pressed')).toBe('true');
     expect(btn.title).toBe('Saved');
-    expect(TestBed.inject(Reading).saved()).toEqual([7]);
+    expect(TestBed.inject(ReadingService).saved()).toEqual([7]);
 
     btn.click();
     fixture.detectChanges();
     expect(btn.getAttribute('aria-pressed')).toBe('false');
-    expect(TestBed.inject(Reading).saved()).toEqual([]);
+    expect(TestBed.inject(ReadingService).saved()).toEqual([]);
   });
 
   it('falls back to Urdu headline when English is missing', () => {

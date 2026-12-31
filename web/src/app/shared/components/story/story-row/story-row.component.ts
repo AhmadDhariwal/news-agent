@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Story } from '@core/models/story.model';
-import { Pictures } from '@core/services/pictures.service';
-import { Reading } from '@core/services/reading.service';
-import { Screen } from '@core/services/screen.service';
-import { Settings } from '@core/services/settings.service';
+import { PicturesService } from '@core/services/pictures.service';
+import { ReadingService } from '@core/services/reading.service';
+import { ScreenService } from '@core/services/screen.service';
+import { SettingsService } from '@core/services/settings.service';
 import { Length } from '@core/utils/story-text.util';
 import { PictureComponent } from '@shared/components/ui/picture/picture.component';
 import { StoryMetaComponent } from '@shared/components/story/story-meta/story-meta.component';
@@ -28,10 +28,10 @@ export class StoryRowComponent {
   /** False: the picture is only on phones. */
   picture = input(true);
 
-  settings = inject(Settings);
-  reading = inject(Reading);
-  private pictures = inject(Pictures);
-  private screen = inject(Screen);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  private pictures = inject(PicturesService);
+  private screen = inject(ScreenService);
 
   isOpen = computed(() => this.reading.opened() === this.item().story_id);
   textLength = computed<Length>(() => (this.reading.quick() ? 'line' : 'short'));

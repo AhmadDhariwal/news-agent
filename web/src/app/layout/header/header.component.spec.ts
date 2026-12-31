@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { HeaderComponent } from './header.component';
 
 describe('HeaderComponent', () => {
@@ -18,8 +18,8 @@ describe('HeaderComponent', () => {
 
   it('shows the masthead, optional demo badge, and toggles the settings drawer', () => {
     const fixture = TestBed.createComponent(HeaderComponent);
-    const settings = TestBed.inject(Settings);
-    const reading = TestBed.inject(Reading);
+    const settings = TestBed.inject(SettingsService);
+    const reading = TestBed.inject(ReadingService);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;

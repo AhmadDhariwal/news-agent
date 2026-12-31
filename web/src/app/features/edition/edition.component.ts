@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { loadEdition, notFound } from '@core/services/api.service';
+import { ApiService } from '@core/services/api.service';
 import { editionStamp } from '@core/utils/format.util';
-import { Reading } from '@core/services/reading.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SettingsService } from '@core/services/settings.service';
 import { FeatureComponent } from '@shared/components/story/feature/feature.component';
 import { LoadErrorComponent } from '@shared/components/ui/load-error/load-error.component';
 import { ToolsComponent } from '@shared/components/ui/tools/tools.component';
@@ -17,12 +17,13 @@ import { ToolsComponent } from '@shared/components/ui/tools/tools.component';
   styleUrl: './edition.component.scss',
 })
 export class EditionComponent {
-  settings = inject(Settings);
-  private reading = inject(Reading);
+  settings = inject(SettingsService);
+  private api = inject(ApiService);
+  private reading = inject(ReadingService);
   private params = toSignal(inject(ActivatedRoute).paramMap);
 
-  result = loadEdition(() => this.params()?.get('id') ?? '');
-  missing = computed(() => notFound(this.result));
+  result = this.api.loadEdition(() => this.params()?.get('id') ?? '');
+  missing = computed(() => this.api.notFound(this.result));
   private edition = computed(() => (this.result.hasValue() ? this.result.value() : undefined));
   title = computed(() => this.stamp(this.settings.ur(), true));
   private all = computed(() => this.edition()?.stories ?? []);

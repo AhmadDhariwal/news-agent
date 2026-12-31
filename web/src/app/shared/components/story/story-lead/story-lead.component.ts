@@ -1,10 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Story } from '@core/models/story.model';
-import { Pictures } from '@core/services/pictures.service';
-import { Reading } from '@core/services/reading.service';
-import { Screen } from '@core/services/screen.service';
-import { Settings } from '@core/services/settings.service';
+import { PicturesService } from '@core/services/pictures.service';
+import { ReadingService } from '@core/services/reading.service';
+import { ScreenService } from '@core/services/screen.service';
+import { SettingsService } from '@core/services/settings.service';
 import { Length, needsOwnRow } from '@core/utils/story-text.util';
 import { PictureComponent } from '@shared/components/ui/picture/picture.component';
 import { StoryMetaComponent } from '@shared/components/story/story-meta/story-meta.component';
@@ -37,10 +37,10 @@ export class StoryLeadComponent {
   /** How many other stories stand below the text. The picture is taller then. */
   rows = input(0);
 
-  settings = inject(Settings);
-  reading = inject(Reading);
-  pictures = inject(Pictures);
-  private screen = inject(Screen);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  pictures = inject(PicturesService);
+  private screen = inject(ScreenService);
 
   large = computed(() => this.kind() !== 'single');
   isPlain = computed(() => this.kind() === 'single' && !this.pictures.of(this.item()));

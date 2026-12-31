@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { StoryMetaComponent } from './story-meta.component';
 
 const story = (extra: Partial<Story> = {}): Story => ({
@@ -39,7 +39,7 @@ describe('StoryMetaComponent', () => {
   });
 
   it('displays New badge, country, source count, language notice, video, and state label', () => {
-    const reading = TestBed.inject(Reading);
+    const reading = TestBed.inject(ReadingService);
     reading.marker.set(Date.now() - 3600000);
     reading.marks.set(true);
 
@@ -61,7 +61,7 @@ describe('StoryMetaComponent', () => {
 
   it('toggles Read here / Close state on click and hides Read here when disabled', () => {
     const fixture = TestBed.createComponent(StoryMetaComponent);
-    const reading = TestBed.inject(Reading);
+    const reading = TestBed.inject(ReadingService);
     fixture.componentRef.setInput('item', story());
     fixture.detectChanges();
 

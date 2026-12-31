@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Reading } from './reading.service';
-import { Menu } from './menu.service';
+import { ReadingService } from './reading.service';
+import { MenuService } from './menu.service';
 
 describe('Menu', () => {
   const query$ = new BehaviorSubject(convertToParamMap({ lang: 'en' }));
@@ -25,8 +25,8 @@ describe('Menu', () => {
   });
 
   it('builds today, section and tool entries with saved story count', () => {
-    const menu = TestBed.inject(Menu);
-    const reading = TestBed.inject(Reading);
+    const menu = TestBed.inject(MenuService);
+    const reading = TestBed.inject(ReadingService);
 
     expect(menu.today()).toEqual({ id: null, link: '/', label: 'Today' });
     expect(menu.sections().map((s) => s.link)).toContain('/headlines');
@@ -38,7 +38,7 @@ describe('Menu', () => {
   });
 
   it('switches labels to Urdu when Urdu mode is chosen', () => {
-    const menu = TestBed.inject(Menu);
+    const menu = TestBed.inject(MenuService);
     query$.next(convertToParamMap({ lang: 'ur' }));
 
     expect(menu.today().label).toBe('آج');

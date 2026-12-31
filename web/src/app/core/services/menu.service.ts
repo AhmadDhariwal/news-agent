@@ -1,13 +1,13 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { Reading } from './reading.service';
+import { ReadingService } from './reading.service';
 import { SECTIONS } from '@core/constants/sections.constants';
-import { Settings } from './settings.service';
+import { SettingsService } from './settings.service';
 
 /** The pages in the menus, with the name in the chosen language. */
 @Injectable({ providedIn: 'root' })
-export class Menu {
-  private settings = inject(Settings);
-  private reading = inject(Reading);
+export class MenuService {
+  private settings = inject(SettingsService);
+  private reading = inject(ReadingService);
   private entry(name: string, link: string) {
     // The menu shows how many stories are saved.
     const saved = name === 'Saved' ? this.reading.saved().length : 0;

@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
-import { Saving } from '@core/services/saving.service';
-import { Settings } from '@core/services/settings.service';
+import { ReadingService } from '@core/services/reading.service';
+import { SavingService } from '@core/services/saving.service';
+import { SettingsService } from '@core/services/settings.service';
 
 /** The bookmark on every story in every list. */
 @Component({
@@ -14,9 +14,9 @@ import { Settings } from '@core/services/settings.service';
 export class SaveButtonComponent {
   item = input.required<Story>();
 
-  settings = inject(Settings);
-  saving = inject(Saving);
-  private reading = inject(Reading);
+  settings = inject(SettingsService);
+  saving = inject(SavingService);
+  private reading = inject(ReadingService);
 
   saved = computed(() => this.reading.saved().includes(this.item().story_id));
   // The name stays the same. "Pressed" tells a screen reader that the story is saved.

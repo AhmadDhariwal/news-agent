@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Story } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
+import { ReadingService } from '@core/services/reading.service';
 import { FeatureComponent } from './feature.component';
 
 const story = (id: number): Story => ({
@@ -50,7 +50,7 @@ describe('FeatureComponent', () => {
 
   it('puts every story into the grid in Quick view without a large lead', () => {
     const fixture = setup(1440);
-    TestBed.inject(Reading).setQuick(true);
+    TestBed.inject(ReadingService).setQuick(true);
     fixture.componentRef.setInput('items', [story(1), story(2)]);
     fixture.detectChanges();
 

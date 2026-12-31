@@ -8,7 +8,7 @@ function media(query: string) {
 }
 
 @Injectable({ providedIn: 'root' })
-export class Screen {
+export class ScreenService {
   private two = media('(min-width: 700px)');
   private three = media('(min-width: 1100px)');
   private four = media('(min-width: 1500px)');

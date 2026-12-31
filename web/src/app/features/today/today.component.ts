@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { loadHome } from '@core/services/api.service';
+import { ApiService } from '@core/services/api.service';
 import { FullPage, fullPage, onePerEvent } from '@core/utils/arrange.util';
-import { EditionWatch } from '@core/services/edition-watch.service';
+import { EditionWatchService } from '@core/services/edition-watch.service';
 import { editionName, editionStamp, stamp } from '@core/utils/format.util';
-import { Edition } from '@core/models/story.model';
-import { Reading } from '@core/services/reading.service';
-import { Screen } from '@core/services/screen.service';
-import { Settings } from '@core/services/settings.service';
+import { Edition } from '@core/models/edition.model';
+import { ReadingService } from '@core/services/reading.service';
+import { ScreenService } from '@core/services/screen.service';
+import { SettingsService } from '@core/services/settings.service';
 import { LoadErrorComponent } from '@shared/components/ui/load-error/load-error.component';
 import { ToolsComponent } from '@shared/components/ui/tools/tools.component';
 import { FullViewComponent } from './components/full-view/full-view.component';
@@ -29,16 +29,17 @@ const allOf = ({ lead, four, sections, sinceEmail }: FullPage) => [
   styleUrl: './today.component.scss',
 })
 export class TodayComponent {
-  settings = inject(Settings);
-  reading = inject(Reading);
+  settings = inject(SettingsService);
+  reading = inject(ReadingService);
+  private api = inject(ApiService);
   private router = inject(Router);
-  private watch = inject(EditionWatch);
-  private screen = inject(Screen);
+  private watch = inject(EditionWatchService);
+  private screen = inject(ScreenService);
   private params = toSignal(inject(ActivatedRoute).queryParamMap);
 
   // Only this part of the address, so that another language does not load the same news again.
   private chosen = computed(() => this.params()?.get('edition'));
-  home = loadHome(this.chosen);
+  home = this.api.loadHome(this.chosen);
   private data = computed(() => (this.home.hasValue() ? this.home.value() : undefined));
   totals = computed(() => this.data()?.totals ?? {});
   quick = computed(() => this.reading.quick() && !this.settings.printing());
