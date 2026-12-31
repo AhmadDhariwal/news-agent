@@ -24,8 +24,9 @@ Start with `npm start` and open http://127.0.0.1:5678. A workflow is a chain of 
 9. **Edit with AI**: runs `02 AI Editor`.
 10. **Pass the edition on**: replaces the item with the date and time of the edition, because the publisher needs them.
 11. **Publish the edition**: runs `03 Publisher`.
-12. **Is this a real run?** and **Do maintenance**: runs `04 Maintenance`, not in tests.
-13. **Summarize the run** and **Save the result**: collects the result of each step and saves `success` or `failed`.
+12. **Load the card headlines**, **Check the website cards** and **Save the card checks**: compare the headlines of BBC, DW, NPR and NDTV from the last two days with our stories, in code only (`src/matching/cards.js`). A headline about an event that has a story, or about the event of another card, gets `shown = false` in `headline_checks`. The website shows only the others. It runs in every run, after new articles and new stories.
+13. **Is this a real run?** and **Do maintenance**: runs `04 Maintenance`, not in tests.
+14. **Summarize the run** and **Save the result**: collects the result of each step, also the number of checked and shown cards, and saves `success` or `failed`.
 
 ## 01 Collector
 

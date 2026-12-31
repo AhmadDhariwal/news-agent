@@ -33,22 +33,17 @@ const PATHS = [
 const WAITING = ['(idle)', '(root)', '(program)'];
 // workerd: native code of the runtime that no JavaScript function called, mostly streams and
 // sockets. It is only partly ours, and at Cloudflare it may differ.
-const PARTS = [
-  'compiling',
-  'Express',
-  'login',
-  'database',
-  'JSON',
-  'queries',
-  'workerd',
-  'other',
-];
+const PARTS = ['compiling', 'Express', 'login', 'database', 'JSON', 'queries', 'workerd', 'other'];
 
 // Which part of the program a file belongs to. null: ask the function that called it.
 function partOf(file) {
   if (!file) return null;
   if (/server\/http\/access\.js$/.test(file)) return 'login';
-  if (/express\/lib\/response\.js$|node_modules\/etag\/|crypto_hash$|server\/http\/(json|gzip)\.js$/.test(file))
+  if (
+    /express\/lib\/response\.js$|node_modules\/etag\/|crypto_hash$|server\/http\/(json|gzip)\.js$/.test(
+      file,
+    )
+  )
     return 'JSON';
   if (/node_modules\/(pg|pg-[^/]+|postgres-[^/]+|pgpass|split2)\/|server\/db\/|sockets/.test(file))
     return 'database';
@@ -80,7 +75,8 @@ function fileFinder(source) {
 function split(profile, fileAt) {
   const nodes = new Map(profile.nodes.map((node) => [node.id, node]));
   const parents = new Map();
-  for (const node of profile.nodes) for (const child of node.children ?? []) parents.set(child, node.id);
+  for (const node of profile.nodes)
+    for (const child of node.children ?? []) parents.set(child, node.id);
   const partOfNode = new Map();
   const find = (id) => {
     if (partOfNode.has(id)) return partOfNode.get(id);
@@ -274,7 +270,9 @@ try {
   await cloud.close();
 }
 
-console.log(`Loading the program (once in every new program, limit 1 second, middle of ${ROUNDS}):`);
+console.log(
+  `Loading the program (once in every new program, limit 1 second, middle of ${ROUNDS}):`,
+);
 console.table([{ 'bundle kB': startup['bundle kB'], ...columns(startup) }]);
 console.log(`First request in a new program (ms, middle of ${ROUNDS} new programs):`);
 console.table(firstRows);

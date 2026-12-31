@@ -41,6 +41,7 @@
               }
               @case ('world') {
                 <brief-grid class="world" [items]="picturesFirst(section.stories)" />
+                <brief-outside-cards [cards]="cards()" />
               }
               @case ('pair') {
                 <brief-pair-section [stories]="section.stories" />

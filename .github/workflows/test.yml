@@ -46,3 +46,5 @@ jobs:
       - run: npm test
       - run: node --test dev/api.test.js dev/structure.test.js
       - run: npm run build
+      # The Cloudflare version with invented news, on this runner only: no account and no secret.
+      - run: npm run test:cloud

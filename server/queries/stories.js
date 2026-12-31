@@ -1,3 +1,4 @@
+import { CARDS } from './cards.js';
 import { list, time } from './columns.js';
 
 export const PAGE_SIZE = 20;
@@ -115,7 +116,9 @@ export async function listStories(
          )}
          FROM shown
        ),
-       'countries', (SELECT ${list('country', 'country')} FROM countries)
+       'countries', (SELECT ${list('country', 'country')} FROM countries),
+       -- Only on the first World page without a filter.
+       'cards', CASE WHEN $15 THEN ${CARDS} ELSE '[]' END
      )::text AS answer`,
     [
       category,
@@ -132,6 +135,9 @@ export async function listStories(
       (page - 1) * PAGE_SIZE,
       ids === null && category === 'world',
       page,
+      category === 'world' &&
+        page === 1 &&
+        [search, region, country, topic, date, ids, only].every((value) => value === null),
     ],
   );
   return answer;

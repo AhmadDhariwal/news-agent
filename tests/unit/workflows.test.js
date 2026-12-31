@@ -322,4 +322,6 @@ test('GitHub Actions workflow runs news and website checks with read-only permis
   assert.match(ci, /run:\s*npm test/);
   assert.match(ci, /run:\s*node --test dev\/api\.test\.js dev\/structure\.test\.js/);
   assert.match(ci, /run:\s*npm run build/);
+  // The Worker tests need the built website, so they come after the build.
+  assert.match(ci, /run:\s*npm run build\s*\n(?:\s*#.*\n)*\s*- run:\s*npm run test:cloud\s*$/m);
 });

@@ -305,7 +305,8 @@
     "ai_mode": "headline_only",
     "show_summary": true,
     "enabled": true,
-    "is_major": true
+    "is_major": true,
+    "web_card": "BBC"
   },
   {
     "id": "bbc-urdu",
@@ -319,7 +320,8 @@
     "ai_mode": "headline_only",
     "show_summary": true,
     "enabled": true,
-    "is_major": true
+    "is_major": true,
+    "web_card": "BBC"
   },
   {
     "id": "dw",
@@ -333,7 +335,8 @@
     "show_summary": true,
     "enabled": true,
     "publisher": "dw",
-    "is_major": true
+    "is_major": true,
+    "web_card": "DW"
   },
   {
     "id": "npr",
@@ -346,7 +349,8 @@
     "ai_mode": "headline_only",
     "show_summary": false,
     "enabled": true,
-    "is_major": true
+    "is_major": true,
+    "web_card": "NPR"
   },
   {
     "id": "ndtv",
@@ -359,7 +363,8 @@
     "ai_mode": "headline_only",
     "show_summary": false,
     "enabled": true,
-    "is_major": true
+    "is_major": true,
+    "web_card": "NDTV"
   },
   {
     "id": "ars-technica",
@@ -922,7 +927,8 @@
     "is_major": true,
     "show_summary": true,
     "country": "Germany",
-    "terms": "AI blocked in robots.txt"
+    "terms": "AI blocked in robots.txt",
+    "web_card": "DW"
   },
   {
     "id": "cgtn",

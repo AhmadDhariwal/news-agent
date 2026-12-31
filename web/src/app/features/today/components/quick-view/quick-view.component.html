@@ -9,6 +9,9 @@
     <section [id]="section.name" [attr.data-section]="section.id">
       <brief-section-header [section]="section" [total]="totals()[section.id]" link="middle" />
       <brief-grid [items]="picturesFirst(section.stories)" />
+      @if (section.id === 'world') {
+        <brief-outside-cards [cards]="cards()" />
+      }
     </section>
   }
 </div>

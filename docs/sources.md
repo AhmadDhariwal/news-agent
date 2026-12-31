@@ -10,6 +10,8 @@ Terms checked on 28 and 29 December 2026. Feeds checked on 29 December 2026 from
 
 For `headline_only` sources, the publisher's own RSS summary is shown unchanged (up to 300 characters) **only** when `show_summary` is `true`, meaning the publisher's terms permit personal RSS display and do not forbid email delivery.
 
+**Cards on the website (`web_card`).** BBC World, BBC Urdu, DW and DW Urdu appear on Today and on the first World page as cards with their own headline, their unchanged summary, their name and the link, marked "From BBC" or "From DW". NPR and NDTV appear the same way without a summary, because `show_summary` is off for them. A card is never shown for an event that has one of our stories (entry 95 in `docs/decisions.md`), and nothing of it goes to Gemini.
+
 ## Publisher groups (counted as one source)
 
 Multiple feeds from the same publisher share a `publisher` ID in `config/sources.json` so they count as one source in ranking:

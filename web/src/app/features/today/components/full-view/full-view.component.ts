@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Section, fullPage, pairSmall, picturesFirst } from '@core/utils/arrange.util';
+import { Card } from '@core/models/card.model';
 import { Story } from '@core/models/story.model';
 import { SettingsService } from '@core/services/settings.service';
 import { PrintStoriesComponent } from '@shared/components/print-stories/print-stories.component';
 import { SectionHeaderComponent } from '@shared/components/ui/section-header/section-header.component';
+import { OutsideCardsComponent } from '@shared/components/story/outside-cards/outside-cards.component';
 import { StoryGridComponent } from '@shared/components/story/story-grid/story-grid.component';
 import { StoryLeadComponent } from '@shared/components/story/story-lead/story-lead.component';
 import { MainSectionComponent } from '../main-section/main-section.component';
@@ -17,6 +19,7 @@ const SOFT = ['business', 'technology'];
   selector: 'brief-full-view',
   imports: [
     MainSectionComponent,
+    OutsideCardsComponent,
     PairSectionComponent,
     PrintStoriesComponent,
     SectionHeaderComponent,
@@ -31,6 +34,8 @@ const SOFT = ['business', 'technology'];
 export class FullViewComponent {
   stories = input.required<Story[]>();
   totals = input<Record<string, number>>({});
+  /** Headlines of BBC, DW, NPR and NDTV below World. */
+  cards = input<Card[]>([]);
 
   settings = inject(SettingsService);
 

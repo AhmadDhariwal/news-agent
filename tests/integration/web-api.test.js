@@ -354,6 +354,7 @@ test('the database user of the website reads all pages, and nothing else', async
     'categories',
     'edition_items',
     'editions',
+    'headline_checks',
     'poems',
     'sources',
     'stories',
@@ -419,17 +420,18 @@ test('the browser keeps an answer for one minute, but never an error', async (t)
     assert.equal(await kept(path), 'no-store');
 });
 
-test('startup schema check stops with a clear message when migration 004 is missing', async (t) => {
+test('startup schema check stops with a clear message when migration 004 or 006 is missing', async (t) => {
   const db = await createDatabase();
   t.after(() => db.close());
-  for (const file of ['001_init.sql', '002_pipeline.sql', '003_improvements.sql']) {
-    const sql = await readFile(new URL(file, MIGRATIONS), 'utf8');
-    await db.exec(sql);
-  }
+  const apply = async (file) => db.exec(await readFile(new URL(file, MIGRATIONS), 'utf8'));
+  for (const file of ['001_init.sql', '002_pipeline.sql', '003_improvements.sql'])
+    await apply(file);
   await assert.rejects(() => checkSchema(db), { message: OLDER_DATABASE_MESSAGE });
 
-  const mig004 = await readFile(new URL('004_next_phase.sql', MIGRATIONS), 'utf8');
-  await db.exec(mig004);
+  await apply('004_next_phase.sql');
+  await apply('005_better_news.sql');
+  await assert.rejects(() => checkSchema(db), { message: OLDER_DATABASE_MESSAGE }, 'cards');
+  await apply('006_web_cards.sql');
   await checkSchema(db);
 });
 
@@ -542,4 +544,101 @@ test('answers written by PostgreSQL keep the JavaScript form of times and number
   assert.deepEqual([late.page, late.stories, late.countries], [999, [], []]);
   assert.deepEqual((await get('editions?page=999')).editions, []);
   assert.deepEqual((await get('headlines?page=999')).headlines, []);
+});
+
+test('Today and the first World page show cards of checked headlines, with summaries only where allowed', async (t) => {
+  const db = await createMigratedDatabase();
+  await seed(db);
+  const server = createApp(db).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await db.close();
+  });
+  const get = async (path) =>
+    (await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path)).json();
+  const { cards } = await get('home');
+  // Newest first, only sources with a card, only shown ones, only from the last day.
+  assert.deepEqual(
+    cards.map(({ title, source, mark, summary }) => [title, source, mark, summary]),
+    [
+      [
+        'Garden gate reopens after repairs',
+        'Bay Dispatch',
+        'Bay',
+        'The gates open at noon on Saturday.',
+      ],
+      ['دریا کے کنارے نیا راستہ کھل گیا', 'Hill Post', 'Hill', null],
+      [
+        'Harbour library opens a new reading room',
+        'Bay Dispatch',
+        'Bay',
+        'The reading room overlooks the pier.',
+      ],
+      ['ہفتہ وار بازار کی نئی جگہ کا اعلان', 'Hill Post', 'Hill', null],
+    ],
+  );
+  assert.ok(
+    cards.every((card) => card.url.startsWith('https://') && card.published_at.endsWith('Z')),
+  );
+  assert.deepEqual(
+    (await get('home?edition=1')).cards,
+    [],
+    'an older edition shows what was in it',
+  );
+  assert.equal((await get('stories?category=world')).cards.length, 4);
+  for (const path of [
+    'stories?category=world&page=2',
+    'stories?category=world&region=europe',
+    'stories?category=world&search=harbour',
+    'stories?category=pakistan',
+    'stories',
+  ])
+    assert.deepEqual((await get(path)).cards, [], path);
+  // A headline about one of our stories is not shown, and neither is an unchecked one.
+  await db.exec(`UPDATE headline_checks SET shown = false
+    WHERE article_id = (SELECT id FROM articles WHERE canonical_url = 'https://example.org/library')`);
+  await db.exec(`DELETE FROM headline_checks
+    WHERE article_id = (SELECT id FROM articles WHERE canonical_url = 'https://example.org/market')`);
+  assert.deepEqual(
+    (await get('home')).cards.map(({ title }) => title),
+    ['Garden gate reopens after repairs', 'دریا کے کنارے نیا راستہ کھل گیا'],
+  );
+});
+
+test('the run saves card checks again, and articles that are gone take their checks with them', async (t) => {
+  const db = await createMigratedDatabase();
+  await seed(db);
+  t.after(() => db.close());
+  const sql = await readFile(
+    new URL('../../workflows/templates/sql/save-cards.sql', import.meta.url),
+    'utf8',
+  );
+  const { rows: articles } = await db.query(
+    `SELECT id::int FROM articles WHERE source_id = 'bay' ORDER BY id`,
+  );
+  const checks = articles.map(({ id }, index) => ({
+    article_id: id,
+    story_id: null,
+    shown: index === 0,
+  }));
+  const {
+    rows: [saved],
+  } = await db.query(sql, [
+    JSON.stringify([...checks, { article_id: 999999, story_id: null, shown: true }]),
+  ]);
+  assert.deepEqual(saved, { checked: articles.length, shown: 1 });
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS shown FROM headline_checks h JOIN articles a ON a.id = h.article_id
+     WHERE a.source_id = 'bay' AND h.shown`,
+  );
+  assert.equal(rows[0].shown, 1);
+  await db.exec(`DELETE FROM articles WHERE source_id = 'bay'`);
+  const { rows: left } = await db.query(
+    `SELECT count(*)::int AS n FROM headline_checks h
+     WHERE NOT EXISTS (SELECT 1 FROM articles a WHERE a.id = h.article_id)`,
+  );
+  assert.equal(left[0].n, 0);
+  // The website user may read the checks, and a source with AI may never get a card.
+  await assert.rejects(db.exec(`UPDATE sources SET web_card = 'X' WHERE ai_mode = 'full'`));
 });

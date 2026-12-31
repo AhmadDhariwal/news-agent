@@ -62,7 +62,8 @@ export async function syncConfig(db, dir) {
          fetch_article,
          site,
          is_major,
-         ownership
+         ownership,
+         web_card
        )
        SELECT
          id,
@@ -79,7 +80,8 @@ export async function syncConfig(db, dir) {
          COALESCE(fetch_article, false),
          site,
          COALESCE(is_major, false),
-         ownership
+         ownership,
+         web_card
        FROM jsonb_populate_recordset(NULL::sources, $1::jsonb)
        ON CONFLICT (id) DO UPDATE
        SET name = EXCLUDED.name,
@@ -95,7 +97,8 @@ export async function syncConfig(db, dir) {
            fetch_article = EXCLUDED.fetch_article,
            site = EXCLUDED.site,
            is_major = EXCLUDED.is_major,
-           ownership = EXCLUDED.ownership`,
+           ownership = EXCLUDED.ownership,
+           web_card = EXCLUDED.web_card`,
       [sources],
     );
     await db.query(

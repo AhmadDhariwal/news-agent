@@ -1,3 +1,5 @@
+import { Card } from './card.model';
+
 export type Mode = 'en' | 'ur' | 'both';
 
 export interface Copy {
@@ -49,4 +51,6 @@ export interface StoryPage {
   countries?: string[];
   total: number;
   new_total?: number;
+  /** Only on the first World page without a filter. */
+  cards?: Card[];
 }

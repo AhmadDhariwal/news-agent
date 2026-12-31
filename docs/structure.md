@@ -35,6 +35,7 @@ src/
     feed.js
     robots.js
   matching/             Comparing titles, stories and headlines across English and Urdu
+    cards.js            Which BBC, DW, NPR and NDTV headlines may be cards on the website
     dedupe.js
     match.js
     same-story.js
@@ -72,8 +73,8 @@ Edit only `workflows/templates/`, then run `npm run build`. Never edit `workflow
 workflows/
   templates/
     00-main.json .. 05-ask-gemini.json   Workflow graphs referencing @code/* and @sql/*
-    code/                                24 Code node entry files importing from src/
-    sql/                                 24 parameterized PostgreSQL queries
+    code/                                25 Code node entry files importing from src/
+    sql/                                 27 parameterized PostgreSQL queries
   dist/                                  Built workflow JSON imported into n8n
 ```
 
@@ -94,7 +95,7 @@ server/
     gzip.js             Packs answers of the Cloudflare program for browsers that accept gzip
     no-body.cjs         Stand-in for iconv-lite and qs in the Cloudflare bundle (GET only, no bodies)
   queries/              Parameterized read-only SQL queries; each answer is one query that returns JSON text
-    columns.js  editions.js  headlines.js  home.js  sources.js  stories.js  story.js
+    cards.js  columns.js  editions.js  headlines.js  home.js  sources.js  stories.js  story.js
   routes/               HTTP endpoints (/health, /api/*, /editions/:id/preview)
     editions.js  headlines.js  health.js  home.js  sources.js  stories.js
 ```

@@ -10,9 +10,12 @@ const REQUIRED_COLUMNS = [
   ['story_sources', 'label'],
   ['edition_items', 'read_also'],
   ['sources', 'ownership'],
+  ['sources', 'web_card'],
+  ['headline_checks', 'shown'],
 ];
 
-// Verifies that migration 004 columns exist before the read-only server starts serving requests.
+// Verifies that the columns of migrations 004 and 006 exist before the read-only server starts
+// serving requests.
 export async function checkSchema(db) {
   const { rows } = await db.query(
     `SELECT table_name, column_name
@@ -22,7 +25,8 @@ export async function checkSchema(db) {
          (table_name = 'stories' AND column_name IN ('country', 'world_region', 'topic', 'event_id', 'merged_into'))
          OR (table_name = 'story_sources' AND column_name = 'label')
          OR (table_name = 'edition_items' AND column_name = 'read_also')
-         OR (table_name = 'sources' AND column_name = 'ownership')
+         OR (table_name = 'sources' AND column_name IN ('ownership', 'web_card'))
+         OR (table_name = 'headline_checks' AND column_name = 'shown')
        )`,
   );
   const present = new Set(rows.map((r) => `${r.table_name}.${r.column_name}`));

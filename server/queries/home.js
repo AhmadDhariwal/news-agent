@@ -1,3 +1,4 @@
+import { CARDS } from './cards.js';
 import { list, NEWEST, SUMMARY_FIELDS, time } from './columns.js';
 
 // Importance and freshness together: a story loses half of its weight in 24 hours.
@@ -171,7 +172,9 @@ export async function home(db, id) {
          FROM counted d
          WHERE d.since_email IS FALSE
            OR (d.first_of_event AND (d.since_email IS NULL OR d.extra <= ${MOST_SINCE_EMAIL}))
-       )
+       ),
+       -- Only for the newest page: an older edition shows what was in it.
+       'cards', CASE WHEN $1::int IS NULL THEN ${CARDS} ELSE '[]' END
      )::text AS answer
      WHERE $1::int IS NULL OR EXISTS (SELECT 1 FROM chosen)`,
     [id],

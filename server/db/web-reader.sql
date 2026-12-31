@@ -20,7 +20,8 @@ ALTER ROLE web_reader SET statement_timeout = '10s';
 -- Start from nothing, then allow only what the queries in server/queries need.
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM web_reader;
 GRANT USAGE ON SCHEMA public TO web_reader;
-GRANT SELECT ON story_details, stories, story_versions, edition_items, categories TO web_reader;
+GRANT SELECT ON story_details, stories, story_versions, edition_items, categories, headline_checks
+  TO web_reader;
 
 -- From these tables only some columns. Texts of errors can contain internal details.
 GRANT SELECT (
@@ -41,6 +42,7 @@ GRANT SELECT (
   ai_mode,
   show_summary,
   ownership,
+  web_card,
   enabled,
   consecutive_failures,
   last_success_at
