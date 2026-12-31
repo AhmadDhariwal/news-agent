@@ -28,13 +28,20 @@ export async function applyMigrations(db, dir) {
     await db.exec('BEGIN');
     try {
       await db.query(`SELECT pg_advisory_xact_lock(hashtext('news-agent-migrations'))`);
-      const { rows } = await db.query('SELECT checksum FROM schema_migrations WHERE name = $1', [name]);
+      const { rows } = await db.query('SELECT checksum FROM schema_migrations WHERE name = $1', [
+        name,
+      ]);
       if (rows.length === 0) {
         await db.exec(sql);
-        await db.query('INSERT INTO schema_migrations (name, checksum) VALUES ($1, $2)', [name, checksum]);
+        await db.query('INSERT INTO schema_migrations (name, checksum) VALUES ($1, $2)', [
+          name,
+          checksum,
+        ]);
         applied.push(name);
       } else if (rows[0].checksum !== checksum) {
-        throw new Error(`Migration ${name} was changed after it was applied. Add a new file instead.`);
+        throw new Error(
+          `Migration ${name} was changed after it was applied. Add a new file instead.`,
+        );
       }
       await db.exec('COMMIT');
     } catch (error) {

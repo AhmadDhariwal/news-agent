@@ -8,10 +8,14 @@ const strictTls = (url) => url.replace('sslmode=require', 'sslmode=verify-full')
  * @param {string} connectionString
  */
 export async function connect(connectionString) {
-  const client = new pg.Client({ connectionString: strictTls(connectionString), connectionTimeoutMillis: 20000 });
+  const client = new pg.Client({
+    connectionString: strictTls(connectionString),
+    connectionTimeoutMillis: 20000,
+  });
   await client.connect();
   return {
-    query: (/** @type {string} */ sql, /** @type {unknown[]} */ params) => client.query(sql, params),
+    query: (/** @type {string} */ sql, /** @type {unknown[]} */ params) =>
+      client.query(sql, params),
     exec: (/** @type {string} */ sql) => client.query(sql),
     close: () => client.end(),
   };
@@ -22,7 +26,11 @@ export async function connect(connectionString) {
  * @param {string} connectionString
  */
 export function connectReadOnly(connectionString) {
-  const pool = new pg.Pool({ connectionString: strictTls(connectionString), max: 4, connectionTimeoutMillis: 20000 });
+  const pool = new pg.Pool({
+    connectionString: strictTls(connectionString),
+    max: 4,
+    connectionTimeoutMillis: 20000,
+  });
   // An idle connection may be closed by the server. The pool opens a new one for the next query.
   pool.on('error', () => {});
   return {

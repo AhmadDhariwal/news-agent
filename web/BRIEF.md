@@ -10,10 +10,10 @@ Read first: `AGENTS.md`, `NEXT-PHASE.md` (Part B), `docs/sources.md` (terms), `s
 
 Another agent is changing the news pipeline in a different folder, on `main`. This folder is a Git worktree of the same repository. You work only here, on the branch `web-app`. Check both before you start, and stop if either is wrong.
 
-| You may change | You must not change |
-| --- | --- |
-| `web/` (new, everything for the website) | `src/`, `config/`, `prompts/`, `workflows/`, `templates/` |
-| `server/` (read-only API) | `database/`, `scripts/`, `Dockerfile`, `render.yaml`, `compose.yaml` |
+| You may change                                                 | You must not change                                                                                   |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `web/` (new, everything for the website)                       | `src/`, `config/`, `prompts/`, `workflows/`, `templates/`                                             |
+| `server/` (read-only API)                                      | `database/`, `scripts/`, `Dockerfile`, `render.yaml`, `compose.yaml`                                  |
 | `tests/integration/web-api.test.js` (new) and `server.test.js` | root `package.json` and `package-lock.json`, `.github/`, all other tests, `docs/`, `*.md` in the root |
 
 - `web/` has its own `package.json` and lock file. Write your notes and decisions in `web/README.md`.
@@ -74,13 +74,13 @@ Every one of these must look right: English only, Urdu only, no reading version,
 
 Keep the existing answers working. Add only what is missing, with the same style as the existing code: parameterised SQL, checked input, GET only, tests in `web-api.test.js`.
 
-| Address | Purpose |
-| --- | --- |
-| `GET /api/home` | Newest sent edition, plus good stories saved after it. If no edition was sent yet, use the newest stories, because the local database may have none |
-| `GET /api/stories` | Existing. Add filters: `region`, `country`, `topic`, `date`, and `sort=newest` or `important` |
-| `GET /api/stories/:id` | One story with its full text, sources, "Read also", earlier versions and related stories (same `event_id`). A joined story returns its main story |
-| `GET /api/headlines` | Newest headlines from restricted sources, with filters. The summary only where `show_summary` is `true` |
-| `GET /api/editions`, `/:id` | Existing. The site shows only editions with status `sent` |
+| Address                     | Purpose                                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/home`             | Newest sent edition, plus good stories saved after it. If no edition was sent yet, use the newest stories, because the local database may have none |
+| `GET /api/stories`          | Existing. Add filters: `region`, `country`, `topic`, `date`, and `sort=newest` or `important`                                                       |
+| `GET /api/stories/:id`      | One story with its full text, sources, "Read also", earlier versions and related stories (same `event_id`). A joined story returns its main story   |
+| `GET /api/headlines`        | Newest headlines from restricted sources, with filters. The summary only where `show_summary` is `true`                                             |
+| `GET /api/editions`, `/:id` | Existing. The site shows only editions with status `sent`                                                                                           |
 
 - Lists must not contain `reading`. Only the story page needs it. Small answers are also needed for the planned hosting, which allows about 10 ms of CPU time per request on the free plan.
 - Never return error details, settings, email addresses, the run log or AI usage.
@@ -88,17 +88,17 @@ Keep the existing answers working. Add only what is missing, with the same style
 
 ## 5. Pages
 
-| Page | Address | Content |
-| --- | --- | --- |
-| Today | `/` | Lead story, then Pakistan and World as the two main sections, then Business, Technology, Sport, Entertainment. Edition picker (10:00, 11:00, 15:00, 18:00, 21:00) |
-| Pakistan | `/pakistan` | All saved stories, filter by subject and date |
-| World | `/world` | Grouped by region, filter by region and country |
-| Category | `/category/:id` | The four smaller sections |
-| Story | `/story/:id` | See below |
-| Headlines | `/headlines` | Links to restricted sources, grouped by region |
-| Search | `/search?q=` | English and Urdu, results update after a short pause in typing |
-| Archive | `/archive`, `/edition/:id` | Choose a day, then an edition |
-| Saved | `/saved` | Stories the reader kept, stored only in this browser |
+| Page      | Address                    | Content                                                                                                                                                           |
+| --------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Today     | `/`                        | Lead story, then Pakistan and World as the two main sections, then Business, Technology, Sport, Entertainment. Edition picker (10:00, 11:00, 15:00, 18:00, 21:00) |
+| Pakistan  | `/pakistan`                | All saved stories, filter by subject and date                                                                                                                     |
+| World     | `/world`                   | Grouped by region, filter by region and country                                                                                                                   |
+| Category  | `/category/:id`            | The four smaller sections                                                                                                                                         |
+| Story     | `/story/:id`               | See below                                                                                                                                                         |
+| Headlines | `/headlines`               | Links to restricted sources, grouped by region                                                                                                                    |
+| Search    | `/search?q=`               | English and Urdu, results update after a short pause in typing                                                                                                    |
+| Archive   | `/archive`, `/edition/:id` | Choose a day, then an edition                                                                                                                                     |
+| Saved     | `/saved`                   | Stories the reader kept, stored only in this browser                                                                                                              |
 
 Filters, search text, page and language are in the address, so Back, refresh and bookmarks always work.
 
@@ -129,15 +129,15 @@ Use it on the story page and the lead story. In lists, show the headline in the 
 
 Start from these tokens. They were checked for contrast. The accent is only for links, the active item and focus. "New" is only for new and updated stories.
 
-| Token | Light | Dark |
-| --- | --- | --- |
-| Paper | `#F6F8F7` | `#101614` |
-| Surface | `#FFFFFF` | `#18211E` |
-| Ink | `#14201B` | `#E8EEEB` |
+| Token      | Light     | Dark      |
+| ---------- | --------- | --------- |
+| Paper      | `#F6F8F7` | `#101614` |
+| Surface    | `#FFFFFF` | `#18211E` |
+| Ink        | `#14201B` | `#E8EEEB` |
 | Quiet text | `#54625B` | `#9DABA4` |
-| Line | `#D8DFDB` | `#2B3632` |
-| Accent | `#0B5D43` | `#6FCBA6` |
-| New | `#A8321E` | `#F2937F` |
+| Line       | `#D8DFDB` | `#2B3632` |
+| Accent     | `#0B5D43` | `#6FCBA6` |
+| New        | `#A8321E` | `#F2937F` |
 
 ### Type
 

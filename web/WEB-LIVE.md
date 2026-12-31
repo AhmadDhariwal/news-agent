@@ -6,14 +6,14 @@ Read first: `web/BRIEF.md`, `web/README.md`, `AGENTS.md`. This file wins where t
 
 **The design is decided.** Open the pages in `web/design/` in a browser and build that look:
 
-| File | Shows | Best width |
-| --- | --- | --- |
-| `today-full.html` | Today, Full view | 1440 px |
-| `today-quick.html` | Today, Quick view | 1440 px |
-| `story.html` | One story | 1440 and 390 px |
-| `today-urdu.html` | Urdu only, right to left | 1440 px |
-| `today-dark.html` | Dark mode | 1440 px |
-| `phone-full.html`, `phone-quick.html` | Today on a phone | 390 px |
+| File                                  | Shows                    | Best width      |
+| ------------------------------------- | ------------------------ | --------------- |
+| `today-full.html`                     | Today, Full view         | 1440 px         |
+| `today-quick.html`                    | Today, Quick view        | 1440 px         |
+| `story.html`                          | One story                | 1440 and 390 px |
+| `today-urdu.html`                     | Urdu only, right to left | 1440 px         |
+| `today-dark.html`                     | Dark mode                | 1440 px         |
+| `phone-full.html`, `phone-quick.html` | Today on a phone         | 390 px          |
 
 They are the goal, not code to copy: invented news and pictures, no logic, simple markup. Measure sizes and spacing in them with the browser tools. On a phone, `phone-*.html` wins over the desktop files. Forget any older `design-target.html`.
 
@@ -73,14 +73,14 @@ web/src/styles/     tokens, base, typography, print
 
 ### Section colours
 
-| Section | Colour | Tint | Dark: colour | Dark: tint |
-| --- | --- | --- | --- | --- |
-| Pakistan | `#0B5D43` | `#E3EFE9` | `#6FCBA6` | `#17302A` |
-| World | `#1C4F7C` | `#E3ECF4` | `#8FBDE6` | `#182B3B` |
-| Business | `#7A5200` | `#F4ECDA` | `#E0B45C` | `#31290F` |
-| Technology | `#58409A` | `#ECE8F6` | `#BBA9EE` | `#282140` |
-| Sport | `#A03A12` | `#F8E8E0` | `#F2A07F` | `#3A2119` |
-| Entertainment | `#93285E` | `#F6E4ED` | `#EC9BC3` | `#381D2B` |
+| Section       | Colour    | Tint      | Dark: colour | Dark: tint |
+| ------------- | --------- | --------- | ------------ | ---------- |
+| Pakistan      | `#0B5D43` | `#E3EFE9` | `#6FCBA6`    | `#17302A`  |
+| World         | `#1C4F7C` | `#E3ECF4` | `#8FBDE6`    | `#182B3B`  |
+| Business      | `#7A5200` | `#F4ECDA` | `#E0B45C`    | `#31290F`  |
+| Technology    | `#58409A` | `#ECE8F6` | `#BBA9EE`    | `#282140`  |
+| Sport         | `#A03A12` | `#F8E8E0` | `#F2A07F`    | `#3A2119`  |
+| Entertainment | `#93285E` | `#F6E4ED` | `#EC9BC3`    | `#381D2B`  |
 
 Contrast was checked. Use the colour for the section name in both languages, its "All stories" link and the section label on a story. Pakistan stands on its tint across the full width of the window. Business and Technology stand on `#F6F8F7`, the rest on white. Everything else stays in the existing neutral colours. The same colour is used on the section page and the story page.
 

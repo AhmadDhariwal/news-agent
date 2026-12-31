@@ -7,27 +7,50 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { compose, docker, IMAGE, runCloudContainer } from './lib/docker.js';
-import { cloudTestDatabaseUrl, localDatabaseUrl, readEnvFile, requireVariables, ROOT, SECRET_NAMES } from './lib/env.js';
+import {
+  cloudTestDatabaseUrl,
+  localDatabaseUrl,
+  readEnvFile,
+  requireVariables,
+  ROOT,
+  SECRET_NAMES,
+} from './lib/env.js';
 import { startMailServer } from './lib/mail-server.js';
 
 const { values: options } = parseArgs({
-  options: { database: { type: 'string', default: 'local' }, mode: { type: 'string', default: 'scheduled' }, 'no-email': { type: 'boolean', default: false } },
+  options: {
+    database: { type: 'string', default: 'local' },
+    mode: { type: 'string', default: 'scheduled' },
+    'no-email': { type: 'boolean', default: false },
+  },
 });
-if (!['local', 'cloud-test'].includes(options.database)) throw new Error('--database must be local or cloud-test');
-const CLOUD_TEST_LIMITS = { max_candidates: 50, max_written: 16, max_stories: 16, ai_edition_cap: 15 };
+if (!['local', 'cloud-test'].includes(options.database))
+  throw new Error('--database must be local or cloud-test');
+const CLOUD_TEST_LIMITS = {
+  max_candidates: 50,
+  max_written: 16,
+  max_stories: 16,
+  ai_edition_cap: 15,
+};
 
 const env = readEnvFile('.env');
 requireVariables(env, SECRET_NAMES);
 /** @type {Record<string, string>} */
 const secrets = Object.fromEntries(SECRET_NAMES.map((name) => [name, env[name]]));
-secrets.DATABASE_URL = options.database === 'local' ? localDatabaseUrl().replace('127.0.0.1:5433', 'postgres:5432') : cloudTestDatabaseUrl(env);
+secrets.DATABASE_URL =
+  options.database === 'local'
+    ? localDatabaseUrl().replace('127.0.0.1:5433', 'postgres:5432')
+    : cloudTestDatabaseUrl(env);
 
 /** A copy of config/ with smaller limits. */
 async function createSmallConfig() {
   const dir = await mkdtemp(path.join(tmpdir(), 'news-agent-cloud-test-'));
   await cp(path.join(ROOT, 'config'), dir, { recursive: true });
   const settings = JSON.parse(await readFile(path.join(dir, 'settings.json'), 'utf8'));
-  await writeFile(path.join(dir, 'settings.json'), JSON.stringify({ ...settings, ...CLOUD_TEST_LIMITS }));
+  await writeFile(
+    path.join(dir, 'settings.json'),
+    JSON.stringify({ ...settings, ...CLOUD_TEST_LIMITS }),
+  );
   return dir;
 }
 const smallConfig = options.database === 'cloud-test' ? await createSmallConfig() : null;
@@ -40,7 +63,9 @@ if (build.code !== 0) throw new Error(`The build failed:\n${build.output.slice(-
 
 const mail = options['no-email'] ? await startMailServer() : null;
 if (mail) secrets.TEST_SMTP_URL = mail.url;
-console.log(`Running with the ${options.database} database, ${options.mode} mode${mail ? ', email recorded only' : ''}.`);
+console.log(
+  `Running with the ${options.database} database, ${options.mode} mode${mail ? ', email recorded only' : ''}.`,
+);
 const started = Date.now();
 const { code } = await runCloudContainer({
   secrets,

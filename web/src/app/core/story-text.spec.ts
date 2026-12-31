@@ -32,7 +32,12 @@ group('the description of a story', () => {
 
   it('takes description only from what_happened, never why_it_matters, and skips repeating first sentences', () => {
     expect(
-      describe(en('The lower house voted 214 to 61. More follows.', { why_it_matters: 'Farmers need it.' }), 'line'),
+      describe(
+        en('The lower house voted 214 to 61. More follows.', {
+          why_it_matters: 'Farmers need it.',
+        }),
+        'line',
+      ),
     ).toBe('The lower house voted 214 to 61.');
     const text = 'Parliament approves the water law. It sets fixed shares for dry years.';
     expect(describe(en(text), 'line')).toBe('It sets fixed shares for dry years.');
@@ -44,7 +49,10 @@ group('the description of a story', () => {
     expect(describe(en(passive), 'short')).toBe('It sets fixed shares for dry years.');
     expect(describe(en('Parliament approves the water law.'), 'line')).toBe('');
     expect(
-      describe(en('Parliament approves the water law.', { why_it_matters: 'Farmers need it.' }), 'line'),
+      describe(
+        en('Parliament approves the water law.', { why_it_matters: 'Farmers need it.' }),
+        'line',
+      ),
     ).toBe('');
   });
 

@@ -8,10 +8,7 @@ export function rowSizes(count: number, columns: number): number[] {
   const rows = Math.ceil(count / columns);
   const base = Math.floor(count / rows);
   const extra = count % rows;
-  return [
-    ...Array<number>(extra).fill(base + 1),
-    ...Array<number>(rows - extra).fill(base),
-  ];
+  return [...Array<number>(extra).fill(base + 1), ...Array<number>(rows - extra).fill(base)];
 }
 
 export const hasPicture = (story: Story) => !!story.image_url;

@@ -40,28 +40,36 @@ export function faults() {
       for (const sec of all(':scope > section', wrap)) {
         const sr = box(sec);
         const ss = getComputedStyle(sec);
-        innerEdges.push([sr.left + parseFloat(ss.paddingLeft), sr.right - parseFloat(ss.paddingRight)]);
+        innerEdges.push([
+          sr.left + parseFloat(ss.paddingLeft),
+          sr.right - parseFloat(ss.paddingRight),
+        ]);
       }
       continue;
     }
     const left = r.left + padL;
     const right = r.right - padR;
     const content = right - left;
-    if (content > 2200.5 || !near(left, wide - right, 2)) found.push('content not centred or too wide');
+    if (content > 2200.5 || !near(left, wide - right, 2))
+      found.push('content not centred or too wide');
     innerEdges.push([left, right]);
   }
   if (innerEdges.length) {
     const [refL, refR] = innerEdges[0];
     for (const [l, r] of innerEdges) {
       if (!near(l, refL, 2) || !near(r, refR, 2))
-        found.push(`unequal page edges (${Math.round(l)}..${Math.round(r)} vs ${Math.round(refL)}..${Math.round(refR)})`);
+        found.push(
+          `unequal page edges (${Math.round(l)}..${Math.round(r)} vs ${Math.round(refL)}..${Math.round(refR)})`,
+        );
     }
     const contentWidth = refR - refL;
     if (wide >= 1024 && wide <= 1920 && contentWidth < wide * 0.9 - 1)
       found.push(`content ${Math.round(contentWidth)} px is under 90% of ${wide} px`);
     const expectedSide = Math.max(side, (wide - 2200) / 2);
     if (!near(refL, expectedSide, 3))
-      found.push(`content starts at ${Math.round(refL)} px instead of ${Math.round(expectedSide)} px`);
+      found.push(
+        `content starts at ${Math.round(refL)} px instead of ${Math.round(expectedSide)} px`,
+      );
   }
   for (const band of all('.band'))
     if (!near(box(band).left, 0) || !near(box(band).right, wide))
@@ -69,7 +77,9 @@ export function faults() {
   // On Today Full view, the lead headline must be visible without scrolling (desktop/tablet heights).
   const leadHeadline = all('.lead .headline')[0];
   if (leadHeadline && innerHeight >= 700 && box(leadHeadline).bottom > innerHeight + 1)
-    found.push(`lead headline ends below the fold (${Math.round(box(leadHeadline).bottom)} > ${innerHeight})`);
+    found.push(
+      `lead headline ends below the fold (${Math.round(box(leadHeadline).bottom)} > ${innerHeight})`,
+    );
   // Two small sections beside each other.
   for (const pair of all('.pair')) {
     const [a, b] = [...pair.children].map(box);
@@ -111,7 +121,11 @@ export function faults() {
         .map((el) => el.textContent)
         .join('')
         .trim();
-      const plainTime = visibleText && !/from |از |only|صرف|\(|Video|ویڈیو/.test(visibleText) && !visibleText.includes(', ') && !visibleText.includes('، ');
+      const plainTime =
+        visibleText &&
+        !/from |از |only|صرف|\(|Video|ویڈیو/.test(visibleText) &&
+        !visibleText.includes(', ') &&
+        !visibleText.includes('، ');
       const maxLine = document.documentElement.lang === 'ur' ? 48 : 28;
       if (plainTime && sm.height > maxLine)
         found.push(`time wrapped onto two lines (${Math.round(sm.height)} px): ${visibleText}`);

@@ -35,17 +35,35 @@ test('reader endpoints validate filters and protect restricted summaries', async
 
   // Country list reflects real stories and narrows with region.
   const worldAll = await get('stories?category=world');
-  assert.deepEqual(worldAll.countries, ['Belavia', 'Kharim', 'Norland', 'Qamar', 'Sundara', 'Taldor', 'Verona Bay']);
-  const sundara = await get('stories?category=world&country=Sundara&region=south-asia&sort=important');
+  assert.deepEqual(worldAll.countries, [
+    'Belavia',
+    'Kharim',
+    'Norland',
+    'Qamar',
+    'Sundara',
+    'Taldor',
+    'Verona Bay',
+  ]);
+  const sundara = await get(
+    'stories?category=world&country=Sundara&region=south-asia&sort=important',
+  );
   assert.equal(sundara.total, 7);
   assert.deepEqual(sundara.countries, ['Sundara']);
 
   // "Important (last 2 days)" excludes stories older than 48h unless a date is chosen.
   const important = await get('stories?category=world&sort=important');
-  assert.ok(!important.stories.some((s) => s.story_id === 81), '4-day-old high-importance story excluded');
-  const fourDaysDate = new Date(Date.now() - 96 * 3600000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+  assert.ok(
+    !important.stories.some((s) => s.story_id === 81),
+    '4-day-old high-importance story excluded',
+  );
+  const fourDaysDate = new Date(Date.now() - 96 * 3600000).toLocaleDateString('en-CA', {
+    timeZone: 'Asia/Karachi',
+  });
   const importantOnDate = await get(`stories?category=world&sort=important&date=${fourDaysDate}`);
-  assert.ok(importantOnDate.stories.some((s) => s.story_id === 81), 'chosen date includes older story');
+  assert.ok(
+    importantOnDate.stories.some((s) => s.story_id === 81),
+    'chosen date includes older story',
+  );
 
   // Stories without world_region appear under "other".
   const otherWorld = await get('stories?category=world&region=other');
@@ -57,16 +75,27 @@ test('reader endpoints validate filters and protect restricted summaries', async
 
   // Headlines: enabled sources only, last 48h unless date chosen, deduplicated per source + title.
   const allHeadlines = await get('headlines');
-  assert.ok(!allHeadlines.headlines.some((h) => h.source === 'Muted Gazette'), 'disabled source excluded');
-  assert.ok(!allHeadlines.headlines.some((h) => h.title.includes('Old harbour bridge')), 'older than 48h excluded');
+  assert.ok(
+    !allHeadlines.headlines.some((h) => h.source === 'Muted Gazette'),
+    'disabled source excluded',
+  );
+  assert.ok(
+    !allHeadlines.headlines.some((h) => h.title.includes('Old harbour bridge')),
+    'older than 48h excluded',
+  );
   assert.equal(
     allHeadlines.headlines.filter((h) => h.title === 'Garden gate reopens after repairs').length,
     1,
     'duplicate title from same source shown once',
   );
-  const threeDaysDate = new Date(Date.now() - 72 * 3600000).toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+  const threeDaysDate = new Date(Date.now() - 72 * 3600000).toLocaleDateString('en-CA', {
+    timeZone: 'Asia/Karachi',
+  });
   const oldHeadlines = await get(`headlines?date=${threeDaysDate}`);
-  assert.ok(oldHeadlines.headlines.some((h) => h.title.includes('Old harbour bridge')), 'chosen date shows old headline');
+  assert.ok(
+    oldHeadlines.headlines.some((h) => h.title.includes('Old harbour bridge')),
+    'chosen date shows old headline',
+  );
 
   assert.equal((await get('headlines?region=south-asia')).headlines[0].summary, null);
   assert.ok((await get('headlines?region=europe')).headlines[0].summary);
@@ -111,14 +140,22 @@ test('without a sent edition, importance and freshness decide together', async (
   const { edition, stories } = await get('home');
   assert.equal(edition, null);
   assert.equal(stories.length, 60);
-  const newest = [...stories].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at))[0];
+  const newest = [...stories].sort(
+    (a, b) => Date.parse(b.published_at) - Date.parse(a.published_at),
+  )[0];
   assert.notEqual(stories[0].story_id, newest.story_id, 'the newest story is not the lead');
 
   // The same order as the rule of the email.
   const { rows } = await db.query('SELECT id::int, importance FROM stories');
   const importance = new Map(rows.map((row) => [row.id, row.importance]));
-  const scores = stories.map((s) => scoreStory({ importance: importance.get(s.story_id), published_at: s.published_at }, Date.now()));
-  for (let i = 1; i < scores.length; i++) assert.ok(scores[i] <= scores[i - 1] + 0.001, `place ${i}`);
+  const scores = stories.map((s) =>
+    scoreStory(
+      { importance: importance.get(s.story_id), published_at: s.published_at },
+      Date.now(),
+    ),
+  );
+  for (let i = 1; i < scores.length; i++)
+    assert.ok(scores[i] <= scores[i - 1] + 0.001, `place ${i}`);
 
   // One busy section cannot push out the others, and an old big story does not stay on top.
   await db.exec(`
@@ -132,7 +169,10 @@ test('without a sent edition, importance and freshness decide together', async (
   const busy = (await get('home')).stories;
   assert.equal(busy.length, 60);
   const count = (id) => busy.filter((s) => s.category === id).length;
-  assert.deepEqual(['world', 'business', 'technology', 'sport', 'entertainment'].map(count), [11, 5, 5, 4, 1]);
+  assert.deepEqual(
+    ['world', 'business', 'technology', 'sport', 'entertainment'].map(count),
+    [11, 5, 5, 4, 1],
+  );
   assert.ok(!busy.some((s) => s.content_en?.headline === 'Old and big'));
 });
 
@@ -158,11 +198,24 @@ test('new stories are counted over all pages', async (t) => {
   const all = await get(`stories?category=pakistan&since=${since}`);
   assert.deepEqual([all.total, all.new_total, all.stories.length], [30, rows[0].n, 20]);
   const fresh = await get(`stories?category=pakistan&since=${since}&only=new`);
-  assert.deepEqual([fresh.total, fresh.new_total, fresh.stories.length], [30, rows[0].n, Math.min(20, rows[0].n)]);
+  assert.deepEqual(
+    [fresh.total, fresh.new_total, fresh.stories.length],
+    [30, rows[0].n, Math.min(20, rows[0].n)],
+  );
   assert.ok(fresh.stories.every((s) => Date.parse(s.created_at) > Date.parse(since)));
   assert.equal((await get('stories?category=pakistan')).new_total, 0);
-  assert.equal((await get('stories?category=pakistan&page=3')).total, 30, 'right number on an empty page');
-  for (const path of ['stories?since=yesterday', 'stories?since=2026-02-30T10:00:00Z', 'stories?only=new', `stories?only=old&since=${since}`, `headlines?since=${since}`])
+  assert.equal(
+    (await get('stories?category=pakistan&page=3')).total,
+    30,
+    'right number on an empty page',
+  );
+  for (const path of [
+    'stories?since=yesterday',
+    'stories?since=2026-02-30T10:00:00Z',
+    'stories?only=new',
+    `stories?only=old&since=${since}`,
+    `headlines?since=${since}`,
+  ])
     await get(path, 400);
 });
 
@@ -209,7 +262,10 @@ test('read-only transaction allows all API reads and blocks every write', async 
   }
   const before = (await raw.query('SELECT count(*)::int AS n FROM stories')).rows[0].n;
   await assert.rejects(
-    () => readOnlyDb.query("INSERT INTO stories(category, importance, headline) VALUES ('world', 5, 'x')"),
+    () =>
+      readOnlyDb.query(
+        "INSERT INTO stories(category, importance, headline) VALUES ('world', 5, 'x')",
+      ),
     (err) => err.code === '25006',
   );
   await assert.rejects(
@@ -260,12 +316,27 @@ test('the database user of the website reads all pages, and nothing else', async
     assert.equal(res.status, 200, path);
   }
 
-  const refused = (query) => assert.rejects(() => db.query(query), (error) => error.code === '42501', query);
+  const refused = (query) =>
+    assert.rejects(
+      () => db.query(query),
+      (error) => error.code === '42501',
+      query,
+    );
   const { rows: tables } = await db.query(
     `SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public' AND c.relkind IN ('r', 'v')`,
   );
-  const readable = ['articles', 'categories', 'edition_items', 'editions', 'poems', 'sources', 'stories', 'story_details', 'story_versions'];
+  const readable = [
+    'articles',
+    'categories',
+    'edition_items',
+    'editions',
+    'poems',
+    'sources',
+    'stories',
+    'story_details',
+    'story_versions',
+  ];
   // A new table is closed until somebody opens it in web-reader.sql.
   for (const { name } of tables) {
     if (!readable.includes(name)) await refused(`SELECT * FROM ${name}`);
@@ -274,7 +345,11 @@ test('the database user of the website reads all pages, and nothing else', async
       await refused(`TRUNCATE ${name} CASCADE`);
     }
   }
-  for (const name of ['settings', 'run_log', 'alerts']) assert.ok(tables.some((table) => table.name === name), name);
+  for (const name of ['settings', 'run_log', 'alerts'])
+    assert.ok(
+      tables.some((table) => table.name === name),
+      name,
+    );
   await refused('SELECT last_error FROM sources');
   await refused('SELECT error FROM editions');
   await refused('SELECT title_norm FROM articles');
@@ -284,11 +359,16 @@ test('the database user of the website reads all pages, and nothing else', async
   await refused("SELECT reserve_ai_request('test', 'test', 5)");
   await refused('CREATE TABLE mine (id int)');
   await refused('CREATE ROLE another');
-  const { rows: [role] } = await db.query(
+  const {
+    rows: [role],
+  } = await db.query(
     `SELECT rolsuper, rolcreatedb, rolcreaterole, rolcanlogin, rolconfig, rolpassword IS NOT NULL AS has_password,
        (SELECT count(*)::int FROM pg_auth_members WHERE member = r.oid) AS groups FROM pg_roles r WHERE rolname = 'web_reader'`,
   );
-  assert.deepEqual([role.rolsuper, role.rolcreatedb, role.rolcreaterole, role.rolcanlogin, role.groups], [false, false, false, true, 0]);
+  assert.deepEqual(
+    [role.rolsuper, role.rolcreatedb, role.rolcreaterole, role.rolcanlogin, role.groups],
+    [false, false, false, true, 0],
+  );
   assert.ok(role.rolconfig.includes('default_transaction_read_only=on'));
 });
 
@@ -300,9 +380,12 @@ test('the browser keeps an answer for one minute, but never an error', async (t)
     server.close();
     await db.close();
   });
-  const kept = async (path) => (await fetch('http://127.0.0.1:' + server.address().port + path)).headers.get('cache-control');
-  for (const path of ['/api/home', '/api/stories', '/api/editions', '/api/headlines']) assert.equal(await kept(path), 'private, max-age=60');
-  for (const path of ['/health', '/api/stories/1', '/api/stories?page=0', '/api/nothing']) assert.equal(await kept(path), 'no-store');
+  const kept = async (path) =>
+    (await fetch('http://127.0.0.1:' + server.address().port + path)).headers.get('cache-control');
+  for (const path of ['/api/home', '/api/stories', '/api/editions', '/api/headlines'])
+    assert.equal(await kept(path), 'private, max-age=60');
+  for (const path of ['/health', '/api/stories/1', '/api/stories?page=0', '/api/nothing'])
+    assert.equal(await kept(path), 'no-store');
 });
 
 test('startup schema check stops with a clear message when migration 004 is missing', async (t) => {

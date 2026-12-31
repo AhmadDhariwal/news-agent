@@ -1,6 +1,14 @@
 // Reads RSS 2.0, RSS 1.0 (RDF) and Atom feeds, and cleans their items for the database.
 import { agencyOf } from './agency.js';
-import { canonicalizeUrl, decodeEntities, htmlToText, normalizeTitle, parseFeedDate, safeUrl, truncate } from './normalize.js';
+import {
+  canonicalizeUrl,
+  decodeEntities,
+  htmlToText,
+  normalizeTitle,
+  parseFeedDate,
+  safeUrl,
+  truncate,
+} from './normalize.js';
 
 const MAX_ITEMS = 150;
 
@@ -31,16 +39,26 @@ function itemLink(item) {
 /** @param {string} item */
 function itemImage(item) {
   const tags = item.match(/<(?:media:content|media:thumbnail|enclosure)\s[^>]*>/gi) ?? [];
-  const media = tags.find((tag) => /image/i.test(attribute(tag, 'type') + attribute(tag, 'medium')) || /\.(jpe?g|png|webp)(\?|$)/i.test(attribute(tag, 'url')));
+  const media = tags.find(
+    (tag) =>
+      /image/i.test(attribute(tag, 'type') + attribute(tag, 'medium')) ||
+      /\.(jpe?g|png|webp)(\?|$)/i.test(attribute(tag, 'url')),
+  );
   if (media) return attribute(media, 'url');
-  const inline = /<img\s[^>]*>/i.exec(decodeEntities(tagText(item, ['description', 'summary', 'content:encoded'])));
+  const inline = /<img\s[^>]*>/i.exec(
+    decodeEntities(tagText(item, ['description', 'summary', 'content:encoded'])),
+  );
   return inline ? attribute(inline[0], 'src') : '';
 }
 
 const TEXT_TAGS = ['description', 'summary', 'content:encoded', 'content'];
 
 /** WordPress adds a last sentence to every summary: "The post ... appeared first on ...". @param {string} html */
-const cleanText = (html) => htmlToText(html).replace(/\s*The post .{1,300} (?:appeared|first appeared) (?:first )?on .{1,80}$/, '');
+const cleanText = (html) =>
+  htmlToText(html).replace(
+    /\s*The post .{1,300} (?:appeared|first appeared) (?:first )?on .{1,80}$/,
+    '',
+  );
 
 /** @param {string} xml */
 export function parseFeed(xml) {
@@ -50,7 +68,10 @@ export function parseFeed(xml) {
     url: itemLink(item),
     text: cleanText(tagText(item, TEXT_TAGS)),
     // Some feeds have a short description and the whole article in another field.
-    fullText: TEXT_TAGS.map((tag) => cleanText(tagText(item, [tag]))).reduce((longest, text) => (text.length > longest.length ? text : longest), ''),
+    fullText: TEXT_TAGS.map((tag) => cleanText(tagText(item, [tag]))).reduce(
+      (longest, text) => (text.length > longest.length ? text : longest),
+      '',
+    ),
     author: htmlToText(tagText(item, ['dc:creator', 'author'])),
     image: itemImage(item),
     date: htmlToText(tagText(item, ['pubDate', 'dc:date', 'published', 'updated'])),

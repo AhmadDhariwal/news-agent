@@ -3,12 +3,20 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-export const SECRET_NAMES = ['DATABASE_URL', 'GEMINI_API_KEY', 'GMAIL_USER', 'GMAIL_APP_PASSWORD', 'MAIL_TO'];
+export const SECRET_NAMES = [
+  'DATABASE_URL',
+  'GEMINI_API_KEY',
+  'GMAIL_USER',
+  'GMAIL_APP_PASSWORD',
+  'MAIL_TO',
+];
 
 /** @param {string} name File name in the project root. @returns {Record<string, string>} */
 export function readEnvFile(name) {
   const file = `${ROOT}${name}`;
-  return existsSync(file) ? /** @type {Record<string, string>} */ (parseEnv(readFileSync(file, 'utf8'))) : {};
+  return existsSync(file)
+    ? /** @type {Record<string, string>} */ (parseEnv(readFileSync(file, 'utf8')))
+    : {};
 }
 
 /** @param {Record<string, string | undefined>} env @param {string[]} names */
@@ -25,7 +33,11 @@ export function localDatabaseUrl() {
 }
 
 /** A Neon database has two host names, with and without "-pooler". @param {string} url */
-const databaseHost = (url) => new URL(url.trim()).hostname.toLowerCase().replace(/\.$/, '').replace(/^([^.]+)-pooler(?=\.|$)/, '$1');
+const databaseHost = (url) =>
+  new URL(url.trim()).hostname
+    .toLowerCase()
+    .replace(/\.$/, '')
+    .replace(/^([^.]+)-pooler(?=\.|$)/, '$1');
 
 /**
  * The separate database for npm run cloud-test. It must never be the live one.
@@ -34,14 +46,22 @@ const databaseHost = (url) => new URL(url.trim()).hostname.toLowerCase().replace
 export function cloudTestDatabaseUrl(env) {
   requireVariables(env, ['DATABASE_URL']);
   const url = env.CLOUD_TEST_DATABASE_URL?.trim();
-  if (!url) throw new Error('CLOUD_TEST_DATABASE_URL is missing. Create a separate Neon branch and put its address in .env. Nothing was run.');
+  if (!url)
+    throw new Error(
+      'CLOUD_TEST_DATABASE_URL is missing. Create a separate Neon branch and put its address in .env. Nothing was run.',
+    );
   let same;
   try {
     same = databaseHost(url) === databaseHost(/** @type {string} */ (env.DATABASE_URL));
   } catch {
-    throw new Error('CLOUD_TEST_DATABASE_URL or DATABASE_URL is not a valid address. Nothing was run.');
+    throw new Error(
+      'CLOUD_TEST_DATABASE_URL or DATABASE_URL is not a valid address. Nothing was run.',
+    );
   }
-  if (same) throw new Error('CLOUD_TEST_DATABASE_URL points to the same host as DATABASE_URL, the live database. Use a separate Neon branch. Nothing was run.');
+  if (same)
+    throw new Error(
+      'CLOUD_TEST_DATABASE_URL points to the same host as DATABASE_URL, the live database. Use a separate Neon branch. Nothing was run.',
+    );
   return url;
 }
 
@@ -51,7 +71,9 @@ export function cloudTestDatabaseUrl(env) {
  * @param {Record<string, string | undefined>} env
  */
 export function redact(text, env) {
-  const values = SECRET_NAMES.map((name) => env[name]).filter((value) => value !== undefined && value !== '');
+  const values = SECRET_NAMES.map((name) => env[name]).filter(
+    (value) => value !== undefined && value !== '',
+  );
   for (const url of [env.DATABASE_URL, env.CLOUD_TEST_DATABASE_URL]) {
     if (!url || !URL.canParse(url)) continue;
     const { password, hostname } = new URL(url);

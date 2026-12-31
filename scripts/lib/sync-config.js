@@ -22,7 +22,9 @@ export async function saveSetting(db, key, value) {
  */
 export async function syncConfig(db, dir) {
   const read = (/** @type {string} */ name) => readFile(path.join(dir, `${name}.json`), 'utf8');
-  const [categories, sources, settings, poems] = await Promise.all(['categories', 'sources', 'settings', 'poems'].map(read));
+  const [categories, sources, settings, poems] = await Promise.all(
+    ['categories', 'sources', 'settings', 'poems'].map(read),
+  );
   await db.exec('BEGIN');
   try {
     await db.query(
@@ -36,7 +38,10 @@ export async function syncConfig(db, dir) {
       await db.query(`UPDATE sources SET category_hint = 'world' WHERE category_hint = 'region'`);
       await db.query(`DELETE FROM categories WHERE id = 'region'`);
     }
-    await db.query('UPDATE sources SET enabled = false WHERE id NOT IN (SELECT value->>\'id\' FROM jsonb_array_elements($1::jsonb))', [sources]);
+    await db.query(
+      "UPDATE sources SET enabled = false WHERE id NOT IN (SELECT value->>'id' FROM jsonb_array_elements($1::jsonb))",
+      [sources],
+    );
     await db.query(
       `INSERT INTO sources (id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled, publisher, show_summary, fetch_article, site, is_major, ownership)
        SELECT id, name, feed_url, language, region, category_hint, trust_weight, ai_mode, enabled, publisher, COALESCE(show_summary, false),

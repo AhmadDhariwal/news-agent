@@ -6,8 +6,15 @@ import { USER_AGENT } from './lib/feed-check.js';
 
 const GHALIB_BOOK = 'دیوان غالب/غزلیات/';
 const GHALIB_PAGES = [
-  'ردیف الف/ردیف الف غزل 1 تا 15', 'ردیف الف/ردیف الف غزل 16 تا 30', 'ردیف الف/ردیف الف غزل 31 تا 45',
-  'ردیف الف/ردیف الف غزل 46 تا 60', 'ردیف د تا ز', 'ردیف ل تا م', 'ردیف ن', 'ردیف و', 'ردیف ے',
+  'ردیف الف/ردیف الف غزل 1 تا 15',
+  'ردیف الف/ردیف الف غزل 16 تا 30',
+  'ردیف الف/ردیف الف غزل 31 تا 45',
+  'ردیف الف/ردیف الف غزل 46 تا 60',
+  'ردیف د تا ز',
+  'ردیف ل تا م',
+  'ردیف ن',
+  'ردیف و',
+  'ردیف ے',
 ].map((name) => GHALIB_BOOK + name);
 const GHALIB_PER_PAGE = 6;
 
@@ -47,8 +54,13 @@ async function fetchPages(titles) {
     method: 'POST',
     headers: { 'user-agent': USER_AGENT, 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      action: 'query', prop: 'revisions', rvprop: 'content|ids', rvslots: 'main',
-      format: 'json', formatversion: '2', titles: titles.join('|'),
+      action: 'query',
+      prop: 'revisions',
+      rvprop: 'content|ids',
+      rvslots: 'main',
+      format: 'json',
+      formatversion: '2',
+      titles: titles.join('|'),
     }),
     signal: AbortSignal.timeout(30000),
   });
@@ -66,10 +78,14 @@ for (const page of await fetchPages(GHALIB_PAGES)) {
   for (let i = 1; i + 1 < sections.length && taken < GHALIB_PER_PAGE; i += 2) {
     const couplet = sections[i + 1].trim().split(/\n\s*\n/)[0];
     const lines = couplet.split(/<br\s*\/?>/i).map((/** @type {string} */ line) => line.trim());
-    const isClean = lines.length === 2 && lines.every((/** @type {string} */ line) => CLEAN_LINE.test(line));
+    const isClean =
+      lines.length === 2 && lines.every((/** @type {string} */ line) => CLEAN_LINE.test(line));
     if (!isClean) continue;
     poems.push({
-      poet: 'مرزا اسد اللہ خان غالب', title: `غزل ${sections[i]}`, body: lines.join('\n'), language: 'ur',
+      poet: 'مرزا اسد اللہ خان غالب',
+      title: `غزل ${sections[i]}`,
+      body: lines.join('\n'),
+      language: 'ur',
       source_url: `https://ur.wikisource.org/w/index.php?oldid=${revision.revid}`,
     });
     taken += 1;
@@ -87,18 +103,32 @@ for (const title of IQBAL_PAGES) {
   if (!/\{\{PD-/.test(content)) throw new Error(`No public-domain tag on ${title}`);
   const match = /<poem[^>]*>([\s\S]*?)<\/poem>/i.exec(content);
   if (!match || /[\[\]{}|<>]/.test(match[1])) throw new Error(`Markup inside poem on ${title}`);
-  const lines = match[1].trim().split(/\r?\n/).map((/** @type {string} */ line) => line.trim()).filter(Boolean);
-  if (![2, 4].includes(lines.length) || !lines.every((/** @type {string} */ line) => CLEAN_LINE.test(line))) {
+  const lines = match[1]
+    .trim()
+    .split(/\r?\n/)
+    .map((/** @type {string} */ line) => line.trim())
+    .filter(Boolean);
+  if (
+    ![2, 4].includes(lines.length) ||
+    !lines.every((/** @type {string} */ line) => CLEAN_LINE.test(line))
+  ) {
     throw new Error(`Unexpected poem format on ${title}`);
   }
   poems.push({
-    poet: 'علامہ محمد اقبال', title: page.title, body: lines.join('\n'), language: 'ur',
+    poet: 'علامہ محمد اقبال',
+    title: page.title,
+    body: lines.join('\n'),
+    language: 'ur',
     source_url: `https://ur.wikisource.org/w/index.php?oldid=${revision.revid}`,
   });
   iqbalCount += 1;
 }
 console.log(`Allama Iqbal: ${iqbalCount}`);
 
-if (poems.length < 30 || iqbalCount < 20) throw new Error(`Too few poems passed checks (${poems.length} total, ${iqbalCount} Iqbal)`);
-await writeFile(`${ROOT}config/poems.json`, `[\n${poems.map((poem) => `  ${JSON.stringify(poem)}`).join(',\n')}\n]\n`);
+if (poems.length < 30 || iqbalCount < 20)
+  throw new Error(`Too few poems passed checks (${poems.length} total, ${iqbalCount} Iqbal)`);
+await writeFile(
+  `${ROOT}config/poems.json`,
+  `[\n${poems.map((poem) => `  ${JSON.stringify(poem)}`).join(',\n')}\n]\n`,
+);
 console.log(`Saved ${poems.length} poems to config/poems.json`);

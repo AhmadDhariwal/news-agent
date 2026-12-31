@@ -25,10 +25,13 @@ const LOW_PRIORITY_PATTERNS = [
 ];
 
 // A picture with a description. "In pictures" and "Image of the day" are not news.
-const PICTURE_TITLE = /\b(?:apod|(?:picture|photo|photograph|image|video|shot)s? of the (?:day|week|month|year)|(?:in|week in|day in) (?:pictures|photos|images)|photo (?:gallery|essay)|picture gallery|(?:stunning|breathtaking|striking|beautiful|new) (?:image|photo|picture|view)s? (?:of|shows?|captures?|reveals?)|(?:image|photo|photograph|picture|view)s? (?:captures?|features?|depicts?|highlights?)|(?:hubble|webb|jwst|nasa|iss|astronaut|spacecraft)(?:['’]s)?(?: [\w-]+){0,3} (?:captures?|photographs?|snaps?|images?|views?|spots?|peers|gazes?|shows?|looks? (?:at|into)))\b|^\s*(?:photos?|pictures?|images?|gallery)\s*[:|]|(?:آج|دن|ہفتے|ہفتہ) کی (?:بہترین )?(?:تصویر|تصاویر)|تصویری (?:جھلکیاں|جھلک|کہانی|رپورٹ)|تصاویر میں|تصویر میں (?:دیکھا|دکھایا)/i;
-const PICTURE_TEXT = /^\W*(?:in )?(?:this|the|these) (?:\w+[ -]){0,5}(?:image|photo|photograph|picture|view|mosaic)s?\b|^\W*(?:یہ|اس|ناسا کی|خلا سے لی گئی) (?:[^\s۔]+ ){0,4}(?:تصویر|تصاویر)/i;
+const PICTURE_TITLE =
+  /\b(?:apod|(?:picture|photo|photograph|image|video|shot)s? of the (?:day|week|month|year)|(?:in|week in|day in) (?:pictures|photos|images)|photo (?:gallery|essay)|picture gallery|(?:stunning|breathtaking|striking|beautiful|new) (?:image|photo|picture|view)s? (?:of|shows?|captures?|reveals?)|(?:image|photo|photograph|picture|view)s? (?:captures?|features?|depicts?|highlights?)|(?:hubble|webb|jwst|nasa|iss|astronaut|spacecraft)(?:['’]s)?(?: [\w-]+){0,3} (?:captures?|photographs?|snaps?|images?|views?|spots?|peers|gazes?|shows?|looks? (?:at|into)))\b|^\s*(?:photos?|pictures?|images?|gallery)\s*[:|]|(?:آج|دن|ہفتے|ہفتہ) کی (?:بہترین )?(?:تصویر|تصاویر)|تصویری (?:جھلکیاں|جھلک|کہانی|رپورٹ)|تصاویر میں|تصویر میں (?:دیکھا|دکھایا)/i;
+const PICTURE_TEXT =
+  /^\W*(?:in )?(?:this|the|these) (?:\w+[ -]){0,5}(?:image|photo|photograph|picture|view|mosaic)s?\b|^\W*(?:یہ|اس|ناسا کی|خلا سے لی گئی) (?:[^\s۔]+ ){0,4}(?:تصویر|تصاویر)/i;
 // Something new happened, and the picture only shows it.
-const PICTURE_EVENT = /\b(?:discover\w*|detect\w*|confirm\w*|found|finds?|launch\w*|land(?:s|ed|ing)?|crash\w*|announc\w*|kill\w*|dead|died|deaths?|arrest\w*|fake|leak\w*|bann?ed|award\w*|wins?|won|first(?:-ever)?|evidence|proves?|damage\w*|destr\w+|missing|attack\w*|strikes?|flood\w*|fire|court|police|study|scientists? (?:say|have))\b|دریافت|انکشاف|تصدیق|لانچ|ہلاک|جاں بحق|گرفتار|حملہ|حملے|تباہ|جعلی|پہلی بار|پولیس|عدالت|سیلاب/i;
+const PICTURE_EVENT =
+  /\b(?:discover\w*|detect\w*|confirm\w*|found|finds?|launch\w*|land(?:s|ed|ing)?|crash\w*|announc\w*|kill\w*|dead|died|deaths?|arrest\w*|fake|leak\w*|bann?ed|award\w*|wins?|won|first(?:-ever)?|evidence|proves?|damage\w*|destr\w+|missing|attack\w*|strikes?|flood\w*|fire|court|police|study|scientists? (?:say|have))\b|دریافت|انکشاف|تصدیق|لانچ|ہلاک|جاں بحق|گرفتار|حملہ|حملے|تباہ|جعلی|پہلی بار|پولیس|عدالت|سیلاب/i;
 
 const BREAKING_PATTERNS = [
   /^\s*(?:breaking|urgent|just in|live updates?|developing)\s*[:\-—]/i,
@@ -37,10 +40,13 @@ const BREAKING_PATTERNS = [
 ];
 
 // Somebody comments on an event. "Says" and "announces" are not here, because they often report the event itself.
-const REACTION_PATTERN = /\b(?:condemns?|condemned|denounces?|urges?|calls? (?:for|on|it|the|us|out)|calls?\b.*\b(?:act of war|unacceptable|illegal)|demands?|reacts?|reaction|slams?|critici[sz]es?|blasts? (?:us|trump|government)|welcomes?|praises?|hails?|warns?|defends?|voices?|expresses?|refuses? to (?:support|back|condemn)|(?:can ?not|can['’]?t|won['’]?t) support|closely monitoring|defiant|hits? back|rejects? (?:claims?|allegations?|criticism))\b|(?:مذمت|ردعمل|ردِعمل|رد عمل|مطالبہ|اپیل|خیرمقدم|تشویش|حمایت سے انکار|حمایت نہیں)/i;
+const REACTION_PATTERN =
+  /\b(?:condemns?|condemned|denounces?|urges?|calls? (?:for|on|it|the|us|out)|calls?\b.*\b(?:act of war|unacceptable|illegal)|demands?|reacts?|reaction|slams?|critici[sz]es?|blasts? (?:us|trump|government)|welcomes?|praises?|hails?|warns?|defends?|voices?|expresses?|refuses? to (?:support|back|condemn)|(?:can ?not|can['’]?t|won['’]?t) support|closely monitoring|defiant|hits? back|rejects? (?:claims?|allegations?|criticism))\b|(?:مذمت|ردعمل|ردِعمل|رد عمل|مطالبہ|اپیل|خیرمقدم|تشویش|حمایت سے انکار|حمایت نہیں)/i;
 
-const DEVICE = /\b(?:phones?|smartphones?|tablets?|smartwatch(?:es)?|earbuds|laptops?|foldables?|iphone|ipad|galaxy [a-z]?\d+\w*|redmi|vivo|oppo|xiaomi|infinix|tecno|realme|oneplus|honor \w*\d+|pixel \d+\w*|poco|itel|motorola|nothing phone|pad (?:fe|pro|air|\d+))\b|(?:اسمارٹ ?فون|موبائل فون|ٹیبلٹ|آئی فون|سام سنگ گلیکسی)/i;
-const DEVICE_DETAILS = /\b(?:specs?|specifications?|leaks?|leaked|renders?|teas(?:es|ed|er)|launch(?:es|ed)? (?:in|with)|unveils?|price in|prices? and|features?|mah|chipset|battery|camera|megapixel|display|benchmark|geekbench|google play console|certification|colou?r options|hands[- ]on|review)\b|(?:فیچرز|قیمت سامنے|لیک|متعارف)/i;
+const DEVICE =
+  /\b(?:phones?|smartphones?|tablets?|smartwatch(?:es)?|earbuds|laptops?|foldables?|iphone|ipad|galaxy [a-z]?\d+\w*|redmi|vivo|oppo|xiaomi|infinix|tecno|realme|oneplus|honor \w*\d+|pixel \d+\w*|poco|itel|motorola|nothing phone|pad (?:fe|pro|air|\d+))\b|(?:اسمارٹ ?فون|موبائل فون|ٹیبلٹ|آئی فون|سام سنگ گلیکسی)/i;
+const DEVICE_DETAILS =
+  /\b(?:specs?|specifications?|leaks?|leaked|renders?|teas(?:es|ed|er)|launch(?:es|ed)? (?:in|with)|unveils?|price in|prices? and|features?|mah|chipset|battery|camera|megapixel|display|benchmark|geekbench|google play console|certification|colou?r options|hands[- ]on|review)\b|(?:فیچرز|قیمت سامنے|لیک|متعارف)/i;
 
 const DEFAULT_EDITION_MAX_AGE = { '10:00': 18, default: 8 };
 
@@ -58,9 +64,16 @@ export function isLowPriorityTitle(title) {
 /** True for a picture with a description and no new event, such as "Image of the day". @param {string} [title] @param {string} [text] The summary or the short text. */
 export function isPicturePost(title, text) {
   const [head, body] = [String(title ?? ''), String(text ?? '')];
-  if (/\b(?:picture|photo|photograph|image)s? of the (?:day|week|month)\b|آج کی (?:بہترین )?(?:تصویر|تصاویر)/i.test(`${head} ${body.slice(0, 200)}`)) return true;
+  if (
+    /\b(?:picture|photo|photograph|image)s? of the (?:day|week|month)\b|آج کی (?:بہترین )?(?:تصویر|تصاویر)/i.test(
+      `${head} ${body.slice(0, 200)}`,
+    )
+  )
+    return true;
   if (PICTURE_EVENT.test(head)) return false;
-  return PICTURE_TITLE.test(head) || (PICTURE_TEXT.test(body) && !PICTURE_EVENT.test(body.slice(0, 300)));
+  return (
+    PICTURE_TITLE.test(head) || (PICTURE_TEXT.test(body) && !PICTURE_EVENT.test(body.slice(0, 300)))
+  );
 }
 
 /** True when a title reports a comment, a demand or a condemnation and not an event. @param {string} [title] */
@@ -89,7 +102,11 @@ export function coverageFactor(majorPublishers) {
 export function countMajorPublishers(articles) {
   const major = articles.filter((article) => article.is_major);
   const own = new Set(major.filter((article) => !article.agency).map(publisherOf));
-  const agencies = new Set(major.filter((article) => article.agency && !own.has(publisherOf(article))).map((article) => `agency ${article.agency}`));
+  const agencies = new Set(
+    major
+      .filter((article) => article.agency && !own.has(publisherOf(article)))
+      .map((article) => `agency ${article.agency}`),
+  );
   return own.size + agencies.size;
 }
 
@@ -114,7 +131,7 @@ export function editorialFactor(title) {
  */
 export function maxPublishedAgeHours(slot, importance, settings = {}) {
   const limits = settings?.edition_max_age_hours ?? DEFAULT_EDITION_MAX_AGE;
-  const base = (slot && limits[slot] != null) ? Number(limits[slot]) : Number(limits.default ?? 8);
+  const base = slot && limits[slot] != null ? Number(limits[slot]) : Number(limits.default ?? 8);
   const majorImportance = Number(settings?.major_story_min_importance ?? 8);
   const majorAge = Number(settings?.major_story_max_age_hours ?? 24);
   if (importance != null && importance >= majorImportance) return Math.max(base, majorAge);
@@ -123,7 +140,8 @@ export function maxPublishedAgeHours(slot, importance, settings = {}) {
 
 /** @param {any} item */
 export function publishedMsOf(item) {
-  if (typeof item?.published_ms === 'number' && Number.isFinite(item.published_ms)) return item.published_ms;
+  if (typeof item?.published_ms === 'number' && Number.isFinite(item.published_ms))
+    return item.published_ms;
   if (item?.published_at) {
     const parsed = Date.parse(item.published_at);
     if (Number.isFinite(parsed)) return parsed;
@@ -136,7 +154,10 @@ export function publishedMsOf(item) {
  * @param {number | null} publishedMs
  * @param {{ nowMs: number, slot?: string | null, importance?: number | null, settings?: any }} options
  */
-export function isFreshEnough(publishedMs, { nowMs, slot = null, importance = null, settings = {} }) {
+export function isFreshEnough(
+  publishedMs,
+  { nowMs, slot = null, importance = null, settings = {} },
+) {
   if (publishedMs === null || !Number.isFinite(publishedMs)) return false;
   const ageHours = Math.max(0, (nowMs - publishedMs) / 3600000);
   return ageHours <= maxPublishedAgeHours(slot, importance, settings);
@@ -144,7 +165,14 @@ export function isFreshEnough(publishedMs, { nowMs, slot = null, importance = nu
 
 /** @param {any} story */
 function storyHeadlineOf(story) {
-  return story?.headline ?? story?.en?.headline ?? story?.content_en?.headline ?? story?.ur?.headline ?? story?.content_ur?.headline ?? '';
+  return (
+    story?.headline ??
+    story?.en?.headline ??
+    story?.content_en?.headline ??
+    story?.ur?.headline ??
+    story?.content_ur?.headline ??
+    ''
+  );
 }
 
 /**
@@ -181,7 +209,9 @@ export function rankGroups(groups, { nowMs, limit, minPerRegion, categoryWeights
     perRegion[group[0].region] = (perRegion[group[0].region] ?? 0) + 1;
     return perRegion[group[0].region] <= minPerRegion;
   });
-  const chosen = new Set([...guaranteed, ...scored.filter((item) => !guaranteed.includes(item))].slice(0, limit));
+  const chosen = new Set(
+    [...guaranteed, ...scored.filter((item) => !guaranteed.includes(item))].slice(0, limit),
+  );
   return scored.filter((item) => chosen.has(item)).map((item) => item.group);
 }
 

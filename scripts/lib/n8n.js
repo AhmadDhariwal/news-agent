@@ -5,14 +5,20 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 // Workflows refer to credentials by these IDs, so they must never change.
-export const CREDENTIAL_IDS = { postgres: 'newsPostgres0001', gemini: 'newsGemini000001', smtp: 'newsGmailSmtp001' };
+export const CREDENTIAL_IDS = {
+  postgres: 'newsPostgres0001',
+  gemini: 'newsGemini000001',
+  smtp: 'newsGmailSmtp001',
+};
 
 /** @param {Record<string, string>} env */
 export function buildCredentials(env) {
   const url = new URL(env.DATABASE_URL);
   // The tests replace Gmail with a local mail server that only records the email.
   const mail = new URL(env.TEST_SMTP_URL || 'smtps://smtp.gmail.com:465');
-  const usesSsl = ['require', 'verify-ca', 'verify-full'].includes(url.searchParams.get('sslmode') ?? '');
+  const usesSsl = ['require', 'verify-ca', 'verify-full'].includes(
+    url.searchParams.get('sslmode') ?? '',
+  );
   return [
     {
       id: CREDENTIAL_IDS.postgres,
@@ -98,21 +104,30 @@ export async function createTemporaryN8n(template) {
    * @param {number} timeoutMs
    * @returns {Promise<{ code: number | null, timedOut: boolean, output: string }>}
    */
-  const run = (args, timeoutMs) => new Promise((resolve, reject) => {
-    // A process group of its own, so a timeout also stops the task runner.
-    const child = spawn('n8n', args, { env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    let output = '';
-    let timedOut = false;
-    const keep = (/** @type {Buffer} */ chunk) => { output = (output + chunk).slice(-20000); };
-    child.stdout.on('data', keep);
-    child.stderr.on('data', keep);
-    const timer = setTimeout(() => {
-      timedOut = true;
-      if (child.pid) process.kill(-child.pid, 'SIGKILL');
-    }, timeoutMs);
-    child.on('error', (error) => { clearTimeout(timer); reject(error); });
-    child.on('close', (code) => { clearTimeout(timer); resolve({ code, timedOut, output }); });
-  });
+  const run = (args, timeoutMs) =>
+    new Promise((resolve, reject) => {
+      // A process group of its own, so a timeout also stops the task runner.
+      const child = spawn('n8n', args, { env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      let output = '';
+      let timedOut = false;
+      const keep = (/** @type {Buffer} */ chunk) => {
+        output = (output + chunk).slice(-20000);
+      };
+      child.stdout.on('data', keep);
+      child.stderr.on('data', keep);
+      const timer = setTimeout(() => {
+        timedOut = true;
+        if (child.pid) process.kill(-child.pid, 'SIGKILL');
+      }, timeoutMs);
+      child.on('error', (error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        resolve({ code, timedOut, output });
+      });
+    });
 
   return {
     run,

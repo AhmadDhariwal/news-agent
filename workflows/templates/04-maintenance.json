@@ -12,10 +12,7 @@
       "name": "Note: 1. Tidy up",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -40,
-        -150
-      ],
+      "position": [-40, -150],
       "parameters": {
         "content": "## 1. Tidy up\nCloses runs that stopped halfway. In the first run of the day, old articles and logs are deleted. Stories and editions are kept.",
         "width": 860,
@@ -28,10 +25,7 @@
       "name": "Note: 2. Alerts",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        840,
-        -150
-      ],
+      "position": [840, -150],
       "parameters": {
         "content": "## 2. Alerts\nLooks for problems: failing sources, failed or missed editions, the AI limit and a full database. Each problem is reported once a day, in one email.",
         "width": 1300,
@@ -44,10 +38,7 @@
       "name": "When called by Main",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.3,
-      "position": [
-        0,
-        0
-      ],
+      "position": [0, 0],
       "parameters": {
         "inputSource": "passthrough"
       }
@@ -57,10 +48,7 @@
       "name": "Close stuck runs",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        220,
-        0
-      ],
+      "position": [220, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/close-stuck.sql",
@@ -78,10 +66,7 @@
       "name": "First run today?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        440,
-        0
-      ],
+      "position": [440, 0],
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -112,10 +97,7 @@
       "name": "Delete old data",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        660,
-        200
-      ],
+      "position": [660, 200],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/delete-old.sql",
@@ -133,10 +115,7 @@
       "name": "Find problems",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        880,
-        0
-      ],
+      "position": [880, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/find-problems.sql",
@@ -154,10 +133,7 @@
       "name": "Load unsent alerts",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1100,
-        0
-      ],
+      "position": [1100, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/load-alerts.sql",
@@ -175,10 +151,7 @@
       "name": "Any alerts?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        1320,
-        0
-      ],
+      "position": [1320, 0],
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -209,10 +182,7 @@
       "name": "Send the alerts",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.2,
-      "position": [
-        1540,
-        0
-      ],
+      "position": [1540, 0],
       "parameters": {
         "resource": "email",
         "operation": "send",
@@ -238,10 +208,7 @@
       "name": "Mark alerts as sent",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1760,
-        0
-      ],
+      "position": [1760, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/mark-alerts.sql",

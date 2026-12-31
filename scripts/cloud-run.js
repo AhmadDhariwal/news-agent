@@ -25,13 +25,16 @@ const { values: options } = parseArgs({
 
 const env = /** @type {Record<string, string>} */ (process.env);
 const started = Date.now();
-const log = (/** @type {string} */ text) => console.log(`[${((Date.now() - started) / 1000).toFixed(1)}s] ${redact(text, env)}`);
+const log = (/** @type {string} */ text) =>
+  console.log(`[${((Date.now() - started) / 1000).toFixed(1)}s] ${redact(text, env)}`);
 
 /** @param {string} step @param {{ code: number | null, timedOut: boolean, output: string }} result */
 function assertSuccess(step, { code, timedOut, output }) {
   if (code === 0 && !timedOut) return;
   log(output.slice(-6000));
-  throw new Error(`${step} ${timedOut ? 'took too long and was stopped' : `failed with exit code ${code}`}`);
+  throw new Error(
+    `${step} ${timedOut ? 'took too long and was stopped' : `failed with exit code ${code}`}`,
+  );
 }
 
 /** The highest memory use of the whole container, when Linux reports it. */
@@ -57,11 +60,15 @@ async function withDatabase(task) {
 async function runRenderFeedCheck() {
   const sources = JSON.parse(await readFile(path.join(options.config, 'sources.json'), 'utf8'));
   const candidates = selectRenderCandidates(sources);
-  log(`Checking ${candidates.length} feeds and their robots.txt, and one article page where pages are read (no database, AI or email touched).`);
+  log(
+    `Checking ${candidates.length} feeds and their robots.txt, and one article page where pages are read (no database, AI or email touched).`,
+  );
   const { results } = await checkSourcesReport(candidates, Date.now(), { withPages: true });
   for (const line of candidateTable(results)) console.log(line);
   const working = results.filter((r) => r.ok).length;
-  log(`Render feed check done: ${working} of ${results.length} passed. Keep sources off until terms are verified.`);
+  log(
+    `Render feed check done: ${working} of ${results.length} passed. Keep sources off until terms are verified.`,
+  );
   if (working === 0) process.exitCode = 1;
 }
 
@@ -71,7 +78,8 @@ async function main() {
     return;
   }
   requireVariables(env, SECRET_NAMES);
-  if (!['scheduled', 'test'].includes(options.mode)) throw new Error('--mode must be scheduled or test');
+  if (!['scheduled', 'test'].includes(options.mode))
+    throw new Error('--mode must be scheduled or test');
   const runKey = randomUUID();
   const n8n = await createTemporaryN8n(env.N8N_TEMPLATE);
   try {
@@ -88,7 +96,11 @@ async function main() {
     const result = await n8n.run(['execute', `--id=${MAIN_WORKFLOW}`], EXECUTION_LIMIT_MS);
     log(`n8n finished with exit code ${result.code}`);
 
-    const run = await withDatabase(async (db) => (await db.query('SELECT status, details FROM run_log WHERE run_key = $1', [runKey])).rows[0]);
+    const run = await withDatabase(
+      async (db) =>
+        (await db.query('SELECT status, details FROM run_log WHERE run_key = $1', [runKey]))
+          .rows[0],
+    );
     if (run?.status !== 'success') {
       log(run ? JSON.stringify(run.details) : result.output.slice(-6000));
       throw new Error(`run_log says: ${run?.status ?? 'nothing was recorded'}`);

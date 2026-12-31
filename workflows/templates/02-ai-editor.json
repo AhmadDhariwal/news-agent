@@ -22,10 +22,7 @@
       "name": "Note: 1. Group without AI",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -40,
-        -150
-      ]
+      "position": [-40, -150]
     },
     {
       "parameters": {
@@ -38,10 +35,7 @@
       "name": "Note: 2. Sort with AI",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        600,
-        -150
-      ]
+      "position": [600, -150]
     },
     {
       "parameters": {
@@ -54,10 +48,7 @@
       "name": "Note: 3. Join stories about one event",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -40,
-        450
-      ]
+      "position": [-40, 450]
     },
     {
       "parameters": {
@@ -70,10 +61,7 @@
       "name": "Note: 4. Read and write",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -40,
-        850
-      ]
+      "position": [-40, 850]
     },
     {
       "parameters": {
@@ -86,10 +74,7 @@
       "name": "Note: 5. Second try",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -40,
-        1250
-      ]
+      "position": [-40, 1250]
     },
     {
       "parameters": {
@@ -99,10 +84,7 @@
       "name": "When called by Main",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.3,
-      "position": [
-        0,
-        0
-      ]
+      "position": [0, 0]
     },
     {
       "parameters": {
@@ -114,10 +96,7 @@
       "name": "Load new articles",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        200,
-        0
-      ],
+      "position": [200, 0],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -133,10 +112,7 @@
       "name": "Group and rank",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        400,
-        0
-      ]
+      "position": [400, 0]
     },
     {
       "parameters": {
@@ -146,10 +122,7 @@
       "name": "Take the next batch",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        660,
-        0
-      ]
+      "position": [660, 0]
     },
     {
       "parameters": {
@@ -180,10 +153,7 @@
       "name": "Anything to sort?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        860,
-        0
-      ]
+      "position": [860, 0]
     },
     {
       "parameters": {
@@ -195,10 +165,7 @@
       "name": "Load recent stories",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1060,
-        200
-      ],
+      "position": [1060, 200],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -214,10 +181,7 @@
       "name": "Prepare the sorting question",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1280,
-        200
-      ]
+      "position": [1280, 200]
     },
     {
       "parameters": {
@@ -237,10 +201,7 @@
       "name": "Ask Gemini to sort",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [
-        1500,
-        200
-      ],
+      "position": [1500, 200],
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
@@ -252,10 +213,7 @@
       "name": "Use the answer or a simple rule",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1720,
-        200
-      ]
+      "position": [1720, 200]
     },
     {
       "parameters": {
@@ -269,10 +227,7 @@
       "name": "Save the stories",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1940,
-        200
-      ],
+      "position": [1940, 200],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -290,10 +245,7 @@
       "name": "Load the stories to join",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        0,
-        600
-      ],
+      "position": [0, 600],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -310,10 +262,7 @@
       "name": "Prepare the joining question",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        200,
-        600
-      ]
+      "position": [200, 600]
     },
     {
       "parameters": {
@@ -344,10 +293,7 @@
       "name": "Anything to join?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        400,
-        600
-      ]
+      "position": [400, 600]
     },
     {
       "parameters": {
@@ -367,10 +313,7 @@
       "name": "Ask Gemini to join",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [
-        620,
-        600
-      ],
+      "position": [620, 600],
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
@@ -382,10 +325,7 @@
       "name": "Plan the joins",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        840,
-        600
-      ]
+      "position": [840, 600]
     },
     {
       "parameters": {
@@ -399,10 +339,7 @@
       "name": "Save the joins",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1060,
-        600
-      ],
+      "position": [1060, 600],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -420,10 +357,7 @@
       "name": "Load the stories that need text",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        0,
-        1000
-      ],
+      "position": [0, 1000],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -440,10 +374,7 @@
       "name": "Choose the stories",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        200,
-        1000
-      ]
+      "position": [200, 1000]
     },
     {
       "parameters": {
@@ -474,10 +405,7 @@
       "name": "Anything to write?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        400,
-        1000
-      ]
+      "position": [400, 1000]
     },
     {
       "parameters": {
@@ -487,10 +415,7 @@
       "name": "Read the articles",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        620,
-        1000
-      ]
+      "position": [620, 1000]
     },
     {
       "parameters": {
@@ -500,10 +425,7 @@
       "name": "Prepare the writing questions",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        840,
-        1000
-      ]
+      "position": [840, 1000]
     },
     {
       "parameters": {
@@ -523,10 +445,7 @@
       "name": "Ask Gemini to write",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [
-        1280,
-        1000
-      ],
+      "position": [1280, 1000],
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
@@ -538,10 +457,7 @@
       "name": "Use the good texts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1500,
-        1000
-      ]
+      "position": [1500, 1000]
     },
     {
       "parameters": {
@@ -555,10 +471,7 @@
       "name": "Save the good texts",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1720,
-        1000
-      ],
+      "position": [1720, 1000],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -595,10 +508,7 @@
       "name": "Any refused stories?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        0,
-        1400
-      ]
+      "position": [0, 1400]
     },
     {
       "parameters": {
@@ -608,10 +518,7 @@
       "name": "Prepare the second try",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        220,
-        1400
-      ]
+      "position": [220, 1400]
     },
     {
       "parameters": {
@@ -631,10 +538,7 @@
       "name": "Ask Gemini once more",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [
-        440,
-        1400
-      ],
+      "position": [440, 1400],
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
@@ -646,10 +550,7 @@
       "name": "Use the text or the original",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        660,
-        1400
-      ]
+      "position": [660, 1400]
     },
     {
       "parameters": {
@@ -663,10 +564,7 @@
       "name": "Save the last texts",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        880,
-        1400
-      ],
+      "position": [880, 1400],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -686,10 +584,7 @@
       "name": "Count the requests",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1100,
-        1800
-      ],
+      "position": [1100, 1800],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -706,10 +601,7 @@
       "name": "Summarize",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1320,
-        1800
-      ]
+      "position": [1320, 1800]
     },
     {
       "parameters": {
@@ -740,10 +632,7 @@
       "name": "Anything for this email?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        1060,
-        1000
-      ]
+      "position": [1060, 1000]
     },
     {
       "parameters": {
@@ -753,10 +642,7 @@
       "name": "Prepare the other questions",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        0,
-        1800
-      ]
+      "position": [0, 1800]
     },
     {
       "parameters": {
@@ -787,10 +673,7 @@
       "name": "Any other stories?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        220,
-        1800
-      ]
+      "position": [220, 1800]
     },
     {
       "parameters": {
@@ -810,10 +693,7 @@
       "name": "Ask Gemini to write the others",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [
-        440,
-        1800
-      ],
+      "position": [440, 1800],
       "alwaysOutputData": true,
       "onError": "continueRegularOutput"
     },
@@ -825,10 +705,7 @@
       "name": "Use the other texts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        660,
-        1800
-      ]
+      "position": [660, 1800]
     },
     {
       "parameters": {
@@ -842,10 +719,7 @@
       "name": "Save the other texts",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        880,
-        1800
-      ],
+      "position": [880, 1800],
       "credentials": {
         "postgres": {
           "id": "newsPostgres0001",
@@ -864,10 +738,7 @@
       "name": "Note: 6. All other stories",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -40,
-        1650
-      ]
+      "position": [-40, 1650]
     }
   ],
   "connections": {

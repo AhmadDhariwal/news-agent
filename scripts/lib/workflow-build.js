@@ -8,7 +8,8 @@ import { ROOT } from './env.js';
 export const TEMPLATES = path.join(ROOT, 'workflows', 'templates');
 const IMPORT = /^import \{[^}]*\} from '([^']+)';\n/gm;
 
-const read = async (/** @type {string} */ file) => (await readFile(file, 'utf8')).replace(/\r\n/g, '\n');
+const read = async (/** @type {string} */ file) =>
+  (await readFile(file, 'utf8')).replace(/\r\n/g, '\n');
 
 /**
  * Adds a file after everything it imports. Each file is added once.
@@ -18,9 +19,13 @@ const read = async (/** @type {string} */ file) => (await readFile(file, 'utf8')
 async function collect(file, found) {
   if (found.has(file)) return;
   const source = await read(file);
-  for (const [, target] of source.matchAll(IMPORT)) await collect(path.resolve(path.dirname(file), target), found);
+  for (const [, target] of source.matchAll(IMPORT))
+    await collect(path.resolve(path.dirname(file), target), found);
   const code = source.replace(IMPORT, '').replace(/^export /gm, '');
-  if (/^(import|export)\b/m.test(code)) throw new Error(`${file}: only "import { name } from" and "export" in front of a declaration are supported`);
+  if (/^(import|export)\b/m.test(code))
+    throw new Error(
+      `${file}: only "import { name } from" and "export" in front of a declaration are supported`,
+    );
   found.set(file, code.trim());
 }
 
@@ -35,16 +40,22 @@ export async function bundleCode(file) {
     code = code.replace(call, () => JSON.stringify(text));
   }
   // The Code node has no URL object of its own.
-  return /\bURL(SearchParams)?\(/.test(code) ? `const { URL, URLSearchParams } = require('url');\n\n${code}` : code;
+  return /\bURL(SearchParams)?\(/.test(code)
+    ? `const { URL, URLSearchParams } = require('url');\n\n${code}`
+    : code;
 }
 
 /** @param {any} value @returns {Promise<any>} */
 async function fill(value) {
-  if (typeof value === 'string' && value.startsWith('@code/')) return bundleCode(path.join(TEMPLATES, value.slice(1)));
-  if (typeof value === 'string' && value.startsWith('@sql/')) return (await read(path.join(TEMPLATES, value.slice(1)))).trim();
+  if (typeof value === 'string' && value.startsWith('@code/'))
+    return bundleCode(path.join(TEMPLATES, value.slice(1)));
+  if (typeof value === 'string' && value.startsWith('@sql/'))
+    return (await read(path.join(TEMPLATES, value.slice(1)))).trim();
   if (Array.isArray(value)) return Promise.all(value.map(fill));
   if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(await Promise.all(Object.entries(value).map(async ([key, item]) => [key, await fill(item)])));
+  return Object.fromEntries(
+    await Promise.all(Object.entries(value).map(async ([key, item]) => [key, await fill(item)])),
+  );
 }
 
 /** @param {string} name File name in workflows/templates/. */

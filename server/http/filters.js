@@ -9,8 +9,10 @@ const SHARED = ['page', 'region', 'date', 'search', 'category'];
 async function readShared(db, query) {
   const category = readText(query.category, 'category', 50);
   const region = readText(query.region, 'region', 40);
-  if (category && !(await categoryExists(db, category))) throw new HttpError(400, 'Unknown category');
-  if (region && !WORLD_REGIONS.some(({ id }) => id === region)) throw new HttpError(400, 'Invalid filter');
+  if (category && !(await categoryExists(db, category)))
+    throw new HttpError(400, 'Unknown category');
+  if (region && !WORLD_REGIONS.some(({ id }) => id === region))
+    throw new HttpError(400, 'Invalid filter');
   return {
     category,
     region,

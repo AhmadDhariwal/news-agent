@@ -9,16 +9,28 @@ const decide = (now, editions, sinceMs = 0) =>
   decideEdition({ nowMs: Date.parse(now), slots, maxLateMinutes: 180, sinceMs, editions });
 
 test('Karachi is five hours ahead of UTC, across midnight', () => {
-  assert.deepEqual(karachiTime(Date.parse('2026-12-28T18:59:00Z')), { date: '2026-12-28', time: '23:59' });
-  assert.deepEqual(karachiTime(Date.parse('2026-12-28T19:00:00Z')), { date: '2026-12-29', time: '00:00' });
-  assert.equal(editionTimeMs({ date: '2026-12-28', slot: '10:00' }), Date.parse('2026-12-28T05:00:00Z'));
+  assert.deepEqual(karachiTime(Date.parse('2026-12-28T18:59:00Z')), {
+    date: '2026-12-28',
+    time: '23:59',
+  });
+  assert.deepEqual(karachiTime(Date.parse('2026-12-28T19:00:00Z')), {
+    date: '2026-12-29',
+    time: '00:00',
+  });
+  assert.equal(
+    editionTimeMs({ date: '2026-12-28', slot: '10:00' }),
+    Date.parse('2026-12-28T05:00:00Z'),
+  );
 });
 
 test('each scheduled UTC run finds its own slot', () => {
   const runs = { '05': '10:00', '06': '11:00', 10: '15:00', 13: '18:00', 16: '21:00' };
   for (const [hour, slot] of Object.entries(runs)) {
     const before = slots.slice(0, slots.indexOf(slot));
-    const { due, skipped } = decide(`2026-12-28T${hour}:00:20Z`, [...yesterday, ...sent('2026-12-28', ...before)]);
+    const { due, skipped } = decide(`2026-12-28T${hour}:00:20Z`, [
+      ...yesterday,
+      ...sent('2026-12-28', ...before),
+    ]);
     assert.deepEqual(due, { date: '2026-12-28', slot, lateMinutes: 0 });
     assert.deepEqual(skipped, []);
   }
@@ -49,15 +61,31 @@ test('when two slots were missed only the newest is sent', () => {
 
 test('catch-up of 21:00 works after Karachi midnight and keeps its date', () => {
   const done = [...yesterday, ...sent('2026-12-28', '10:00', '11:00', '15:00', '18:00')];
-  assert.deepEqual(decide('2026-12-28T18:59:00Z', done).due, { date: '2026-12-28', slot: '21:00', lateMinutes: 179 });
-  assert.deepEqual(decide('2026-12-28T19:01:00Z', done).skipped, [{ date: '2026-12-28', slot: '21:00' }]);
+  assert.deepEqual(decide('2026-12-28T18:59:00Z', done).due, {
+    date: '2026-12-28',
+    slot: '21:00',
+    lateMinutes: 179,
+  });
+  assert.deepEqual(decide('2026-12-28T19:01:00Z', done).skipped, [
+    { date: '2026-12-28', slot: '21:00' },
+  ]);
 });
 
 test('sending, failed and skipped editions are never sent again; pending is', () => {
   for (const status of ['sending', 'sent', 'failed', 'skipped']) {
-    assert.equal(decide('2026-12-28T05:01:00Z', [...yesterday, { date: '2026-12-28', slot: '10:00', status }]).due, null);
+    assert.equal(
+      decide('2026-12-28T05:01:00Z', [...yesterday, { date: '2026-12-28', slot: '10:00', status }])
+        .due,
+      null,
+    );
   }
-  assert.equal(decide('2026-12-28T05:01:00Z', [...yesterday, { date: '2026-12-28', slot: '10:00', status: 'pending' }]).due.slot, '10:00');
+  assert.equal(
+    decide('2026-12-28T05:01:00Z', [
+      ...yesterday,
+      { date: '2026-12-28', slot: '10:00', status: 'pending' },
+    ]).due.slot,
+    '10:00',
+  );
 });
 
 test('a new installation does not report old slots as missed', () => {

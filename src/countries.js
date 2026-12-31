@@ -208,9 +208,11 @@ micronesia|other|Micronesia|Micronesian,Palikir|مائکرونیشیا,مائی�
 marshall-islands|other|Marshall Islands|Marshallese,Majuro|جزائر مارشل,مارشل آئی لینڈز,مارشل آئلینڈز`;
 
 // These contain the name of a country and mean something else.
-const OTHER_MEANINGS = ('Indian Ocean,Gulf of Aden,Gulf of Oman,Latin America,South America,Central America,North America,Latin American,South American,Gulf of Mexico,New Mexico,Persian Gulf,Panama Papers,Panama Leaks,China Cutting,Guinea Pig,Guinea Pigs,Congo Virus,Congo Fever,American Samoa,Air India,'
-  + 'Washington Sundar,Denzel Washington,Paris Hilton,German Shepherd,Brussels Sprouts,Turkish Delight,New York Times,Washington Post,'
-  + 'بحر ہند,خلیج عدن,خلیج عمان,لاطینی امریکا,لاطینی امریکہ,جنوبی امریکا,جنوبی امریکہ,وسطی امریکا,براعظم امریکا,پاناما لیکس,پاناما پیپرز,چائنا کٹنگ,کانگو وائرس,کانگو بخار,خلیج میکسیکو').split(',');
+const OTHER_MEANINGS = (
+  'Indian Ocean,Gulf of Aden,Gulf of Oman,Latin America,South America,Central America,North America,Latin American,South American,Gulf of Mexico,New Mexico,Persian Gulf,Panama Papers,Panama Leaks,China Cutting,Guinea Pig,Guinea Pigs,Congo Virus,Congo Fever,American Samoa,Air India,' +
+  'Washington Sundar,Denzel Washington,Paris Hilton,German Shepherd,Brussels Sprouts,Turkish Delight,New York Times,Washington Post,' +
+  'بحر ہند,خلیج عدن,خلیج عمان,لاطینی امریکا,لاطینی امریکہ,جنوبی امریکا,جنوبی امریکہ,وسطی امریکا,براعظم امریکا,پاناما لیکس,پاناما پیپرز,چائنا کٹنگ,کانگو وائرس,کانگو بخار,خلیج میکسیکو'
+).split(',');
 
 /** @typedef {{ id: string, region: string, name: string, name_ur: string }} Country */
 
@@ -223,7 +225,8 @@ const PHRASES = new Map();
 function addPhrase(phrase, id, isDoubtful = false) {
   const words = normalizeTitle(phrase).split(' ');
   const list = PHRASES.get(words[0]) ?? [];
-  if (!list.some((item) => item.words.join(' ') === words.join(' '))) list.push({ words, id, isDoubtful });
+  if (!list.some((item) => item.words.join(' ') === words.join(' ')))
+    list.push({ words, id, isDoubtful });
   PHRASES.set(words[0], list);
 }
 
@@ -243,22 +246,35 @@ export const allCountries = () => [...COUNTRY_BY_ID.values()];
 /** @param {string | null | undefined} id @returns {Country | null} */
 export const countryById = (id) => COUNTRY_BY_ID.get(id ?? '') ?? null;
 
-const AMERICAN_STATE = /\b(?:US|USA|America|Atlanta|Savannah|Augusta|[Gg]overnor|[Ss]enat(?:e|or)|[Cc]ounty|[Ss]heriff|[Ss]tate of|Republicans?|Democrats?|Trump|Biden|Bulldogs)\b|امریک|اٹلانٹا|گورنر|سینیٹ|ریپبلکن|ریاست جارجیا/;
-const PLACE_BEFORE = /(?:^|\s)(?:in|from|to|into|near|across|via|through|between|neighbou?ring|visits?|visited|leaves?|(?:talks|border|ties|trade|deal|agreement|relations|war|peace|treaty) with|king of|president of|people of|capital of|east of|west of|north of|south of|lake|egypt and|iraq and|syria and|israel and|lebanon and|qatar and|sudan and|niger and|libya and|cameroon and)$/i;
-const PLACE_AFTER = /^(?:s )?(?:king|queen|crown prince|president|prime minister|pm|foreign|government|army|military|air force|parliament|court|border|capital|refugees?|officials?|rebels?|junta|says|urges|condemns|recalls|expels|closes|opens|signs|agrees|and (?:egypt|iraq|syria|israel|lebanon|qatar|saudi|sudan|niger|libya|cameroon|the|other))\b/i;
+const AMERICAN_STATE =
+  /\b(?:US|USA|America|Atlanta|Savannah|Augusta|[Gg]overnor|[Ss]enat(?:e|or)|[Cc]ounty|[Ss]heriff|[Ss]tate of|Republicans?|Democrats?|Trump|Biden|Bulldogs)\b|امریک|اٹلانٹا|گورنر|سینیٹ|ریپبلکن|ریاست جارجیا/;
+const PLACE_BEFORE =
+  /(?:^|\s)(?:in|from|to|into|near|across|via|through|between|neighbou?ring|visits?|visited|leaves?|(?:talks|border|ties|trade|deal|agreement|relations|war|peace|treaty) with|king of|president of|people of|capital of|east of|west of|north of|south of|lake|egypt and|iraq and|syria and|israel and|lebanon and|qatar and|sudan and|niger and|libya and|cameroon and)$/i;
+const PLACE_AFTER =
+  /^(?:s )?(?:king|queen|crown prince|president|prime minister|pm|foreign|government|army|military|air force|parliament|court|border|capital|refugees?|officials?|rebels?|junta|says|urges|condemns|recalls|expels|closes|opens|signs|agrees|and (?:egypt|iraq|syria|israel|lebanon|qatar|saudi|sudan|niger|libya|cameroon|the|other))\b/i;
 
 /**
  * Words with two meanings. Each rule gets the words before and after, and the whole text.
  * @type {Record<string, (before: string, after: string, text: string) => boolean | string>} A string is another country.
  */
 // "Michael Jordan opens a restaurant": a word with a capital letter before it, but not "Why", "And" or another country.
-const FIRST_NAME_BEFORE = /(?:^|\s)(?!(?:And|As|But|How|If|In|King|The|To|When|While|Why|With|After|Before|Will|Says?|Israel|Egypt|Syria|Iraq|Iran|Lebanon|Palestine|Turkey|Qatar|Kuwait|UAE|US|UK|Arabia|Emirates|Niger|Nigeria|Sudan|Libya|Cameroon|Mali)$)[A-Z][a-z]{2,}$/;
+const FIRST_NAME_BEFORE =
+  /(?:^|\s)(?!(?:And|As|But|How|If|In|King|The|To|When|While|Why|With|After|Before|Will|Says?|Israel|Egypt|Syria|Iraq|Iran|Lebanon|Palestine|Turkey|Qatar|Kuwait|UAE|US|UK|Arabia|Emirates|Niger|Nigeria|Sudan|Libya|Cameroon|Mali)$)[A-Z][a-z]{2,}$/;
 const MEANINGS = {
   // Also a first name and a family name: "Michael Jordan", "Jordan Spieth".
-  jordan: (before, after, text) => PLACE_BEFORE.test(before) || (PLACE_AFTER.test(after) && !FIRST_NAME_BEFORE.test(before)) || /\bAmman\b|Jordanian/.test(text) || after === '' && before === '',
-  chad: (before, after, text) => PLACE_BEFORE.test(before) || (PLACE_AFTER.test(after) && !FIRST_NAME_BEFORE.test(before)) || /Djamena|Chadian|\bSahel\b/.test(text) || after === '' && before === '',
+  jordan: (before, after, text) =>
+    PLACE_BEFORE.test(before) ||
+    (PLACE_AFTER.test(after) && !FIRST_NAME_BEFORE.test(before)) ||
+    /\bAmman\b|Jordanian/.test(text) ||
+    (after === '' && before === ''),
+  chad: (before, after, text) =>
+    PLACE_BEFORE.test(before) ||
+    (PLACE_AFTER.test(after) && !FIRST_NAME_BEFORE.test(before)) ||
+    /Djamena|Chadian|\bSahel\b/.test(text) ||
+    (after === '' && before === ''),
   // Also a state of the USA.
-  georgia: (_, __, text) => (AMERICAN_STATE.test(text) && !/Tbilisi|Georgian/.test(text) ? 'us' : true),
+  georgia: (_, __, text) =>
+    AMERICAN_STATE.test(text) && !/Tbilisi|Georgian/.test(text) ? 'us' : true,
   جارجیا: (_, __, text) => (AMERICAN_STATE.test(text) && !/تبلیسی/.test(text) ? 'us' : true),
   polish: (_, after) => !/^(?:your|their|his|her|up|off|the)\b/.test(after),
   china: (before) => !/\b(?:bone|fine)$/.test(before),
@@ -269,23 +285,51 @@ const MEANINGS = {
   پاناما: (_, after) => !/^(?:کیس|لیکس|پیپرز|اسکینڈل)/.test(after),
   کانگو: (_, after) => !/^(?:وائرس|بخار|کے مریض|سے متاثر)/.test(after),
   // "چین" also means rest: "چین کی نیند", "بے چین", "سکون اور چین".
-  چین: (before, after) => !/(?:^|\s)(?:بے|سکھ|امن و|سکون و|سکون اور|آرام و|آرام اور|دل کا|دل کو|کو|ایک پل)$/.test(before) && !/^(?:و |کی نیند|کی سانس|کی زندگی|کی بانسری|سے (?:بیٹھ|سو|رہ|جی|نہ|نہیں)|نہ |نہیں|آ|مل|چھین|اور سکون|اور آرام|لینے)/.test(after),
+  چین: (before, after) =>
+    !/(?:^|\s)(?:بے|سکھ|امن و|سکون و|سکون اور|آرام و|آرام اور|دل کا|دل کو|کو|ایک پل)$/.test(
+      before,
+    ) &&
+    !/^(?:و |کی نیند|کی سانس|کی زندگی|کی بانسری|سے (?:بیٹھ|سو|رہ|جی|نہ|نہیں)|نہ |نہیں|آ|مل|چھین|اور سکون|اور آرام|لینے)/.test(
+      after,
+    ),
   // "چینی" also means sugar.
-  چینی: (before, after, text) => !/(?:کلو|ٹن|آٹا|آٹے|گھی|دال|بوری|فی کلو)(?: اور)?$/.test(before)
-    && !/^(?:کی (?:فی|قیمت|قیمتوں|برآمد|درآمد|پیداوار|بوری|قلت|ذخیرہ|اسمگلنگ|خرید|فروخت|سپلائی)|کے (?:نرخ|دام|ذخائر|بحران|کارخان)|کا (?:بحران|کوٹہ|استعمال|ذخیرہ)|مہنگ|سست|ملز|مل |بحران|فی |درآمد|برآمد|اسکینڈل|مافیا|اور (?:آٹا|آٹے|گھی|گڑ))/.test(after)
-    && !/شوگر|گنے|کرشنگ|فی کلو|چینی کی قیمت/.test(text),
+  چینی: (before, after, text) =>
+    !/(?:کلو|ٹن|آٹا|آٹے|گھی|دال|بوری|فی کلو)(?: اور)?$/.test(before) &&
+    !/^(?:کی (?:فی|قیمت|قیمتوں|برآمد|درآمد|پیداوار|بوری|قلت|ذخیرہ|اسمگلنگ|خرید|فروخت|سپلائی)|کے (?:نرخ|دام|ذخائر|بحران|کارخان)|کا (?:بحران|کوٹہ|استعمال|ذخیرہ)|مہنگ|سست|ملز|مل |بحران|فی |درآمد|برآمد|اسکینڈل|مافیا|اور (?:آٹا|آٹے|گھی|گڑ))/.test(
+      after,
+    ) &&
+    !/شوگر|گنے|کرشنگ|فی کلو|چینی کی قیمت/.test(text),
   // "شام" also means evening.
-  شام: (before, after, text) => /دمشق|شامی|بشار/.test(text) || (/^(?:میں|کے (?!وقت|اوقات|بعد)|کی |کا |نے|پر|سے (?!پہلے|رات|صبح|لے)|اور (?:لبنان|عراق|ترک|ایران|اسرائیل|اردن|یمن|فلسطین|روس))/.test(after)
-    && !/(?:^|\s)(?:آج|کل|گزشتہ|گذشتہ|ہر|اس|اسی|دیر|سرد|و|صبح|رات|(?:پیر|منگل|بدھ|جمعرات|جمعہ|جمعے|ہفتے|ہفتہ|اتوار|روز|دن) کی)$/.test(before)),
+  شام: (before, after, text) =>
+    /دمشق|شامی|بشار/.test(text) ||
+    (/^(?:میں|کے (?!وقت|اوقات|بعد)|کی |کا |نے|پر|سے (?!پہلے|رات|صبح|لے)|اور (?:لبنان|عراق|ترک|ایران|اسرائیل|اردن|یمن|فلسطین|روس))/.test(
+      after,
+    ) &&
+      !/(?:^|\s)(?:آج|کل|گزشتہ|گذشتہ|ہر|اس|اسی|دیر|سرد|و|صبح|رات|(?:پیر|منگل|بدھ|جمعرات|جمعہ|جمعے|ہفتے|ہفتہ|اتوار|روز|دن) کی)$/.test(
+        before,
+      )),
   // "مالی" also means financial.
-  مالی: (_, after, text) => /باماکو|بماکو/.test(text) || /^(?:میں|کے (?:صدر|فوج|دارالحکومت|شمال|جنوب|وزیر)|کی (?:فوج|حکومت|جنتا))/.test(after),
+  مالی: (_, after, text) =>
+    /باماکو|بماکو/.test(text) ||
+    /^(?:میں|کے (?:صدر|فوج|دارالحکومت|شمال|جنوب|وزیر)|کی (?:فوج|حکومت|جنتا))/.test(after),
   // "چلی" also means "went" or "ran".
-  چلی: (before, after) => after === '' && before === '' || /^(?:میں|کے |کا |پر|نے|سے |کی (?:حکومت|فوج|عدالت|پارلیمنٹ|پولیس|بندرگاہ))/.test(after) && !/(?:^|\s)(?:گولی|گولیاں|ہوا|ہوائیں|بات|ٹرین|گاڑی|لے|لہر|فلم)$/.test(before),
+  چلی: (before, after) =>
+    (after === '' && before === '') ||
+    (/^(?:میں|کے |کا |پر|نے|سے |کی (?:حکومت|فوج|عدالت|پارلیمنٹ|پولیس|بندرگاہ))/.test(after) &&
+      !/(?:^|\s)(?:گولی|گولیاں|ہوا|ہوائیں|بات|ٹرین|گاڑی|لے|لہر|فلم)$/.test(before)),
   // "پر مصر" also means insisting on something.
-  مصر: (before, after) => !(/(?:^|\s)(?:پر|بضد اور)$/.test(before) || /^(?:ہے|ہیں|تھا|تھے|رہے|رہا|رہی)(?:\s|$)/.test(after)),
+  مصر: (before, after) =>
+    !(
+      /(?:^|\s)(?:پر|بضد اور)$/.test(before) ||
+      /^(?:ہے|ہیں|تھا|تھے|رہے|رہا|رہی)(?:\s|$)/.test(after)
+    ),
   پیرو: (_, after) => /^(?:میں|کے (?:صدر|دارالحکومت|وزیر|سابق)|کی (?:حکومت|پارلیمنٹ))/.test(after),
-  مالٹا: (_, after, text) => /والیٹا/.test(text) || (/^(?:میں|کے |کی |کا |سے )/.test(after) && !/کینو|پھل|کلو|جوس|باغ/.test(text)),
-  روم: (before, after) => /^(?:میں|کے |کی |کا |سے )/.test(after) && !/(?:واش|باتھ|کنٹرول|ڈرائنگ|بیڈ|کلاس|اسٹاف|نیوز|سرور|چیٹ|میٹنگ|بحیرہ)$/.test(before),
+  مالٹا: (_, after, text) =>
+    /والیٹا/.test(text) ||
+    (/^(?:میں|کے |کی |کا |سے )/.test(after) && !/کینو|پھل|کلو|جوس|باغ/.test(text)),
+  روم: (before, after) =>
+    /^(?:میں|کے |کی |کا |سے )/.test(after) &&
+    !/(?:واش|باتھ|کنٹرول|ڈرائنگ|بیڈ|کلاس|اسٹاف|نیوز|سرور|چیٹ|میٹنگ|بحیرہ)$/.test(before),
   گنی: (_, after) => /^(?:میں|کے (?:صدر|دارالحکومت|وزیر|فوج)|کی (?:حکومت|فوج|جنتا))/.test(after),
   // The capital of Jordan is written in the same way as Oman.
   عمان: (_, __, text) => (/اردن/.test(text) ? 'jordan' : true),
@@ -301,7 +345,11 @@ const MEANINGS = {
  * @returns {{ words: string[], mentions: CountryMention[], used: Set<number> }} used: the numbers of all words that belong to a name.
  */
 export function readCountries(text) {
-  const plain = text.replace(/\b([A-Z])\.\s?([A-Z])\.?(?:\s?([A-Z])\.)?(?![a-z])/g, '$1$2$3').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
+  const plain = text
+    .replace(/\b([A-Z])\.\s?([A-Z])\.?(?:\s?([A-Z])\.)?(?![a-z])/g, '$1$2$3')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .normalize('NFC');
   const words = plain.match(/[\p{L}\p{M}\p{N}'’`]+/gu) ?? [];
   const keys = words.map((word) => normalizeTitle(word.replace(/['’`]s$/i, '')));
   /** @type {CountryMention[]} */
@@ -312,14 +360,38 @@ export function readCountries(text) {
   for (let i = 0; i < words.length; i += 1) {
     if (!isName(words[i])) continue;
     const single = keys[i].length > 3 && keys[i].endsWith('s') ? keys[i].slice(0, -1) : null;
-    const options = [...(PHRASES.get(keys[i]) ?? []), ...(single ? (PHRASES.get(single) ?? []).filter((item) => item.words.length === 1) : [])];
-    const found = options.find((item) => item.words.every((word, n) => n === 0 || keys[i + n] === word || (n === item.words.length - 1 && keys[i + n] === `${word}s`)));
+    const options = [
+      ...(PHRASES.get(keys[i]) ?? []),
+      ...(single ? (PHRASES.get(single) ?? []).filter((item) => item.words.length === 1) : []),
+    ];
+    const found = options.find((item) =>
+      item.words.every(
+        (word, n) =>
+          n === 0 ||
+          keys[i + n] === word ||
+          (n === item.words.length - 1 && keys[i + n] === `${word}s`),
+      ),
+    );
     // "us" is a word, "US" is a country.
-    if (!found || (/^(?:us|uk|uae|usa|drc|idf|irgc)$/.test(keys[i]) && words[i] !== words[i].toUpperCase() && !/^UKs?$/.test(words[i]))) continue;
+    if (
+      !found ||
+      (/^(?:us|uk|uae|usa|drc|idf|irgc)$/.test(keys[i]) &&
+        words[i] !== words[i].toUpperCase() &&
+        !/^UKs?$/.test(words[i]))
+    )
+      continue;
     const end = i + found.words.length;
     let { id } = found;
     if (id && found.isDoubtful) {
-      const meaning = MEANINGS[found.words[0]]?.(words.slice(Math.max(0, i - 3), i).join(' '), words.slice(end, end + 4).join(' ').replace(/^['’]?s /, ''), plain) ?? true;
+      const meaning =
+        MEANINGS[found.words[0]]?.(
+          words.slice(Math.max(0, i - 3), i).join(' '),
+          words
+            .slice(end, end + 4)
+            .join(' ')
+            .replace(/^['’]?s /, ''),
+          plain,
+        ) ?? true;
       id = typeof meaning === 'string' ? meaning : meaning ? id : null;
       if (!id) continue;
     }
@@ -331,4 +403,6 @@ export function readCountries(text) {
 }
 
 /** The ids of the countries in a text, in their order. @param {string | null | undefined} text @returns {string[]} */
-export const countriesIn = (text) => [...new Set(readCountries(String(text ?? '')).mentions.map(({ id }) => id))];
+export const countriesIn = (text) => [
+  ...new Set(readCountries(String(text ?? '')).mentions.map(({ id }) => id)),
+];

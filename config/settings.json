@@ -43,7 +43,14 @@
   "old_event_days": 7,
   "min_importance": 4,
   "max_headlines": 15,
-  "category_weights": { "pakistan": 1.2, "world": 1.1, "business": 1, "technology": 1, "sport": 0.9, "entertainment": 0.8 },
+  "category_weights": {
+    "pakistan": 1.2,
+    "world": 1.1,
+    "business": 1,
+    "technology": 1,
+    "sport": 0.9,
+    "entertainment": 0.8
+  },
   "source_failure_alert": 12,
   "article_retention_days": 90,
   "log_retention_days": 14,

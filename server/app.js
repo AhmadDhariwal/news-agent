@@ -37,13 +37,21 @@ export function createApp(db, { logError = () => {} } = {}) {
   app.use((_request, _response, next) => next(new HttpError(404, 'Not found')));
 
   // Express recognises an error handler by its four parameters.
-  app.use((/** @type {any} */ error, /** @type {any} */ _request, /** @type {any} */ response, /** @type {any} */ _next) => {
-    response.set('Cache-Control', 'no-store');
-    if (error instanceof HttpError) return response.status(error.status).json({ error: error.message });
-    // For example an address with a broken % code.
-    if (error.status === 400) return response.status(400).json({ error: 'Bad request' });
-    logError(error);
-    return response.status(500).json({ error: 'Internal server error' });
-  });
+  app.use(
+    (
+      /** @type {any} */ error,
+      /** @type {any} */ _request,
+      /** @type {any} */ response,
+      /** @type {any} */ _next,
+    ) => {
+      response.set('Cache-Control', 'no-store');
+      if (error instanceof HttpError)
+        return response.status(error.status).json({ error: error.message });
+      // For example an address with a broken % code.
+      if (error.status === 400) return response.status(400).json({ error: 'Bad request' });
+      logError(error);
+      return response.status(500).json({ error: 'Internal server error' });
+    },
+  );
   return app;
 }

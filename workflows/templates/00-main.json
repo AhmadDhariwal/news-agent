@@ -12,10 +12,7 @@
       "name": "Note: 1. Start",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -40,
-        -150
-      ],
+      "position": [-40, -150],
       "parameters": {
         "content": "## 1. Start\nThe cloud scheduler starts this workflow. If you press **Execute workflow** here, it makes a test run: the email is labelled TEST and nothing is marked as sent.",
         "width": 420,
@@ -28,10 +25,7 @@
       "name": "Note: 2. Collect",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        400,
-        -150
-      ],
+      "position": [400, -150],
       "parameters": {
         "content": "## 2. Collect\nReads all feeds and saves new articles. This happens in every run.",
         "width": 200,
@@ -44,10 +38,7 @@
       "name": "Note: 3. Is an edition due?",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        620,
-        -150
-      ],
+      "position": [620, -150],
       "parameters": {
         "content": "## 3. Is an edition due?\nCompares the clock with the edition times. Editions that nobody sent in time are marked as skipped.",
         "width": 860,
@@ -60,10 +51,7 @@
       "name": "Note: 4. Edit and publish",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        1500,
-        -150
-      ],
+      "position": [1500, -150],
       "parameters": {
         "content": "## 4. Edit and publish\nOnly when an edition is due. If AI fails, the email still goes out.",
         "width": 860,
@@ -76,10 +64,7 @@
       "name": "Note: 5. Maintenance and result",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        1500,
-        250
-      ],
+      "position": [1500, 250],
       "parameters": {
         "content": "## 5. Maintenance and result\nCleaning and alerts, not in test runs. The result is written to the table run_log. The cloud script reads it to decide if the run was a success.",
         "width": 1080,
@@ -92,10 +77,7 @@
       "name": "Start",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        0,
-        0
-      ],
+      "position": [0, 0],
       "parameters": {}
     },
     {
@@ -103,10 +85,7 @@
       "name": "Start the run record",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        220,
-        0
-      ],
+      "position": [220, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/start-run.sql",
@@ -124,10 +103,7 @@
       "name": "Collect the news",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [
-        440,
-        0
-      ],
+      "position": [440, 0],
       "parameters": {
         "source": "database",
         "workflowId": {
@@ -149,10 +125,7 @@
       "name": "Load the schedule",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        660,
-        0
-      ],
+      "position": [660, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/load-schedule.sql",
@@ -170,10 +143,7 @@
       "name": "Decide which edition is due",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        880,
-        0
-      ],
+      "position": [880, 0],
       "parameters": {
         "jsCode": "@code/decide-edition.js"
       }
@@ -183,10 +153,7 @@
       "name": "Mark missed editions",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1100,
-        0
-      ],
+      "position": [1100, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/mark-missed.sql",
@@ -206,10 +173,7 @@
       "name": "Is an edition due?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        1320,
-        0
-      ],
+      "position": [1320, 0],
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -240,10 +204,7 @@
       "name": "Pass the edition to editor",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        1540,
-        0
-      ],
+      "position": [1540, 0],
       "parameters": {
         "mode": "raw",
         "jsonOutput": "={{ $('Decide which edition is due').first().json }}",
@@ -255,10 +216,7 @@
       "name": "Edit with AI",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [
-        1760,
-        0
-      ],
+      "position": [1760, 0],
       "parameters": {
         "source": "database",
         "workflowId": {
@@ -280,10 +238,7 @@
       "name": "Publish the edition",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [
-        2200,
-        0
-      ],
+      "position": [2200, 0],
       "parameters": {
         "source": "database",
         "workflowId": {
@@ -305,10 +260,7 @@
       "name": "Pass the edition on",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        1980,
-        0
-      ],
+      "position": [1980, 0],
       "parameters": {
         "mode": "raw",
         "jsonOutput": "={{ $('Decide which edition is due').first().json }}",
@@ -320,10 +272,7 @@
       "name": "Is this a real run?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        1540,
-        400
-      ],
+      "position": [1540, 400],
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -354,10 +303,7 @@
       "name": "Do maintenance",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
-      "position": [
-        1760,
-        400
-      ],
+      "position": [1760, 400],
       "parameters": {
         "source": "database",
         "workflowId": {
@@ -379,10 +325,7 @@
       "name": "Summarize the run",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1980,
-        400
-      ],
+      "position": [1980, 400],
       "parameters": {
         "jsCode": "@code/summarize-run.js"
       }
@@ -392,10 +335,7 @@
       "name": "Save the result",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        2200,
-        400
-      ],
+      "position": [2200, 400],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/finish-run.sql",

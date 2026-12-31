@@ -12,10 +12,7 @@
       "name": "Note: 1. Claim",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        -40,
-        -150
-      ],
+      "position": [-40, -150],
       "parameters": {
         "content": "## 1. Claim\nThe database gives an edition to one run only. A second run gets nothing and stops here. A test run claims nothing.",
         "width": 640,
@@ -28,10 +25,7 @@
       "name": "Note: 2. Build",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        620,
-        -150
-      ],
+      "position": [620, -150],
       "parameters": {
         "content": "## 2. Build\nPlans the sections: a lead, Pakistan, World by region, and four smaller ones, up to 30 stories. Restricted headlines about the same event become \"Read also\" links, matched in code only. At 21:00 a poem is added.",
         "width": 420,
@@ -44,10 +38,7 @@
       "name": "Note: 3. Send once",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        1060,
-        -150
-      ],
+      "position": [1060, -150],
       "parameters": {
         "content": "## 3. Send once\nIf the result of sending is not clear, the edition is marked as failed and is **not** sent again. You get an alert instead.",
         "width": 860,
@@ -60,10 +51,7 @@
       "name": "When called by Main",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.3,
-      "position": [
-        0,
-        0
-      ],
+      "position": [0, 0],
       "parameters": {
         "inputSource": "passthrough"
       }
@@ -73,10 +61,7 @@
       "name": "Claim the edition",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        220,
-        0
-      ],
+      "position": [220, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/claim-edition.sql",
@@ -96,10 +81,7 @@
       "name": "Is it ours?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        440,
-        0
-      ],
+      "position": [440, 0],
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -130,10 +112,7 @@
       "name": "Load the content",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        660,
-        0
-      ],
+      "position": [660, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/load-edition.sql",
@@ -153,10 +132,7 @@
       "name": "Build the email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        880,
-        0
-      ],
+      "position": [880, 0],
       "parameters": {
         "jsCode": "@code/build-email.js"
       }
@@ -166,10 +142,7 @@
       "name": "Send the email",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.2,
-      "position": [
-        1100,
-        0
-      ],
+      "position": [1100, 0],
       "parameters": {
         "resource": "email",
         "operation": "send",
@@ -196,10 +169,7 @@
       "name": "Was it accepted?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
-      "position": [
-        1320,
-        0
-      ],
+      "position": [1320, 0],
       "parameters": {
         "conditions": {
           "combinator": "and",
@@ -230,10 +200,7 @@
       "name": "Mark as sent",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1540,
-        0
-      ],
+      "position": [1540, 0],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/mark-sent.sql",
@@ -253,10 +220,7 @@
       "name": "Mark as failed",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.9,
-      "position": [
-        1540,
-        200
-      ],
+      "position": [1540, 200],
       "parameters": {
         "operation": "executeQuery",
         "query": "@sql/mark-failed.sql",

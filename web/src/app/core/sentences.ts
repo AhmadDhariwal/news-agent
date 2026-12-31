@@ -67,7 +67,11 @@ export function repeats(sentence: string, headline: string) {
   const known = new Set(words(headline).map(stem));
   // Short words such as "the" or "کے" say nothing about the content.
   const important = [
-    ...new Set(words(sentence).filter((word) => word.length > 3 || /\p{N}/u.test(word)).map(stem)),
+    ...new Set(
+      words(sentence)
+        .filter((word) => word.length > 3 || /\p{N}/u.test(word))
+        .map(stem),
+    ),
   ];
   const same = important.filter((word) => known.has(word));
   return important.length === 0 ? sentence.length < 4 : same.length / important.length >= 0.7;

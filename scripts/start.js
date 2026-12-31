@@ -24,11 +24,19 @@ try {
 }
 console.log('Database ready.');
 
-await importToEditor('credentials', buildCredentials({ ...env, DATABASE_URL: localDatabaseUrl().replace('127.0.0.1:5433', 'postgres:5432') }));
+await importToEditor(
+  'credentials',
+  buildCredentials({
+    ...env,
+    DATABASE_URL: localDatabaseUrl().replace('127.0.0.1:5433', 'postgres:5432'),
+  }),
+);
 const states = await compareEditor();
 const changed = states.filter(({ state }) => state === 'changed');
 if (changed.length > 0 && !process.argv.includes('--overwrite')) {
-  console.log(`Different in the editor, not replaced: ${changed.map(({ name }) => name).join(', ')}. See: npm run export-check`);
+  console.log(
+    `Different in the editor, not replaced: ${changed.map(({ name }) => name).join(', ')}. See: npm run export-check`,
+  );
 } else if (states.some(({ state }) => state !== 'same')) {
   await importToEditor('workflow', await builtWorkflows());
   console.log('Workflows imported.');

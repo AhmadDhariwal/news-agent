@@ -42,7 +42,9 @@ const server = app.listen(PORT, HOST, (error) => {
     db.close().finally(() => process.exit(1));
     return;
   }
-  console.log(`Reading the ${useNeon ? 'Neon' : 'local'} database. Open http://${HOST}:${PORT}/api/editions`);
+  console.log(
+    `Reading the ${useNeon ? 'Neon' : 'local'} database. Open http://${HOST}:${PORT}/api/editions`,
+  );
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

@@ -21,9 +21,17 @@ test('a forgotten article and a refused story are asked again, and the backup mo
     const { code, output } = await s.run();
     assert.equal(code, 0, output);
     assert.deepEqual([sortings, writings], [2, 2]);
-    assert.ok(!s.mail.mails[0].html.includes('98765') && !s.mail.mails[0].html.includes('not explained by AI'));
-    assert.equal((await s.rows('SELECT count(*)::int AS n FROM story_versions WHERE is_ai'))[0].n, 3);
-    assert.deepEqual(await s.rows('SELECT attempt, reason FROM story_refusals'), [{ attempt: 1, reason: 'english what_happened has a number that is not in the source' }]);
+    assert.ok(
+      !s.mail.mails[0].html.includes('98765') &&
+        !s.mail.mails[0].html.includes('not explained by AI'),
+    );
+    assert.equal(
+      (await s.rows('SELECT count(*)::int AS n FROM story_versions WHERE is_ai'))[0].n,
+      3,
+    );
+    assert.deepEqual(await s.rows('SELECT attempt, reason FROM story_refusals'), [
+      { attempt: 1, reason: 'english what_happened has a number that is not in the source' },
+    ]);
   } finally {
     await s.close();
   }

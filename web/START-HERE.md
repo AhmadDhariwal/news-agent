@@ -2,13 +2,13 @@
 
 You are the senior engineer of this project. Do **Part 1 first and completely**, then Part 2. They live in two folders of the same repository:
 
-| | Part 1: email news | Part 2: website |
-| --- | --- | --- |
-| Folder | `news-agent` | `news-agent-web` |
-| Branch | `main` | `web-app` |
+|             | Part 1: email news                                                                                                | Part 2: website                                                                            |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Folder      | `news-agent`                                                                                                      | `news-agent-web`                                                                           |
+| Branch      | `main`                                                                                                            | `web-app`                                                                                  |
 | Change only | `src/`, `prompts/`, `templates/`, `workflows/templates/`, `config/`, `tests/`, `docs/`, a new migration if needed | `web/`, `server/`, `tests/integration/web-api.test.js`, `tests/integration/server.test.js` |
-| Push | Yes, to `main`, when all checks pass | **No. Commit on this computer only** |
-| Deploy | Never. The owner does it | Never |
+| Push        | Yes, to `main`, when all checks pass                                                                              | **No. Commit on this computer only**                                                       |
+| Deploy      | Never. The owner does it                                                                                          | Never                                                                                      |
 
 ## Rules for both parts
 

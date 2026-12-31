@@ -8,7 +8,9 @@ for (const name of ['LOCAL_DB_PASSWORD', 'LOCAL_N8N_ENCRYPTION_KEY']) {
   if (local[name]) {
     console.log(`${name}: already set, kept`);
   } else {
-    appendFileSync(`${ROOT}.env.local`, `${name}=${randomBytes(24).toString('hex')}\n`, { mode: 0o600 });
+    appendFileSync(`${ROOT}.env.local`, `${name}=${randomBytes(24).toString('hex')}\n`, {
+      mode: 0o600,
+    });
     console.log(`${name}: created in .env.local`);
   }
 }

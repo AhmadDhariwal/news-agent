@@ -31,10 +31,15 @@ export function parseRobots(text) {
 export function isAllowed(groups, agent, path) {
   const own = groups.filter((group) => group.agents.includes(agent));
   const used = own.length > 0 ? own : groups.filter((group) => group.agents.includes('*'));
-  const matches = used.flatMap((group) => group.rules).filter((rule) => {
-    const pattern = rule.path.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\$(?!$)/g, '\\$');
-    return new RegExp(`^${pattern}`).test(path);
-  });
+  const matches = used
+    .flatMap((group) => group.rules)
+    .filter((rule) => {
+      const pattern = rule.path
+        .replace(/[.+?^{}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*')
+        .replace(/\$(?!$)/g, '\\$');
+      return new RegExp(`^${pattern}`).test(path);
+    });
   matches.sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
   return matches[0]?.allow ?? true;
 }

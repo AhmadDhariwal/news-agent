@@ -15,7 +15,8 @@ export async function home(db, id) {
   const edition = id === null ? editions[0] : editions.find((e) => e.id === id);
   if (id !== null && !edition) return null;
   const totals = await countSections(db);
-  if (!edition) return { editions, edition: null, totals, stories: onePerEvent(await latestStories(db)) };
+  if (!edition)
+    return { editions, edition: null, totals, stories: onePerEvent(await latestStories(db)) };
   const { rows: stories } = await db.query(
     `
     SELECT ${SUMMARY}, i.position IS NULL AS since_email FROM story_details d

@@ -10,7 +10,9 @@ const KEY_PAUSE_MS = 60_000;
 
 /** @param {string} part Base64 without padding, as it stands in a token. */
 const bytes = (part) =>
-  Uint8Array.from(atob(part.replaceAll('-', '+').replaceAll('_', '/')), (letter) => letter.charCodeAt(0));
+  Uint8Array.from(atob(part.replaceAll('-', '+').replaceAll('_', '/')), (letter) =>
+    letter.charCodeAt(0),
+  );
 /** @param {string} part */
 const json = (part) => JSON.parse(new TextDecoder().decode(bytes(part)));
 
@@ -32,7 +34,12 @@ function readTeamDomain(value) {
  * Returns a function that says if a request may read the news. Without both settings it always says no.
  * @param {AccessOptions} options
  */
-export function createAccessCheck({ teamDomain, audience, loadKeys = loadPublicKeys, now = Date.now }) {
+export function createAccessCheck({
+  teamDomain,
+  audience,
+  loadKeys = loadPublicKeys,
+  now = Date.now,
+}) {
   const domain = readTeamDomain(teamDomain);
   const expected = typeof audience === 'string' ? audience.trim() : '';
   if (!domain || !expected) return async () => false;
@@ -65,7 +72,8 @@ export function createAccessCheck({ teamDomain, audience, loadKeys = loadPublicK
     const key = await keyFor(kid);
     if (!key) return false;
     const signed = new TextEncoder().encode(`${head}.${body}`);
-    if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, bytes(signature), signed))) return false;
+    if (!(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, bytes(signature), signed)))
+      return false;
 
     // The signature is right. The token must also be for this website, and for now.
     const { iss, aud, exp, nbf } = json(body);

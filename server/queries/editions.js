@@ -44,7 +44,10 @@ export async function getEdition(db, id) {
 
 /** Builds the email of an edition again. @param {Db} db @param {any} edition From getEdition. */
 export async function renderEdition(db, edition) {
-  const template = await readFile(new URL('../../templates/newsletter.html', import.meta.url), 'utf8');
+  const template = await readFile(
+    new URL('../../templates/newsletter.html', import.meta.url),
+    'utf8',
+  );
   const { rows: categories } = await db.query(
     'SELECT id, name_en, name_ur FROM categories ORDER BY sort_order',
   );

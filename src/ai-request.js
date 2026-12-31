@@ -19,19 +19,39 @@ function section(prompt, heading) {
 /** @param {string} prompt @param {string} task @param {unknown} data @param {object} schema */
 function geminiRequest(prompt, task, data, schema) {
   return {
-    systemInstruction: { parts: [{ text: `${section(prompt, 'Rules')}\n\n${section(prompt, task)}` }] },
+    systemInstruction: {
+      parts: [{ text: `${section(prompt, 'Rules')}\n\n${section(prompt, task)}` }],
+    },
     contents: [{ role: 'user', parts: [{ text: JSON.stringify(data) }] }],
-    generationConfig: { temperature: 0.3, maxOutputTokens: 32768, responseMimeType: 'application/json', responseJsonSchema: schema },
+    generationConfig: {
+      temperature: 0.3,
+      maxOutputTokens: 32768,
+      responseMimeType: 'application/json',
+      responseJsonSchema: schema,
+    },
   };
 }
 
 /** Day and time in Pakistan, to see which report is the newest. */
-const timeOf = (/** @type {number} */ ms) => new Date(ms + 5 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
+const timeOf = (/** @type {number} */ ms) =>
+  new Date(ms + 5 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
 const dayOf = (/** @type {number} */ ms) => new Date(ms + 5 * 3600000).toISOString().slice(0, 10);
 
 /** @param {AiArticle} article @param {string} text @param {(ms: number) => string} [format] */
-const forAi = ({ id, source_name, ownership, language, title, published_ms }, text, format = dayOf) => ({
-  id, source: source_name, ...(ownership ? { source_type: ownership === 'state' ? 'state-controlled media' : 'government source' } : {}), language, ...(published_ms ? { published: format(published_ms) } : {}), title, text,
+const forAi = (
+  { id, source_name, ownership, language, title, published_ms },
+  text,
+  format = dayOf,
+) => ({
+  id,
+  source: source_name,
+  ...(ownership
+    ? { source_type: ownership === 'state' ? 'state-controlled media' : 'government source' }
+    : {}),
+  language,
+  ...(published_ms ? { published: format(published_ms) } : {}),
+  title,
+  text,
 });
 
 /**
@@ -45,7 +65,9 @@ export function sortingRequest(prompt, { articles, recentStories, categories }) 
     today: dayOf(Date.now()),
     recent_stories: recentStories.map(({ id, headline }) => ({ id, headline })),
     articles: allowed.map((article) => {
-      const similar = (article.similar_article_ids ?? []).filter((id) => batchIds.has(id) && id !== article.id);
+      const similar = (article.similar_article_ids ?? []).filter(
+        (id) => batchIds.has(id) && id !== article.id,
+      );
       return {
         ...forAi(article, article.snippet.slice(0, MAX_SORTING_TEXT)),
         probably_same_as_story: article.linked_story_id ?? article.hint_story_id ?? null,
@@ -61,7 +83,14 @@ export function sortingRequest(prompt, { articles, recentStories, categories }) 
  * @param {Array<{ story_id: number, headline: string, state: string, summary?: string | null }>} stories
  */
 export function joiningRequest(prompt, stories) {
-  const data = { stories: stories.map(({ story_id, headline, state, summary }) => ({ id: story_id, headline, ...(summary ? { summary: summary.slice(0, 200) } : {}), already_sent: state === 'sent' })) };
+  const data = {
+    stories: stories.map(({ story_id, headline, state, summary }) => ({
+      id: story_id,
+      headline,
+      ...(summary ? { summary: summary.slice(0, 200) } : {}),
+      already_sent: state === 'sent',
+    })),
+  };
   return geminiRequest(prompt, 'Joining', data, JOINING_SCHEMA);
 }
 
@@ -92,10 +121,20 @@ export function storyRequests(stories) {
       story_ref: story.story_id,
       short_max: story.is_lead ? 600 : 400,
       reading_max_words: Math.max(40, Math.min(WORDS_FOR_FULL_READING, Math.round(longest * 0.9))),
-      source_text: articles.map(({ title, text }) => `${title}\n${text}`).join('\n') + (story.previous ? `\n${story.previous.headline}\n${story.previous.what_happened}` : ''),
-      articles: articles.map(({ id, source, language, title, text }) => ({ id, source, language, title, text, published_ms: allowed.find((article) => article.id === id)?.published_ms ?? 0 })),
+      source_text:
+        articles.map(({ title, text }) => `${title}\n${text}`).join('\n') +
+        (story.previous ? `\n${story.previous.headline}\n${story.previous.what_happened}` : ''),
+      articles: articles.map(({ id, source, language, title, text }) => ({
+        id,
+        source,
+        language,
+        title,
+        text,
+        published_ms: allowed.find((article) => article.id === id)?.published_ms ?? 0,
+      })),
       has_previous: Boolean(story.previous),
-      published_ms: Math.max(0, ...allowed.map((article) => article.published_ms ?? 0)) || undefined,
+      published_ms:
+        Math.max(0, ...allowed.map((article) => article.published_ms ?? 0)) || undefined,
       needs_attribution: allowed.length > 0 && allowed.every(({ ownership }) => Boolean(ownership)),
     };
   });
@@ -127,7 +166,14 @@ export function writingRequest(prompt, stories) {
  * @param {{ ai: any, budget: { deadline: string, edition_since: string, edition_limit: number }, isLastTry: boolean, mayWait?: boolean }} options
  */
 export function writingQuestions(prompt, batches, { ai, budget, isLastTry, mayWait = false }) {
-  return batches.map((batch, index) => ({ index, purpose: 'writing', request: writingRequest(prompt, batch), known: { stories: storyRequests(batch), is_last_try: isLastTry, may_wait: mayWait }, ai, ...budget }));
+  return batches.map((batch, index) => ({
+    index,
+    purpose: 'writing',
+    request: writingRequest(prompt, batch),
+    known: { stories: storyRequests(batch), is_last_try: isLastTry, may_wait: mayWait },
+    ai,
+    ...budget,
+  }));
 }
 
 /**
@@ -137,8 +183,15 @@ export function writingQuestions(prompt, batches, { ai, budget, isLastTry, mayWa
  */
 export function answerText({ statusCode, body, error }) {
   if (error) throw new Error('No answer: no connection or timeout');
-  if (statusCode !== 200) throw new Error(`No answer: HTTP ${statusCode} ${body?.error?.status ?? ''}`.trim());
+  if (statusCode !== 200)
+    throw new Error(`No answer: HTTP ${statusCode} ${body?.error?.status ?? ''}`.trim());
   const candidate = body?.candidates?.[0];
-  if (candidate?.finishReason !== 'STOP') throw new Error(`Incomplete answer: ${candidate?.finishReason ?? body?.promptFeedback?.blockReason ?? 'empty'}`);
-  return (candidate.content?.parts ?? []).filter((/** @type {any} */ part) => !part.thought).map((/** @type {any} */ part) => part.text ?? '').join('');
+  if (candidate?.finishReason !== 'STOP')
+    throw new Error(
+      `Incomplete answer: ${candidate?.finishReason ?? body?.promptFeedback?.blockReason ?? 'empty'}`,
+    );
+  return (candidate.content?.parts ?? [])
+    .filter((/** @type {any} */ part) => !part.thought)
+    .map((/** @type {any} */ part) => part.text ?? '')
+    .join('');
 }

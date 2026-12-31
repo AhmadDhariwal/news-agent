@@ -12,7 +12,10 @@ export async function categoryExists(db, id) {
  * @param {Db} db
  * @param {any} filter
  */
-export async function listStories(db, { category, search, page, region, country, topic, date, sort, ids, since, only }) {
+export async function listStories(
+  db,
+  { category, search, page, region, country, topic, date, sort, ids, since, only },
+) {
   // % and _ are wildcards in LIKE, so they are escaped.
   const pattern = search === null ? null : `%${search.replace(/[\\%_]/g, '\\$&')}%`;
   const matching = `d.status = 'active' AND d.version = (SELECT max(v.version) FROM story_versions v WHERE v.story_id = d.story_id)

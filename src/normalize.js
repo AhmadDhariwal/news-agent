@@ -1,12 +1,32 @@
 // Text, URL and date cleaning. Pure functions, also injected into n8n Code nodes.
 
 const NAMED_ENTITIES = {
-  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—',
-  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', hellip: '…', pound: '£', euro: '€',
-  copy: '©', reg: '®', trade: '™', eacute: 'é', middot: '·', bull: '•', zwnj: '\u200c',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  ndash: '–',
+  mdash: '—',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  hellip: '…',
+  pound: '£',
+  euro: '€',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  eacute: 'é',
+  middot: '·',
+  bull: '•',
+  zwnj: '\u200c',
 };
 
-const TRACKING_PARAMS = /^(utm_.*|at_.*|fbclid|gclid|dclid|mc_cid|mc_eid|igshid|ref|ref_src|cmpid|ncid|traffic_source)$/i;
+const TRACKING_PARAMS =
+  /^(utm_.*|at_.*|fbclid|gclid|dclid|mc_cid|mc_eid|igshid|ref|ref_src|cmpid|ncid|traffic_source)$/i;
 
 /** @param {string} text */
 export function decodeEntities(text) {

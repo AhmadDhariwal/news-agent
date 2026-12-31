@@ -15,19 +15,28 @@ const list = options['render-candidates']
   ? selectRenderCandidates(sources)
   : sources.filter((/** @type {any} */ s) => s.ai_mode !== 'disabled');
 
-const { results, lines } = await checkSourcesReport(list, Date.now(), { withPages: options['render-candidates'] });
-for (const line of options['render-candidates'] ? candidateTable(results) : lines) console.log(line);
+const { results, lines } = await checkSourcesReport(list, Date.now(), {
+  withPages: options['render-candidates'],
+});
+for (const line of options['render-candidates'] ? candidateTable(results) : lines)
+  console.log(line);
 
 if (options['render-candidates']) {
   const working = results.filter((r) => r.ok);
-  console.log(`\nRender candidate check: ${working.length} of ${results.length} reachable. None were enabled automatically.`);
-  console.log('Before enabling any passing source, check its publisher terms (for AI and summary display) and record them in docs/sources.md.');
+  console.log(
+    `\nRender candidate check: ${working.length} of ${results.length} reachable. None were enabled automatically.`,
+  );
+  console.log(
+    'Before enabling any passing source, check its publisher terms (for AI and summary display) and record them in docs/sources.md.',
+  );
   if (working.length === 0) process.exitCode = 1;
 } else {
   const enabled = results.filter((r) => r.source.enabled);
   const working = enabled.filter((r) => r.ok);
   const urdu = working.filter((r) => r.source.language === 'ur');
-  console.log(`\n${working.length} of ${enabled.length} enabled sources work, ${urdu.length} in Urdu.`);
+  console.log(
+    `\n${working.length} of ${enabled.length} enabled sources work, ${urdu.length} in Urdu.`,
+  );
   if (working.length < 12 || urdu.length < 2) {
     console.log('At least 12 working sources, including 2 in Urdu, are needed.');
     process.exitCode = 1;
