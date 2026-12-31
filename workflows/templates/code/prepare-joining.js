@@ -1,4 +1,4 @@
-import { joiningRequest } from '../../../src/ai-request.js';
+import { joiningRequest } from '../../../src/ai/ai-request.js';
 
 const prompt = includeText('prompts/editor.md');
 const { stories, ai } = $input.first().json.work;

@@ -8,7 +8,7 @@ import { connect } from '../../scripts/lib/database.js';
 import { runCloudContainer } from '../../scripts/lib/docker.js';
 import { localDatabaseUrl, ROOT } from '../../scripts/lib/env.js';
 import { startMailServer } from '../../scripts/lib/mail-server.js';
-import { karachiTime } from '../../src/schedule.js';
+import { karachiTime } from '../../src/editions/schedule.js';
 
 const hoursAgo = (hours) => new Date(Date.now() - hours * 3600000).toUTCString();
 const rss = (items) =>

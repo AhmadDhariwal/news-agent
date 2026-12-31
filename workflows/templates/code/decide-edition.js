@@ -1,4 +1,4 @@
-import { decideEdition, karachiTime } from '../../../src/schedule.js';
+import { decideEdition, karachiTime } from '../../../src/editions/schedule.js';
 
 const { schedule } = $input.first().json;
 const { is_test } = $('Start the run record').first().json;

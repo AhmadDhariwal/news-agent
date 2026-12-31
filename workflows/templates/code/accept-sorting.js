@@ -1,4 +1,4 @@
-import { sortedStories } from '../../../src/editor.js';
+import { sortedStories } from '../../../src/editions/editor.js';
 
 const { batch, queue } = $('Take the next batch').all(0, $runIndex)[0].json;
 const { ok, result } = $input.first().json;

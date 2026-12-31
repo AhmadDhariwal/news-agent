@@ -1,4 +1,4 @@
-import { cleanFeed } from '../../../src/feed.js';
+import { cleanFeed } from '../../../src/feeds/feed.js';
 
 // One output item per source, so a broken feed only affects itself.
 const nowMs = Date.now();

@@ -1,4 +1,4 @@
-import { countBy } from '../../../src/edition-plan.js';
+import { countBy } from '../../../src/editions/edition-plan.js';
 
 const first = (name) => ($(name).isExecuted ? ($(name).first()?.json ?? {}) : {});
 const sum = (name, field) => {

@@ -1,10 +1,10 @@
 import dns from 'node:dns';
 import http from 'node:http';
 import https from 'node:https';
-import { createDownload, readArticles } from '../../src/article-reader.js';
-import { parseFeed } from '../../src/feed.js';
-import { htmlToText, parseFeedDate } from '../../src/normalize.js';
-import { isAllowed, parseRobots } from '../../src/robots.js';
+import { createDownload, readArticles } from '../../src/feeds/article-reader.js';
+import { parseFeed } from '../../src/feeds/feed.js';
+import { htmlToText, parseFeedDate } from '../../src/text/normalize.js';
+import { isAllowed, parseRobots } from '../../src/feeds/robots.js';
 
 export const USER_AGENT = 'news-agent/1.0 (personal RSS reader)';
 const ACCEPT = 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*';

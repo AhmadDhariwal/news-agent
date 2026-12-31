@@ -1,4 +1,4 @@
-import { TOPICS, WORLD_REGIONS } from '../../src/regions.js';
+import { TOPICS, WORLD_REGIONS } from '../../src/places/regions.js';
 import { categoryExists } from '../queries/stories.js';
 import { HttpError } from './errors.js';
 import { keys, readDate, readId, readPage, readText, readTime } from './input.js';

@@ -6,7 +6,7 @@ import { createDatabase, createMigratedDatabase, MIGRATIONS } from './database.j
 import { createApp } from '../../server/app.js';
 import { checkSchema, OLDER_DATABASE_MESSAGE } from '../../server/db/version.js';
 import { getEdition, renderEdition } from '../../server/queries/editions.js';
-import { scoreStory } from '../../src/rank.js';
+import { scoreStory } from '../../src/editions/rank.js';
 import { seed } from '../../web/dev/data.js';
 import { seedReal } from '../../web/dev/real.js';
 

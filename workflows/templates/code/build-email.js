@@ -1,7 +1,7 @@
-import { countBy, smallPublishersOf } from '../../../src/edition-plan.js';
-import { toEmailStory } from '../../../src/edition.js';
-import { buildEdition, chooseHeadlines } from '../../../src/editor.js';
-import { renderEmail } from '../../../src/email-render.js';
+import { countBy, smallPublishersOf } from '../../../src/editions/edition-plan.js';
+import { toEmailStory } from '../../../src/editions/edition.js';
+import { buildEdition, chooseHeadlines } from '../../../src/editions/editor.js';
+import { renderEmail } from '../../../src/email/email-render.js';
 
 const template = includeText('templates/newsletter.html');
 const { date, slot, is_test } = $('When called by Main').first().json;

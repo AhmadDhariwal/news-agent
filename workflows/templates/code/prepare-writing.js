@@ -1,4 +1,4 @@
-import { writingQuestions } from '../../../src/ai-request.js';
+import { writingQuestions } from '../../../src/ai/ai-request.js';
 
 // The stories of this email, all at the same time. The lead is first, and the sections take turns.
 const { stories } = $input.first().json;

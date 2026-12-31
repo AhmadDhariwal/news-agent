@@ -1,4 +1,4 @@
-import { collectTexts } from '../../../src/editor.js';
+import { collectTexts } from '../../../src/editions/editor.js';
 
 const { stories } = $('Read the articles').first().json;
 const { versions, refused, weak } = collectTexts(

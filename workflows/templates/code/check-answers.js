@@ -1,5 +1,5 @@
-import { answerText } from '../../../src/ai-request.js';
-import { validateJoining, validateTriage, validateWriting } from '../../../src/ai-schema.js';
+import { answerText } from '../../../src/ai/ai-request.js';
+import { validateJoining, validateTriage, validateWriting } from '../../../src/ai/ai-schema.js';
 
 const questions = $('Keep the allowed questions')
   .all(0, $runIndex)

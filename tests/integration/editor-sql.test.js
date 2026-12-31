@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { syncConfig } from '../../scripts/lib/sync-config.js';
-import { buildEdition, chooseStoriesToWrite, planJoins } from '../../src/editor.js';
-import { normalizeTitle } from '../../src/normalize.js';
+import { buildEdition, chooseStoriesToWrite, planJoins } from '../../src/editions/editor.js';
+import { normalizeTitle } from '../../src/text/normalize.js';
 import { createMigratedDatabase } from './database.js';
 
 /** The same SQL files that n8n runs, in the order of a real edition. */

@@ -1,4 +1,4 @@
-import { writingQuestions } from '../../../src/ai-request.js';
+import { writingQuestions } from '../../../src/ai/ai-request.js';
 
 // Smaller batches, with the reason why the first text was refused. The lead is asked alone.
 const { again } = $('Use the good texts').first().json;

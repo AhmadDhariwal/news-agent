@@ -5,8 +5,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { syncConfig } from '../../scripts/lib/sync-config.js';
-import { chooseCandidates, chooseHeadlines } from '../../src/editor.js';
-import { normalizeTitle } from '../../src/normalize.js';
+import { chooseCandidates, chooseHeadlines } from '../../src/editions/editor.js';
+import { normalizeTitle } from '../../src/text/normalize.js';
 import { createMigratedDatabase } from './database.js';
 
 const CONFIG = fileURLToPath(new URL('../../config/', import.meta.url));

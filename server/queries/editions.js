@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { toEmailStory } from '../../src/edition.js';
-import { renderEmail } from '../../src/email-render.js';
+import { toEmailStory } from '../../src/editions/edition.js';
+import { renderEmail } from '../../src/email/email-render.js';
 
 /** @typedef {{ query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> }} Db */
 
