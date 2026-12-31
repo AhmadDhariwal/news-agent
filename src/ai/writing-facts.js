@@ -1,6 +1,7 @@
 // Checks places, people, deaths, claims, and second events in written stories.
 import { areOtherNames, conceptsOf, placesOf } from '../matching/match.js';
-import { allCountries, countriesIn, readCountries } from '../places/countries.js';
+import { allCountries, countriesIn, countryById, readCountries } from '../places/countries.js';
+import { isPlaceInPakistan, namesPakistan } from '../places/pakistan.js';
 import { isVaguePlace } from '../places/story-place.js';
 import { numbersIn, sentencesOf, unequalNumbers } from '../text/check-text.js';
 import { normalizeTitle } from '../text/normalize.js';
@@ -171,7 +172,7 @@ export function spaceInCountry(english, urdu) {
 }
 
 // The place, and names and numbers that only one language has.
-export function unequalFact(story, english, urdu) {
+export function unequalFact(story, english, urdu, { onlyDifferentDates = false } = {}) {
   const [en, ur] = [english, urdu].map((content) => `${content.headline} ${content.what_happened}`);
   // A reader in Pakistan knows where Rawalpindi is, and that a petrol price is for Pakistan.
   // "The American government" also says where: a country counts in every form.
@@ -201,11 +202,11 @@ export function unequalFact(story, english, urdu) {
   if (numbers.length > 0) {
     return `only one language of the short version has the number ${numbers[0]}`;
   }
-  return unequalDates(en, ur);
+  return unequalDates(en, ur, { onlyDifferent: onlyDifferentDates });
 }
 
-// Days of the week and MONTH_NAMES in both languages. In Urdu a day counts only with "کو", "کے روز" or
-// a time of the day, because "ہفتہ" is also a week and "پیر" also a saint.
+// Days of the week and MONTH_NAMES in both languages. In Urdu a day counts only with "کو",
+// "کے روز", "بروز" or a time of the day, because "ہفتہ" is also a week and "پیر" also a saint.
 const WEEKDAY_NAMES = [
   ['monday', 'پیر'],
   ['tuesday', 'منگل'],
@@ -237,7 +238,9 @@ function datesIn(text, language) {
     const day =
       language === 'en'
         ? new RegExp(`\\b${english}s?\\b`, 'i')
-        : new RegExp(`(?:^|\\s)${urdu}${URDU_DAY_END}(?:\\s|$|[۔،])`);
+        : new RegExp(
+            `(?:^|\\s)(?:(?:بروز|بہ روز)\\s+${urdu}|${urdu}${URDU_DAY_END})(?:\\s|$|[۔،])`,
+          );
     if (day.test(text)) found.add(english);
   }
   for (const [english, urdu] of MONTH_NAMES) {
@@ -252,14 +255,14 @@ function datesIn(text, language) {
 }
 
 // A day or a month that only one language names, or two different ones.
-export function unequalDates(english, urdu) {
+export function unequalDates(english, urdu, { onlyDifferent = false } = {}) {
   const [en, ur] = [datesIn(english, 'en'), datesIn(urdu, 'ur')];
   const onlyEnglish = [...en].filter((day) => !ur.has(day));
   const onlyUrdu = [...ur].filter((day) => !en.has(day));
   const name = (day) => day[0].toUpperCase() + day.slice(1);
   if (onlyEnglish.length > 0 && onlyUrdu.length > 0)
     return `the two languages give different dates: ${name(onlyEnglish[0])} and ${name(onlyUrdu[0])}`;
-  if (onlyEnglish.length > 0 || onlyUrdu.length > 0)
+  if (!onlyDifferent && (onlyEnglish.length > 0 || onlyUrdu.length > 0))
     return `only one language of the short version gives the date ${name([...onlyEnglish, ...onlyUrdu][0])}`;
   return null;
 }
@@ -269,45 +272,123 @@ export function unequalDates(english, urdu) {
 const STRONG_EN =
   /\b(?:blocks?|blocked|bans?|banned|shuts? down|halts?|halted|suspends?|suspended|cuts? off|grounds?|grounded)\b/i;
 const STRONG_UR = /بلاک|پابندی|معطل|بند کر دی/;
-const SHORT_TIME_EN =
-  /\b(?:brief(?:ly)?|temporar(?:y|ily)|for (?:a few |several |about |nearly |around |almost )?(?:\d+ )?(?:minutes?|hours?)|for an hour|hours?-long|(?:was|were|has been|have been) (?:restored|resumed|reopened|lifted)|(?:later|soon|again) (?:restored|resumed|reopened|lifted|back)|back (?:online|up|to normal))\b/i;
-const SHORT_TIME_UR = /عارضی|کچھ دیر|چند (?:گھنٹ|منٹ)|مختصر|بحال|دوبارہ (?:کھول|شروع)/;
+const CLEAR_SHORT_EN =
+  /\b(?:brief(?:ly)?|for (?:a few |several |about |nearly |around |almost )?(?:(?:an?|one|two|three|four|five|six|[1-6]) hours?|(?:\d+|a few|several|one|two|three|four|five|ten|fifteen|twenty|thirty) minutes?)|(?:hours?|minutes?)-long|(?:was|were|has been|have been|is|are) (?:restored|resumed|reopened|lifted|reinstated)|(?:later|soon|again|now|already) (?:restored|resumed|reopened|lifted|reinstated|back)|(?:is|are|was|were) back\b|back (?:online|up|to normal|in service))\b/i;
+const SOFT_SHORT_EN =
+  /\b(?:temporar(?:y|ily)|for (?:about |nearly |around |almost )?(?:\d+\s+)?hours?)\b/i;
+const CLEAR_SHORT_UR =
+  /کچھ دیر|چند (?:گھنٹ|منٹ)|مختصر|(?:ایک|دو|تین|چار|پانچ|چھ|[1-6])\s*گھنٹ|\d+\s*منٹ|بحال|دوبارہ (?:کھول|شروع)|پابندی (?:ختم|ہٹا)/;
+const SOFT_SHORT_UR = /عارضی|\d+\s*گھنٹ/;
 const BRIEF_HEADLINE_EN =
-  /\b(?:brief(?:ly)?|temporar(?:y|ily)|for (?:\d+|a few|several|two|three) (?:minutes|hours?)|hours?-long|minutes?-long|restor\w*|resum\w*)\b/i;
-const BRIEF_HEADLINE_UR = /عارضی|کچھ دیر|چند (?:گھنٹ|منٹ)|مختصر|بحال/;
+  /\b(?:brief(?:ly)?|temporar(?:y|ily)|short(?:ly)?|for (?:\d+|a few|several|an?|one|two|three|four|five|six) (?:minutes?|hours?|days?)|(?:hours?|minutes?|day)-long|restor\w*|resum\w*|reopen\w*|lift\w*|reinstat\w*|overnight|tonight|today|this weekend|during|until|(?:on|for|over) (?:new year(?:['’]s)?(?: eve)?|eid|ashura|muharram|christmas|independence day|election day|monday|tuesday|wednesday|thursday|friday|saturday|sunday|the weekend|\d{1,2}\s+\w+|\w+\s+\d{1,2}))\b/i;
+const BRIEF_HEADLINE_UR =
+  /عارضی|کچھ دیر|چند (?:گھنٹ|منٹ)|مختصر|بحال|آج رات|رات بھر|ایک دن|\d+\s*(?:گھنٹ|منٹ|دن)|نئے سال|نیو ایئر|عید|محرم|عاشورہ|دوران|تک/;
+const PERSON_OBJECT_EN =
+  /\b(?:suspends?|suspended)\s+(?:[\w'-]+\s+){0,2}(?:officers?|officials?|staff|workers?|employees?|police\w*|constables?|inspectors?|doctors?|teachers?|judges?|ministers?|players?|coaches?|members?|pilots?|drivers?|chiefs?|heads?|directors?|managers?|superintendents?)\b/i;
+const PERSON_OBJECT_UR =
+  /(?:افسران|اہلکار|ملازمین|عملے|وزیر|جج|کھلاڑی|کوچ|ڈاکٹر|اساتذہ).{0,20}معطل/;
+const PLACE_ROUTE_EN =
+  /\b(?:road|highway|motorway|street|bridge|border|crossing|airport|airspace|runway|railway|port|school|market|shop)s?\b/i;
+const PLACE_ROUTE_UR = /سڑک|شاہراہ|موٹروے|پل|سرحد|بارڈر|ایئرپورٹ|فضائی حدود|اسکول|بازار/;
+const ACTION_REF_EN = {
+  ban: /\b(?:ban|restriction|curb|order|measure|prohibition|it)\b/i,
+  ground: /\b(?:flights?|planes?|aircraft|fleet|grounding|service|services|they|it)\b/i,
+  person: /\b(?:suspension|reinstat\w*|officers?|officials?|staff|they|he|she)\b/i,
+  access:
+    /\b(?:access|service|services|platform|app|site|website|system|network|outage|block|blocking|shutdown|halt|suspension|restriction|curb|cut|it)\b/i,
+};
+const ACTION_REF_UR = {
+  ban: /پابندی|حکم|یہ|اسے/,
+  person: /معطلی|افسران|اہلکار|انہیں/,
+  access: /رسائی|سروس|ایپ|نظام|بلاک|بندش|معطلی|یہ|اسے/,
+};
+
+function actionKind(headline, language) {
+  if (language === 'ur') {
+    if (PERSON_OBJECT_UR.test(headline)) return 'person';
+    if (/پابندی/.test(headline)) return 'ban';
+    return 'access';
+  }
+  if (PERSON_OBJECT_EN.test(headline)) return 'person';
+  if (/\b(?:bans?|banned)\b/i.test(headline)) return 'ban';
+  if (/\b(?:grounds?|grounded)\b/i.test(headline)) return 'ground';
+  return 'access';
+}
+
+// True when a sentence with a short-time phrase belongs to the same action as the headline.
+function sameHeadlineAction(headline, sentence, language) {
+  const placeRoute = language === 'ur' ? PLACE_ROUTE_UR : PLACE_ROUTE_EN;
+  if (placeRoute.test(sentence) && !placeRoute.test(headline)) return false;
+  const headWords = eventWords(headline).filter((word) => !word.startsWith('place:'));
+  const sentWords = new Set(eventWords(sentence).filter((word) => !word.startsWith('place:')));
+  if (headWords.some((word) => sentWords.has(word))) return true;
+  const kind = actionKind(headline, language);
+  const ref = language === 'ur' ? ACTION_REF_UR[kind] : ACTION_REF_EN[kind];
+  return ref.test(sentence);
+}
 
 // The headline says more than the text: a short stop is written as a lasting one.
-export function overstatedHeadline(english, urdu) {
-  const short = (content, strong, brief, briefHeadline) =>
-    strong.test(content.headline ?? '') &&
-    brief.test(content.what_happened ?? '') &&
-    !briefHeadline.test(content.headline ?? '');
+// When onlyClear is true, only an obviously brief or already undone stop is refused.
+export function overstatedHeadline(english, urdu, { onlyClear = false } = {}) {
+  const isShort = (content, language, strong, clear, soft, briefHeadline) => {
+    const headline = content?.headline ?? '';
+    if (!strong.test(headline) || briefHeadline.test(headline)) return false;
+    return sentencesOf(content?.what_happened ?? '').some(
+      (sentence) =>
+        (clear.test(sentence) || (!onlyClear && soft.test(sentence))) &&
+        sameHeadlineAction(headline, sentence, language),
+    );
+  };
   if (
-    short(english, STRONG_EN, SHORT_TIME_EN, BRIEF_HEADLINE_EN) ||
-    short(urdu, STRONG_UR, SHORT_TIME_UR, BRIEF_HEADLINE_UR)
-  )
+    isShort(english, 'en', STRONG_EN, CLEAR_SHORT_EN, SOFT_SHORT_EN, BRIEF_HEADLINE_EN) ||
+    isShort(urdu, 'ur', STRONG_UR, CLEAR_SHORT_UR, SOFT_SHORT_UR, BRIEF_HEADLINE_UR)
+  ) {
     return 'the headline is stronger than the text: it was only for a short time or is already back, so the headline must say so';
+  }
   return null;
 }
 
 // Capitalised words inside a sentence: names of people, places and organisations.
 const NAMES_EN = /(?<=[a-z,;]\s+|\s(?:the|of|in|at|by|for|to|and)\s+)[A-Z][\p{L}'’-]+/gu;
 
-// What "Why it matters" names, but the story does not explain: a person, an organisation or a
-// country that is not in the headline, the short version or the reading version. A number from the
-// source is a fact on its own; one that is not in the source is already left out.
-export function unexplainedInWhy(content) {
+// What "Why it matters" names, but neither the story nor the source explains: a person, an
+// organisation or a country. Pakistan is allowed when the story is in the Pakistan section or its
+// place is in Pakistan, and the country of the story's own place is also allowed.
+export function unexplainedInWhy(content, { section = null, place = null, source = '' } = {}) {
   const why = content.why_it_matters ?? '';
   if (!why) return null;
   const story = [content.headline, content.what_happened, ...(content.reading ?? [])]
     .filter(Boolean)
     .join(' ');
-  const storyCountries = countriesIn(story);
-  const country = countriesIn(why).find((value) => !storyCountries.includes(value));
+  const storyPlace = place ?? content.place ?? '';
+  const allowedCountries = new Set([
+    ...countriesIn(story),
+    ...countriesIn(source),
+    ...countriesIn(storyPlace),
+  ]);
+  if (
+    section === 'pakistan' ||
+    (storyPlace && isPlaceInPakistan(String(storyPlace))) ||
+    namesPakistan(story)
+  ) {
+    allowedCountries.add('pakistan');
+  }
+  const country = countriesIn(why).find((value) => !allowedCountries.has(value));
   if (country) return country;
+  const allowedText = [
+    story,
+    source,
+    storyPlace,
+    ...[...allowedCountries].map((id) => countryById(id)?.name ?? ''),
+  ]
+    .filter(Boolean)
+    .join(' ');
   const name = [...why.matchAll(NAMES_EN)]
     .map(([word]) => word)
-    .find((word) => !hasName(story, word));
+    .find(
+      (word) =>
+        !hasName(allowedText, word) && !countriesIn(word).some((id) => allowedCountries.has(id)),
+    );
   return name ?? null;
 }
 

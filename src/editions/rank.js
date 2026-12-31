@@ -1,4 +1,5 @@
 // Chooses the best groups and stories by publisher count, trust, freshness and news value.
+import { sentencesOf } from '../text/check-text.js';
 
 const LOW_PRIORITY_PATTERNS = [
   /\b(?:top|best|worst)\s+\d+\b/i,
@@ -67,35 +68,104 @@ export function isPicturePost(title, text) {
 }
 
 // MANY_DEAD deaths or a DISASTER_WORDS: an avalanche, an earthquake, a flood or a crash.
+// Years, dates and ages are stripped before counting deaths so "born in 1935 and died" or
+// "attack in 2019 that killed two" never counts as many deaths.
+const LOSS_MONTHS_EN =
+  '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const LOSS_MONTHS_UR = '(?:جنوری|فروری|مارچ|اپریل|مئی|جون|جولائی|اگست|ستمبر|اکتوبر|نومبر|دسمبر)';
+const NON_DEATH_NUMBERS = [
+  /\b\d{1,3}\s*[- ]?(?:years?|months?|weeks?|days?)[- ]?old\b/gi,
+  /\b(?:aged?|at (?:the )?age(?: of)?)\s+\d{1,3}\b/gi,
+  /\b\d{1,3}\s+(?:years?|months?)\s+of\s+age\b/gi,
+  /(?<!\d)\d{1,3}\s*(?:سالہ|سال کی عمر|برس کی عمر)/g,
+  /عمر\s+\d{1,3}\s*(?:سال|برس)/g,
+  new RegExp(
+    `\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${LOSS_MONTHS_EN}(?:\\s*,?\\s*(?:19|20)\\d\\d)?\\b`,
+    'gi',
+  ),
+  new RegExp(
+    `\\b${LOSS_MONTHS_EN}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s*,?\\s*(?:19|20)\\d\\d)?\\b`,
+    'gi',
+  ),
+  /\b(?:19|20)\d\d[-/]\d{1,2}[-/]\d{1,2}\b|\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b/g,
+  new RegExp(`(?<!\\d)\\d{1,2}\\s+${LOSS_MONTHS_UR}(?:\\s+(?:19|20)\\d\\d)?`, 'g'),
+  /\b(?:in|since|from|during|after|before|until|by|of|year|born|early|mid-?|late)\s+(?:1[89]|20)\d\d\b/gi,
+  /\b(?:1[89]|20)\d\ds\b/gi,
+  /(?<!\d)(?:1[89]|20)\d\d\s*(?:میں|کا|کی|کے|کو|سے|تک)/g,
+  /سن\s*(?:1[89]|20)\d\d/g,
+];
+const NOT_LOSS_WORD =
+  '(?!(?:that|which|who|whom|whose|when|where|while|and|or|but|he|she|it|his|her|its|they|their|was|is|has|had|in|on|at|by|from|for|with|of|to|after|before|during|since|until|as|attack|bombing|blast|crash|quake|earthquake|flood|fire|strike|war|trial|case)\\b)';
 const LOSS_COUNTS = [
-  /(\d[\d,]*)\s+(?:[\p{L}'’-]+\s+){0,3}?(?:(?:are|were|feared|reported|confirmed|believed|now)\s+)?(?:dead|killed|die[ds]?|deaths|fatalities|missing|lost their lives)\b/giu,
-  /\b(?:kill(?:s|ed|ing)|death toll\D{0,20}?)\s+(?:at least |more than |over |about |nearly |some )?(\d[\d,]*)/giu,
+  new RegExp(
+    `(\\d[\\d,]*)\\s+(?:${NOT_LOSS_WORD}[\\p{L}'’-]+\\s+){0,3}?(?:(?:are|were|feared|reported|confirmed|believed|now)\\s+)?(?:dead|killed|die[ds]?|deaths|fatalities|missing|lost their lives)\\b`,
+    'giu',
+  ),
+  /\b(?:kill(?:s|ed|ing)|death toll\D{0,20}?)\s+(?:at least |more than |over |about |nearly |some )?(\d[\d,]*)(?!\s*(?:%|percent|years?|months?|days?|hours?|minutes?|kilomet|km|metres?|meters?|miles?|million dollars|billion|rupees?|rs\b))/giu,
   /(\d[\d,]*)\s+(?:[^\s\d۔]+\s+){0,3}?(?:ہلاک|جاں بحق|جاں\s?بحق|لاپتہ|اموات|جان کی بازی)/gu,
 ];
 const MANY_DEATHS =
   /\b(?:dozens|scores|hundreds|thousands) (?:of people )?(?:\w+ )?(?:dead|killed|feared dead|missing)\b|درجنوں (?:افراد )?(?:ہلاک|جاں بحق|لاپتہ)|سینکڑوں (?:افراد )?(?:ہلاک|جاں بحق)/i;
 const DISASTER_WORDS =
   /\b(?:earthquake|quake|tsunami|avalanches?|landslides?|floods?|flooding|cyclone|hurricane|typhoon|tornado|wildfires?|eruption|stampede|plane crash|train (?:crash|collision)|derail\w*|building collapse)\b|زلزل|سونامی|برفانی تود|لینڈ ?سلائیڈ|سیلاب|طوفان|بھگدڑ|طیارہ (?:گر|حادث)|ٹرین (?:حادث|پٹری)|عمارت (?:گر|منہدم)/i;
+const NON_EVENT_DISASTER = [
+  /\b(?:floods?|flooding|avalanches?|tsunami|landslides?|storms?|waves?)\s+of\b/gi,
+  /\blandslide\s+(?:win|victory|election|vote|mandate|defeat)\b/gi,
+  /\b(?:political|economic|financial|market|media)\s+(?:earthquake|quake|tsunami|storm|avalanche)\b/gi,
+  /\b(?:earthquake|quake|tsunami|avalanches?|landslides?|floods?|flooding|cyclone|hurricane|typhoon|tornado|wildfires?|eruption|storms?)\s+(?:relief|aid|funds?|office|cent(?:er|re)|warnings?|alerts?|watch|forecast|drills?|memorial|anniversary|inquiry|probe|report|rehabilitation|recovery|rebuilding|reconstruction|prevention|protection|mitigation|insurance|plan|policy|committee|authority|agency|victims?|survivors?|affected)\b/gi,
+  /(?:سیلاب|زلزلہ|زلزلے|طوفان|برفانی تود)\s+(?:زدگان|متاثرین|ریلیف|امداد|امدادی|انتباہ|وارننگ|فنڈ|بحالی|تعمیر نو)/g,
+];
 const HARM_WORDS =
-  /\b(?:dead|kills?|killed|died|deaths?|missing|traps?|trapped|bur(?:y|ies|ied)|injured|destroy\w*|displaced|swept away)\b|ہلاک|جاں بحق|لاپتہ|پھنس|دب گئ|زخمی|تباہ|بے گھر/i;
+  /\b(?:dead|kills?|killed|killing|died|deaths?|fatalities|casualties|missing|traps?|trapped|bur(?:y|ies|ied)|injur(?:e[ds]?|ing|y|ies)|wounded|hurt(?:s|ing)?|swept away|drown(?:s|ed|ing)?|crushed)\b|ہلاک|جاں بحق|لاپتہ|پھنس|دب گئ|زخمی|بہہ گئ|ڈوب/i;
+const PAST_LOSS =
+  /\b(?:last year|last month|years? ago|months? ago|decades? ago|earlier this year|previous (?:year|floods?|earthquake|disaster)|anniversary|memorial|in (?:19\d\d|20\d\d))\b|گذشتہ سال|پچھلے سال|سال قبل|ماہ قبل|برسی|(?:19|20)\d\d\s*میں/i;
 const MANY_DEAD = 10;
 
-// The texts that say what happened, in both languages.
-const lossTextOf = (story) =>
-  [story.content_en, story.content_ur]
-    .filter(Boolean)
-    .map((content) => `${content.headline ?? ''}. ${content.what_happened ?? ''}`)
-    .join(' ') || String(story.headline ?? '');
+function stripPatterns(text, patterns) {
+  return patterns.reduce((value, pattern) => value.replace(pattern, ' '), text);
+}
+
+// Headline and what_happened sentences for each available language.
+function lossPartsOf(story) {
+  const contents = [story.content_en, story.content_ur].filter(Boolean);
+  if (contents.length === 0) {
+    const parts = sentencesOf(String(story.headline ?? ''));
+    return [{ headline: parts[0] ?? '', sentences: parts.slice(1) }];
+  }
+  return contents.map((content) => {
+    const headParts = sentencesOf(String(content.headline ?? ''));
+    const bodyParts = sentencesOf(String(content.what_happened ?? ''));
+    return { headline: headParts[0] ?? '', sentences: [...headParts.slice(1), ...bodyParts] };
+  });
+}
 
 // True for an event with MANY_DEAD deaths, or a DISASTER_WORDS that killed, trapped or hurt people.
 export function isMajorLoss(story) {
-  const text = lossTextOf(story);
-  const counts = LOSS_COUNTS.flatMap((pattern) =>
-    [...text.matchAll(pattern)].map((match) => Number(match[1].replace(/,/g, ''))),
-  );
-  if (counts.some((count) => count >= MANY_DEAD && count < 1e7) || MANY_DEATHS.test(text))
-    return true;
-  return DISASTER_WORDS.test(text) && HARM_WORDS.test(text);
+  for (const { headline, sentences } of lossPartsOf(story)) {
+    const current = [headline, ...sentences].filter((line) => line && !PAST_LOSS.test(line));
+    for (const line of current) {
+      const cleaned = stripPatterns(line, NON_DEATH_NUMBERS);
+      const counts = LOSS_COUNTS.flatMap((pattern) =>
+        [...cleaned.matchAll(pattern)].map((match) => Number(match[1].replace(/,/g, ''))),
+      );
+      if (counts.some((count) => count >= MANY_DEAD && count < 1e7) || MANY_DEATHS.test(cleaned)) {
+        return true;
+      }
+      const eventText = stripPatterns(cleaned, NON_EVENT_DISASTER);
+      if (DISASTER_WORDS.test(eventText) && HARM_WORDS.test(eventText)) return true;
+    }
+    const first = sentences.find((line) => line && !PAST_LOSS.test(line));
+    if (
+      headline &&
+      !PAST_LOSS.test(headline) &&
+      first &&
+      DISASTER_WORDS.test(stripPatterns(headline, NON_EVENT_DISASTER)) &&
+      HARM_WORDS.test(stripPatterns(first, NON_EVENT_DISASTER))
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // A decision about trade, prices, taxes or rules, such as a ban on imported cars.

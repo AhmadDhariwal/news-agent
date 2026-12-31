@@ -64,6 +64,11 @@ test('a full run sends one correct email, and a second run sends and adds nothin
     // The database
     assert.equal((await s.rows('SELECT count(*)::int AS n FROM articles'))[0].n, 6);
     assert.equal(
+      (await s.rows('SELECT count(*)::int AS n FROM headline_checks WHERE shown'))[0].n,
+      1,
+    );
+    assert.deepEqual(details.cards, { checked: 1, shown: 1 });
+    assert.equal(
       (await s.rows('SELECT count(*)::int AS n FROM stories WHERE status = $$active$$'))[0].n,
       3,
     );
@@ -87,6 +92,10 @@ test('a full run sends one correct email, and a second run sends and adds nothin
     assert.equal(second.code, 0, second.output);
     assert.equal(s.mail.mails.length, 1);
     assert.equal((await s.rows('SELECT count(*)::int AS n FROM articles'))[0].n, 6);
+    assert.equal(
+      (await s.rows('SELECT count(*)::int AS n FROM headline_checks WHERE shown'))[0].n,
+      1,
+    );
     assert.equal((await s.rows('SELECT count(*)::int AS n FROM story_versions'))[0].n, 3);
   } finally {
     await s.close();

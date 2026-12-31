@@ -30,7 +30,7 @@ try {
       ['World', width < 700 ? 3 : 6],
       ['Business', 3],
     ])
-      assert.equal(await page.locator(`#${id} .card`).count(), most, id);
+      assert.equal(await page.locator(`#${id} .card:not([data-card])`).count(), most, id);
     await page.locator('brief-quick-view .here').first().click();
     await page.locator('brief-quick-view .card.open .what').first().waitFor();
     await page.getByRole('button', { name: 'Full', exact: true }).click();

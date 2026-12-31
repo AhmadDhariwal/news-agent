@@ -4,7 +4,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { unequalDates } from '../../../src/ai/writing-facts.js';
+import {
+  overstatedHeadline,
+  unequalDates,
+  unexplainedInWhy,
+} from '../../../src/ai/writing-facts.js';
 import { validateWriting } from '../../../src/ai/writing-validation.js';
 import { planEdition } from '../../../src/editions/edition-plan.js';
 import { isMajorLoss, isTradeOrPolicy, maxPublishedAgeHours } from '../../../src/editions/rank.js';
@@ -115,6 +119,37 @@ test('4. an avalanche with 60 feared dead leads before a ban on Chinese cars', (
   assert.ok(!isMajorLoss(story('world', 'Flood warning issued for river towns')));
   assert.ok(isMajorLoss(story('world', 'Earthquake traps miners in Velmora')));
   assert.ok(isMajorLoss(story('world', 'Dozens killed as storm hits coast')));
+
+  // Years, dates, ages, relief offices for past floods and metaphors are not major losses.
+  for (const text of [
+    'The attack in 2019 that killed two people led to a long trial',
+    'He was born in 1935 and died on Tuesday',
+    'In 2025 he died at home',
+    'PM opens flood relief office. The office helps families displaced by floods last year',
+    'Flood of cheap imports destroys local shops',
+    '82-year-old singer died on Tuesday',
+    'Gunman kills 45-year-old shopkeeper',
+    'He died on 24 March at home',
+  ]) {
+    assert.equal(isMajorLoss(story('pakistan', text)), false, text);
+  }
+  assert.equal(
+    isMajorLoss(
+      story('pakistan', 'PM opens flood relief office', {
+        content_en: {
+          headline: 'PM opens flood relief office',
+          what_happened: 'The office helps families displaced by floods last year.',
+        },
+      }),
+    ),
+    false,
+  );
+  for (const text of [
+    '60 feared dead after avalanche in Kashmir',
+    'Earthquake kills 14 in Turkey',
+  ]) {
+    assert.equal(isMajorLoss(story('world', text)), true, text);
+  }
 });
 
 // One written story, as Gemini gives it. The source has every number of the texts.
@@ -142,7 +177,7 @@ const names = [
   { english: 'Velmora', urdu: 'ویلمورا' },
   { english: 'Tikla', urdu: 'ٹکلا' },
 ];
-const write = (change = {}, options = {}) => {
+const write = (change = {}, options = {}, requestOver = {}) => {
   const { en = {}, ur = {}, ...extra } = change;
   return validateWriting(
     JSON.stringify({
@@ -168,6 +203,7 @@ const write = (change = {}, options = {}) => {
         has_previous: false,
         needs_attribution: false,
         published_ms: NOW,
+        ...requestOver,
       },
     ],
     options,
@@ -218,10 +254,136 @@ test('5. a headline is never stronger than the text', () => {
     }).refused,
     [],
   );
+
+  // The short time must belong to the same action as the headline, and an occasion in the
+  // headline (such as New Year's Eve) already qualifies a 24-hour ban.
+  assert.equal(
+    overstatedHeadline(
+      {
+        headline: 'Punjab suspends five officers after clash',
+        what_happened: 'Five officers were suspended. The road was reopened on Tuesday.',
+      },
+      { headline: '', what_happened: '' },
+    ),
+    null,
+  );
+  assert.equal(
+    overstatedHeadline(
+      {
+        headline: "Sindh bans pillion riding on New Year's Eve",
+        what_happened: 'The ban applies for 24 hours in Karachi.',
+      },
+      { headline: '', what_happened: '' },
+    ),
+    null,
+  );
+  assert.match(
+    overstatedHeadline(
+      {
+        headline: 'Elon Musk blocks Anthropic AI',
+        what_happened: 'Access was cut briefly and is back.',
+      },
+      { headline: '', what_happened: '' },
+      { onlyClear: true },
+    ) ?? '',
+    /headline is stronger than the text/,
+  );
+  // Same three examples through validateWriting, including last try.
+  const unrelatedAction = {
+    names: [{ english: 'Punjab', urdu: 'پنجاب' }],
+    en: {
+      headline: 'Punjab suspends five officers after clash',
+      what_happened: 'Five officers were suspended on Friday, 30 December. The road was reopened.',
+      why_it_matters: null,
+      reading: ['Officials opened an inquiry into the clash.'],
+    },
+    ur: {
+      headline: 'پنجاب نے جھڑپ کے بعد پانچ افسران کو معطل کر دیا',
+      what_happened: 'جمعہ کو 30 دسمبر کو پانچ افسران کو معطل کیا گیا۔ سڑک دوبارہ کھول دی گئی۔',
+      why_it_matters: null,
+      reading: ['حکام نے جھڑپ کی تحقیقات شروع کر دیں۔'],
+    },
+  };
+  assert.deepEqual(
+    write(
+      unrelatedAction,
+      {},
+      { source_text: 'Five officers were suspended in Punjab on 30 December.' },
+    ).refused,
+    [],
+  );
+  const eveBan = {
+    names: [{ english: 'Sindh', urdu: 'سندھ' }],
+    en: {
+      headline: "Sindh bans pillion riding on New Year's Eve",
+      what_happened: 'The ban applies for 24 hours in Karachi on Friday, 30 December.',
+      why_it_matters: null,
+      reading: ['Police announced the restriction in Karachi.'],
+    },
+    ur: {
+      headline: 'سندھ میں نئے سال کے موقع پر ڈبل سواری پر پابندی',
+      what_happened: 'کراچی میں جمعہ کو 30 دسمبر کو پابندی 24 گھنٹے کے لیے نافذ ہوگی۔',
+      why_it_matters: null,
+      reading: ['پولیس نے کراچی میں پابندی کا اعلان کیا۔'],
+    },
+  };
+  assert.deepEqual(
+    write(eveBan, {}, { source_text: 'Sindh imposed a 24 hour pillion riding ban on 30 December.' })
+      .refused,
+    [],
+  );
+  const muskBlock = {
+    names: [{ english: 'Anthropic', urdu: 'انتھروپک' }],
+    en: {
+      headline: 'Elon Musk blocks Anthropic AI',
+      what_happened: 'Access was cut briefly on Friday, 30 December and is back.',
+      why_it_matters: null,
+      reading: ['Users can reach Anthropic again.'],
+    },
+    ur: {
+      headline: 'ایلون مسک نے انتھروپک اے آئی کو بلاک کر دیا',
+      what_happened: 'جمعہ کو 30 دسمبر کو رسائی کچھ دیر کے لیے بند کی گئی اور اب بحال ہے۔',
+      why_it_matters: null,
+      reading: ['صارفین دوبارہ انتھروپک تک رسائی حاصل کر سکتے ہیں۔'],
+    },
+  };
+  for (const isLastTry of [false, true]) {
+    assert.match(
+      reason(
+        write(
+          muskBlock,
+          { isLastTry },
+          { source_text: 'Anthropic access was cut briefly on 30 December.' },
+        ),
+      ),
+      /headline is stronger than the text/,
+    );
+  }
+  // In the last try, a softer case ("temporarily" without being back) becomes a note rather than
+  // falling back to original text.
+  const soft = {
+    en: {
+      headline: 'Velmora suspends video app Tikla',
+      what_happened:
+        'The Velmora media authority temporarily suspended Tikla on Friday, 30 December.',
+      reading: ['The authority checked 12 accounts.'],
+    },
+    ur: {
+      headline: 'ویلمورا نے ویڈیو ایپ ٹکلا کو معطل کر دیا',
+      what_happened:
+        'ویلمورا کی میڈیا اتھارٹی نے جمعہ کو 30 دسمبر کو ویڈیو ایپ ٹکلا کو عارضی طور پر معطل کر دیا۔',
+      reading: ['اتھارٹی نے 12 اکاؤنٹس کی جانچ کی۔'],
+    },
+  };
+  assert.match(reason(write(soft, { isLastTry: false })), /headline is stronger than the text/);
+  const softLast = write(soft, { isLastTry: true });
+  assert.deepEqual(softLast.refused, []);
+  assert.match(softLast.stories[0].note ?? '', /headline is stronger than the text/);
 });
 
-test('5. "Why it matters" names only what the story explains', () => {
-  const left = (en) => write({ en: { why_it_matters: en } }).stories[0];
+test('5. "Why it matters" names only what the story or source explains', () => {
+  const left = (en, extra = {}, requestOver = {}) =>
+    write({ en: { why_it_matters: en }, ...extra }, {}, requestOver).stories[0];
   for (const why of [
     'The IMF wants Velmora to keep the internet open.',
     'Lawmakers in the Senate want to question the authority.',
@@ -242,6 +404,79 @@ test('5. "Why it matters" names only what the story explains', () => {
       .why_it_matters,
     null,
     'the Urdu sentence was left out for a number that is not in the source, so the English one goes too',
+  );
+  // Pakistan is allowed when the story is in the Pakistan section or its place is in Pakistan.
+  const dikWhy = 'The attacks add to security problems for police across Pakistan.';
+  assert.equal(
+    unexplainedInWhy({
+      headline: '5 police officers killed in Dera Ismail Khan',
+      what_happened: 'Gunmen attacked a police van in Dera Ismail Khan on Tuesday.',
+      why_it_matters: dikWhy,
+    }),
+    null,
+    'place in Pakistan allows Pakistan in Why it matters',
+  );
+  assert.equal(
+    unexplainedInWhy(
+      {
+        headline: 'Fuel prices rise by Rs 5',
+        what_happened: 'The government raised petrol prices on Tuesday.',
+        why_it_matters: 'Higher fuel prices raise living costs across Pakistan.',
+      },
+      { section: 'pakistan' },
+    ),
+    null,
+    'Pakistan section allows Pakistan in Why it matters',
+  );
+  assert.equal(
+    unexplainedInWhy(
+      {
+        headline: 'Factory fire closes plant in Osaka',
+        what_happened: 'A fire closed a parts plant in Osaka on Tuesday.',
+        why_it_matters: 'It disrupts car production across Japan.',
+      },
+      { place: 'Osaka, Japan' },
+    ),
+    null,
+    'country of the story place is allowed',
+  );
+  // A country, person or organisation present in the source text is allowed too.
+  assert.equal(
+    left(
+      'The IMF wants Velmora to keep the internet open.',
+      {},
+      { source_text: `${SOURCE} The IMF urged Velmora to keep services online.` },
+    ).english.why_it_matters,
+    'The IMF wants Velmora to keep the internet open.',
+  );
+  assert.equal(
+    write(
+      {
+        section: 'pakistan',
+        place: { english: 'Dera Ismail Khan', urdu: 'ڈیرہ اسماعیل خان' },
+        names: [{ english: 'Dera Ismail Khan', urdu: 'ڈیرہ اسماعیل خان' }],
+        en: {
+          headline: '5 police officers killed in Dera Ismail Khan',
+          what_happened:
+            'Gunmen killed 5 police officers in Dera Ismail Khan on Friday, 30 December.',
+          why_it_matters: dikWhy,
+          reading: ['Police searched the area after the attack.'],
+        },
+        ur: {
+          headline: 'ڈیرہ اسماعیل خان میں 5 پولیس اہلکار جاں بحق',
+          what_happened:
+            'مسلح افراد نے جمعہ کو 30 دسمبر کو ڈیرہ اسماعیل خان میں 5 پولیس اہلکاروں کو قتل کر دیا۔',
+          why_it_matters: 'حملوں سے پاکستان بھر میں پولیس کے لیے سکیورٹی مسائل بڑھ گئے ہیں۔',
+          reading: ['پولیس نے حملے کے بعد علاقے میں سرچ آپریشن کیا۔'],
+        },
+      },
+      {},
+      {
+        category: 'pakistan',
+        source_text: '5 police officers killed in Dera Ismail Khan on Friday, 30 December.',
+      },
+    ).stories[0].english.why_it_matters,
+    dikWhy,
   );
 });
 
@@ -296,11 +531,6 @@ test('9. names, places, dates, numbers and claims are the same in English and Ur
       /different dates: Friday and Wednesday/,
     ],
     [
-      'a day in one language',
-      { ur: { what_happened: urdu.what_happened.replace('جمعہ کو ', '') } },
-      /only one language .* gives the date Friday/,
-    ],
-    [
       'another month',
       { ur: { what_happened: urdu.what_happened.replace('دسمبر', 'نومبر') } },
       /different dates: December and November/,
@@ -317,6 +547,21 @@ test('9. names, places, dates, numbers and claims are the same in English and Ur
       assert.deepEqual(result.stories, [], `${name}, last try: ${isLastTry}`);
       assert.match(reason(result), expected, `${name}, last try: ${isLastTry}`);
     }
+
+  // A date given by only one language is refused on the first try, and becomes a note on the last
+  // try instead of falling back to original text.
+  const oneDate = { ur: { what_happened: urdu.what_happened.replace('جمعہ کو ', '') } };
+  assert.match(
+    reason(write(oneDate, { isLastTry: false })),
+    /only one language .* gives the date Friday/,
+  );
+  const oneDateLast = write(oneDate, { isLastTry: true });
+  assert.deepEqual(oneDateLast.refused, []);
+  assert.match(oneDateLast.stories[0].note ?? '', /only one language .* gives the date Friday/);
+  assert.match(
+    reason(write(oneDate, { isLastTry: true, mayWait: true })),
+    /only one language .* gives the date Friday/,
+  );
 
   // Whose claim it is, in both languages, also in the last try.
   const claim = {
@@ -373,6 +618,26 @@ test('9. a week, a saint and the verb "may" are not dates', () => {
   assert.match(
     unequalDates('Voting is on Saturday.', 'ووٹنگ اتوار کو ہوگی۔'),
     /Saturday and Sunday/,
+  );
+  // "بروز <day>" is understood for all seven days of the week.
+  for (const [enDay, urDay] of [
+    ['Monday', 'بروز پیر'],
+    ['Tuesday', 'بروز منگل'],
+    ['Wednesday', 'بروز بدھ'],
+    ['Thursday', 'بروز جمعرات'],
+    ['Friday', 'بروز جمعہ'],
+    ['Saturday', 'بروز ہفتہ'],
+    ['Sunday', 'بروز اتوار'],
+  ]) {
+    assert.equal(
+      unequalDates(`The meeting was held on ${enDay}.`, `اجلاس ${urDay} منعقد ہوا۔`),
+      null,
+      `${enDay} / ${urDay}`,
+    );
+  }
+  assert.match(
+    unequalDates('The meeting was held on Tuesday.', 'اجلاس بروز پیر منعقد ہوا۔'),
+    /Tuesday and Monday/,
   );
 });
 

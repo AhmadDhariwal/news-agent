@@ -25,6 +25,7 @@ import {
   overstatedHeadline,
   secondEvent,
   spaceInCountry,
+  unequalDates,
   unequalFact,
   unexplainedInWhy,
   withoutEmptySentences,
@@ -335,18 +336,27 @@ export function validateWriting(
         if (Array.isArray(raw)) reading = raw.filter((part) => typeof part === 'string');
         return { ...content, reading };
       });
-      // Also refused in the last try: the headline must never say more than the text.
-      const overstated = overstatedHeadline(
+      // Also refused in the last try when the headline is clearly wrong. A softer case (such as
+      // "temporarily" without being back) is asked again on the first try, and becomes a note on
+      // the last try.
+      const clearOverstated = overstatedHeadline(...shorts, { onlyClear: true });
+      if (clearOverstated) throw new Error(clearOverstated);
+      const softOverstated = overstatedHeadline(
         ...withReading.map((content) => ({
           headline: content.headline,
           what_happened: [content.what_happened, ...content.reading].join(' '),
         })),
       );
-      if (overstated) throw new Error(overstated);
       // "Why it matters" and "Reports differ" are not needed, so a faulty one is left out in both
       // languages together.
+      const whySection = SECTIONS.includes(story.section)
+        ? story.section
+        : (request.category ?? null);
+      let whyPlace = '';
+      if (hasPlace(story)) whyPlace = `${story.place.english}, ${story.place.urdu}`;
+      const whyContext = { section: whySection, place: whyPlace, source: request.source_text };
       if (
-        withReading.some((content) => unexplainedInWhy(content) !== null) ||
+        withReading.some((content) => unexplainedInWhy(content, whyContext) !== null) ||
         Boolean(shorts[0].why_it_matters) !== Boolean(shorts[1].why_it_matters)
       ) {
         shorts.forEach((content) => {
@@ -393,11 +403,25 @@ export function validateWriting(
           content.conflicting_reports = null;
         });
       }
-      let note = spaceInCountry(...shorts) ?? missingFact(story, ...shorts, request.source_text);
+      // Also refused in the last try: a place, a name, two different dates or a number that differs
+      // between the languages cannot be trusted. The story then keeps the original text of one
+      // report. A date named in only one language is asked again, and becomes a note on the last
+      // try.
+      const unequal = unequalFact(story, ...shorts, { onlyDifferentDates: true });
+      const singleDate = unequal
+        ? null
+        : unequalDates(
+            `${shorts[0].headline} ${shorts[0].what_happened}`,
+            `${shorts[1].headline} ${shorts[1].what_happened}`,
+          );
+      const notes = [
+        spaceInCountry(...shorts),
+        missingFact(story, ...shorts, request.source_text),
+        softOverstated,
+        singleDate,
+      ].filter(Boolean);
+      let note = notes.join('; ') || null;
       if (note && (!isLastTry || mayWait)) throw new Error(note);
-      // Also refused in the last try: a place, a name, a date or a number that differs between the
-      // languages cannot be trusted. The story then keeps the original text of one report.
-      const unequal = unequalFact(story, ...shorts);
       if (unequal) throw new Error(unequal);
       try {
         reading = checkReading(story, request, knownNumbers, isLastTry);

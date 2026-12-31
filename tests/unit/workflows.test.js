@@ -325,3 +325,40 @@ test('GitHub Actions workflow runs news and website checks with read-only permis
   // The Worker tests need the built website, so they come after the build.
   assert.match(ci, /run:\s*npm run build\s*\n(?:\s*#.*\n)*\s*- run:\s*npm run test:cloud\s*$/m);
 });
+
+test('website cards run after the email is published and cannot stop or delay it', async () => {
+  const { nodes, connections } = await buildWorkflow('00-main.json');
+  const byName = new Map(nodes.map((node) => [node.name, node]));
+  const cardNodes = ['Load the card headlines', 'Check the website cards', 'Save the card checks'];
+  for (const name of cardNodes) {
+    assert.equal(
+      byName.get(name)?.onError,
+      'continueRegularOutput',
+      `${name} must continue on error`,
+    );
+  }
+  // Walk all paths from Start up to Publish the edition; none may pass through any card node.
+  const reachableBeforePublish = new Set();
+  const queue = ['Start'];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (reachableBeforePublish.has(current)) continue;
+    reachableBeforePublish.add(current);
+    if (current === 'Publish the edition') continue;
+    const outs = connections[current]?.main ?? [];
+    for (const branch of outs) {
+      for (const link of branch) {
+        if (current === 'Is an edition due?' && link.node === 'Load the card headlines') continue;
+        queue.push(link.node);
+      }
+    }
+  }
+  assert.ok(reachableBeforePublish.has('Publish the edition'));
+  for (const name of cardNodes) {
+    assert.ok(!reachableBeforePublish.has(name), `${name} must not run before Publish the edition`);
+  }
+  const afterPublish = (connections['Publish the edition']?.main ?? [])
+    .flat()
+    .map((link) => link.node);
+  assert.deepEqual(afterPublish, ['Load the card headlines']);
+});

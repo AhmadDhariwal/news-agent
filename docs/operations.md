@@ -72,6 +72,15 @@ Migrations and the configuration are applied by the **first run** of the new ver
 
 A deployment does not touch an active run, and Render never runs two at once.
 
+### Order for this deployment (migration 006 and website cards)
+
+The website reads the new `sources.web_card` column and `headline_checks` table from migration `006_web_cards.sql`, so deploy strictly in this order:
+
+1. **Render first:** after approval, push to `main`, press **Manual Deploy** on the `news-agent` cron job in Render, and wait for the Docker build to finish.
+2. **Wait for a successful run with migration 006:** let the next hourly run complete (do not press **Trigger Run** while a run is active) and verify the log shows `New migrations: 1` (`006_web_cards.sql`), card checks in `cards`, and `Success:`.
+3. **Run `server/db/web-reader.sql` in Neon:** open the Neon SQL Editor and run `server/db/web-reader.sql` so the read-only `web_reader` role can read `headline_checks` and `sources.web_card`. Confirm the returned list has all 10 allowed tables/views (including `headline_checks`) and none of `settings`, `run_log` or `alerts`.
+4. **Deploy the website last:** in `web/`, run `npm run build` and `npx wrangler deploy`. Deploying the website before steps 1–3 will fail the startup schema check or lack permission on `headline_checks`.
+
 ### Going back
 
 Render's rollback does not support cron jobs (API documentation), so go back with Git. The owner chooses the commit that was live before the deployment (for example, `5f78b18` was the last live version before the restructure work). This keeps the history and also restores the old schedule in `render.yaml`:

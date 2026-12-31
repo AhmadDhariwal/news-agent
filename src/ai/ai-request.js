@@ -121,6 +121,7 @@ export function storyRequests(stories) {
     const maxPublished = Math.max(0, ...allowed.map((article) => article.published_ms ?? 0));
     return {
       story_ref: story.story_id,
+      category: story.category ?? null,
       short_max: shortMax,
       reading_max_words: Math.max(40, Math.min(WORDS_FOR_FULL_READING, Math.round(longest * 0.9))),
       source_text: sourceText,
