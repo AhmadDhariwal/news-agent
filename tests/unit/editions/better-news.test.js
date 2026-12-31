@@ -4,19 +4,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { validateTriage, validateWriting } from '../../../src/ai/ai-schema.js';
+import { validateTriage } from '../../../src/ai/sorting.js';
+import { validateWriting } from '../../../src/ai/writing-validation.js';
 import { allCountries, countriesIn } from '../../../src/places/countries.js';
+import { buildEdition } from '../../../src/editions/build-edition.js';
+import { sortedStories } from '../../../src/editions/candidates.js';
 import { planEdition } from '../../../src/editions/edition-plan.js';
+import { planJoins } from '../../../src/editions/joins.js';
 import {
-  buildEdition,
   chooseStoriesToWrite,
   orderOthers,
   originalVersions,
-  planJoins,
-  sortedStories,
   storiesToWriteAgain,
   writtenVersions,
-} from '../../../src/editions/editor.js';
+} from '../../../src/editions/texts.js';
 import { isPicturePost } from '../../../src/editions/rank.js';
 import { areOtherNames } from '../../../src/matching/match.js';
 import {

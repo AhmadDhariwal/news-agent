@@ -1,6 +1,6 @@
 import { countBy, smallPublishersOf } from '../../../src/editions/edition-plan.js';
 import { toEmailStory } from '../../../src/editions/edition.js';
-import { buildEdition, chooseHeadlines } from '../../../src/editions/editor.js';
+import { buildEdition, chooseHeadlines } from '../../../src/editions/build-edition.js';
 import { renderEmail } from '../../../src/email/email-render.js';
 
 const template = includeText('templates/newsletter.html');

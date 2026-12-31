@@ -1,4 +1,4 @@
-import { chooseStoriesToWrite } from '../../../src/editions/editor.js';
+import { chooseStoriesToWrite } from '../../../src/editions/texts.js';
 
 const { settings, waiting, ready, headlines } = $input.first().json.work;
 const slot = $('When called by Main').first()?.json?.slot ?? null;

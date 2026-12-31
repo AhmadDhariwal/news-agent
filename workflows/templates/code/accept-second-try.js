@@ -1,4 +1,4 @@
-import { collectTexts, originalVersions } from '../../../src/editions/editor.js';
+import { collectTexts, originalVersions } from '../../../src/editions/texts.js';
 
 const { again } = $('Use the good texts').first().json;
 const { versions, refused, weak } = collectTexts(

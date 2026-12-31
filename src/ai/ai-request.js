@@ -1,5 +1,8 @@
 // Builds the Gemini requests: sorting, joining and writing.
-import { JOINING_SCHEMA, onlyAiAllowed, triageSchema, WRITING_SCHEMA } from './ai-schema.js';
+import { onlyAiAllowed } from './allowed.js';
+import { JOINING_SCHEMA } from './joining.js';
+import { triageSchema } from './sorting.js';
+import { WRITING_SCHEMA } from './writing-schema.js';
 
 const MAX_SORTING_TEXT = 300;
 const MAX_STORY_TEXT = 9000;
@@ -114,7 +117,7 @@ export function joiningRequest(prompt, stories) {
  * most room.
  * @param {AiArticle[]} articles
  */
-function storyTexts(articles) {
+function articleTextsForAi(articles) {
   let room = MAX_STORY_TEXT;
   return onlyAiAllowed(articles).map((article) => {
     const text = (article.text ?? article.snippet).slice(0, Math.max(room, 500));
@@ -127,11 +130,11 @@ function storyTexts(articles) {
  * What the answer for each story may contain. A short source allows only a short reading version.
  * @param {Array<{ story_id: number, is_lead?: boolean, previous: any, articles: AiArticle[] }>}
  *   stories
- * @returns {import('./ai-schema.js').StoryRequest[]}
+ * @returns {import('./writing-validation.js').StoryRequest[]}
  */
 export function storyRequests(stories) {
   return stories.map((story) => {
-    const articles = storyTexts(story.articles);
+    const articles = articleTextsForAi(story.articles);
     const allowed = onlyAiAllowed(story.articles);
     const longest = Math.max(0, ...articles.map(({ text }) => text.split(/\s+/).length));
     return {
@@ -172,7 +175,7 @@ export function writingRequest(prompt, stories) {
       reading_max_words: limits.get(story.story_id)?.reading_max_words,
       already_published: story.previous,
       ...(story.refused_because ? { fix_this_mistake: story.refused_because } : {}),
-      articles: storyTexts(story.articles),
+      articles: articleTextsForAi(story.articles),
     })),
   };
   return geminiRequest(prompt, 'Writing', data, WRITING_SCHEMA);

@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import {
-  isRedundantWhyItMatters,
-  onlyAiAllowed,
-  validateJoining,
-  validateTriage,
-  validateWriting,
-  WRITING_SCHEMA,
-} from '../../../src/ai/ai-schema.js';
+import { onlyAiAllowed } from '../../../src/ai/allowed.js';
+import { validateJoining } from '../../../src/ai/joining.js';
+import { validateTriage } from '../../../src/ai/sorting.js';
+import { WRITING_SCHEMA } from '../../../src/ai/writing-schema.js';
+import { isRedundantWhyItMatters, validateWriting } from '../../../src/ai/writing-validation.js';
 import { unequalNumbers } from '../../../src/text/check-text.js';
 
 const known = { articleIds: [1, 2, 3], storyIds: [50], categories: ['world', 'sport'] };

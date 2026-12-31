@@ -1,5 +1,5 @@
 import { writingQuestions } from '../../../src/ai/ai-request.js';
-import { orderOthers } from '../../../src/editions/editor.js';
+import { orderOthers } from '../../../src/editions/texts.js';
 
 // Only now, when the stories of this email are finished: good stories that did not fit. They have
 // one try. If it fails, or if an important fact is missing, they wait for the next edition.

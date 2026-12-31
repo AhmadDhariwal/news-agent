@@ -1,6 +1,6 @@
 import { createDownload, readArticles } from '../../../src/feeds/article-reader.js';
 import { countBy } from '../../../src/editions/edition-plan.js';
-import { orderArticles } from '../../../src/editions/editor.js';
+import { orderArticles } from '../../../src/editions/texts.js';
 
 // The text lives only in this run. This workflow does not save its executions.
 const { settings } = $('Load the stories that need text').first().json.work;

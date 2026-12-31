@@ -8,17 +8,15 @@ import {
   writingRequest,
 } from '../../../src/ai/ai-request.js';
 import { wholeSentences } from '../../../src/text/check-text.js';
+import { buildEdition, chooseHeadlines } from '../../../src/editions/build-edition.js';
+import { chooseCandidates, sortedStories } from '../../../src/editions/candidates.js';
+import { planJoins } from '../../../src/editions/joins.js';
 import {
-  buildEdition,
-  chooseCandidates,
-  chooseHeadlines,
   chooseStoriesToWrite,
   collectTexts,
   originalVersions,
-  planJoins,
-  sortedStories,
   writtenVersions,
-} from '../../../src/editions/editor.js';
+} from '../../../src/editions/texts.js';
 
 const NOW = Date.parse('2026-12-29T10:00:00Z');
 const prompt = readFileSync(new URL('../../../prompts/editor.md', import.meta.url), 'utf8').replace(

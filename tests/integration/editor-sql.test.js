@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { syncConfig } from '../../scripts/lib/sync-config.js';
-import { buildEdition, chooseStoriesToWrite, planJoins } from '../../src/editions/editor.js';
+import { buildEdition } from '../../src/editions/build-edition.js';
+import { planJoins } from '../../src/editions/joins.js';
+import { chooseStoriesToWrite } from '../../src/editions/texts.js';
 import { normalizeTitle } from '../../src/text/normalize.js';
 import { createMigratedDatabase } from './database.js';
 

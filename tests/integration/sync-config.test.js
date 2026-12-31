@@ -5,7 +5,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { syncConfig } from '../../scripts/lib/sync-config.js';
-import { chooseCandidates, chooseHeadlines } from '../../src/editions/editor.js';
+import { chooseHeadlines } from '../../src/editions/build-edition.js';
+import { chooseCandidates } from '../../src/editions/candidates.js';
 import { normalizeTitle } from '../../src/text/normalize.js';
 import { createMigratedDatabase } from './database.js';
 

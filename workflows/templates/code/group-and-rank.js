@@ -1,4 +1,4 @@
-import { chooseCandidates } from '../../../src/editions/editor.js';
+import { chooseCandidates } from '../../../src/editions/candidates.js';
 
 const { settings, articles, pairs } = $input.first().json.news;
 const nowMs = Date.now();

@@ -1,5 +1,5 @@
 // Builds the HTML and plain-text email. Every outside value is escaped here.
-import { isRedundantWhyItMatters } from '../ai/ai-schema.js';
+import { isRedundantWhyItMatters } from '../ai/writing-validation.js';
 import { truncate } from '../text/normalize.js';
 import { WORLD_REGIONS } from '../places/regions.js';
 
