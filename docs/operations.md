@@ -45,7 +45,7 @@ You can also run the same script locally with `npm run check-feeds:render` (expe
 
 ### 6. Continuous integration
 
-`.github/workflows/test.yml` runs `npm test` on every push to `main` and pull request, with read-only permissions (`contents: read`), `persist-credentials: false`, and no secrets.
+`.github/workflows/test.yml` runs on every push to `main` and pull request, with read-only permissions (`contents: read`), `persist-credentials: false`, and no secrets. It runs two jobs: `news` (`npm ci`, `npm run format:check`, `npm test`) and `website` in `web/` (`npm ci`, `npm run format:check`, `npm test`, `node --test dev/api.test.js dev/structure.test.js`, `npm run build`).
 
 ## Deploying a new version between two editions
 

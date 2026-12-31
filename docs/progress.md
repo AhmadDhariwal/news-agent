@@ -11,6 +11,7 @@ Following `docs/briefs/RESTRUCTURE.md` with zero behaviour change:
 - **Step 3:** Reorganized `web/src/app/` into `core/`, `layout/`, `features/`, `shared/` and `testing/`, introduced `ApiService`, `demoInterceptor`, `@core/*`/`@layout/*`/`@features/*`/`@shared/*` aliases, and `web/dev/structure.test.js` (`59` spec files, `136` tests, `15/15` E2E scripts, `2/2` cloud tests, first page `+235` bytes gzip, pixel-compared `216` screenshots).
 - **Step 4:** Organized `src/` and `tests/unit/` into domain subfolders (`text`, `feeds`, `matching`, `places`, `editions`, `ai`, `email`), split `ai-schema.js` (6 files) and `editor.js` (4 files), removed top-level `DAY_MS`/`storyTexts` collisions, added a bundled Code-node duplicate-declaration check (`187` unit/integration tests, `4/4` Docker pipeline tests, byte-for-byte identical email HTML and text).
 - **Step 5:** Moved briefs into `docs/briefs/`, added `docs/structure.md`, and updated root, `docs/` and `web/` documentation.
+- **Step 6:** Updated `.github/workflows/test.yml` with separate `news` and `website` jobs (read-only permissions, no secrets).
 
 ## Better email news (30 December, afternoon, pushed, not deployed)
 

@@ -322,11 +322,17 @@ test('every bundled Code node is valid JavaScript without duplicate top-level na
   assert.deepEqual(sampleDuplicates, ['same', 'b']);
 });
 
-test('GitHub Actions workflow runs npm test with read-only permissions and no secrets', async () => {
+test('GitHub Actions workflow runs news and website checks with read-only permissions and no secrets', async () => {
   const ci = await readFile(new URL('../../.github/workflows/test.yml', import.meta.url), 'utf8');
   assert.match(ci, /^permissions:\s*\n\s+contents:\s*read\s*$/m);
   assert.doesNotMatch(ci, /:\s*write\b/i);
   assert.doesNotMatch(ci, /secrets\./i);
-  assert.match(ci, /persist-credentials:\s*false/);
+  assert.equal((ci.match(/persist-credentials:\s*false/g) ?? []).length, 2);
+  assert.match(ci, /^ {2}news:/m);
+  assert.match(ci, /^ {2}website:/m);
+  assert.match(ci, /working-directory:\s*web/);
+  assert.match(ci, /run:\s*npm run format:check/);
   assert.match(ci, /run:\s*npm test/);
+  assert.match(ci, /run:\s*node --test dev\/api\.test\.js dev\/structure\.test\.js/);
+  assert.match(ci, /run:\s*npm run build/);
 });
