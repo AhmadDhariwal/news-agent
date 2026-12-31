@@ -66,6 +66,47 @@ export function isPicturePost(title, text) {
   );
 }
 
+// MANY_DEAD deaths or a DISASTER_WORDS: an avalanche, an earthquake, a flood or a crash.
+const LOSS_COUNTS = [
+  /(\d[\d,]*)\s+(?:[\p{L}'’-]+\s+){0,3}?(?:(?:are|were|feared|reported|confirmed|believed|now)\s+)?(?:dead|killed|die[ds]?|deaths|fatalities|missing|lost their lives)\b/giu,
+  /\b(?:kill(?:s|ed|ing)|death toll\D{0,20}?)\s+(?:at least |more than |over |about |nearly |some )?(\d[\d,]*)/giu,
+  /(\d[\d,]*)\s+(?:[^\s\d۔]+\s+){0,3}?(?:ہلاک|جاں بحق|جاں\s?بحق|لاپتہ|اموات|جان کی بازی)/gu,
+];
+const MANY_DEATHS =
+  /\b(?:dozens|scores|hundreds|thousands) (?:of people )?(?:\w+ )?(?:dead|killed|feared dead|missing)\b|درجنوں (?:افراد )?(?:ہلاک|جاں بحق|لاپتہ)|سینکڑوں (?:افراد )?(?:ہلاک|جاں بحق)/i;
+const DISASTER_WORDS =
+  /\b(?:earthquake|quake|tsunami|avalanches?|landslides?|floods?|flooding|cyclone|hurricane|typhoon|tornado|wildfires?|eruption|stampede|plane crash|train (?:crash|collision)|derail\w*|building collapse)\b|زلزل|سونامی|برفانی تود|لینڈ ?سلائیڈ|سیلاب|طوفان|بھگدڑ|طیارہ (?:گر|حادث)|ٹرین (?:حادث|پٹری)|عمارت (?:گر|منہدم)/i;
+const HARM_WORDS =
+  /\b(?:dead|kills?|killed|died|deaths?|missing|traps?|trapped|bur(?:y|ies|ied)|injured|destroy\w*|displaced|swept away)\b|ہلاک|جاں بحق|لاپتہ|پھنس|دب گئ|زخمی|تباہ|بے گھر/i;
+const MANY_DEAD = 10;
+
+// The texts that say what happened, in both languages.
+const lossTextOf = (story) =>
+  [story.content_en, story.content_ur]
+    .filter(Boolean)
+    .map((content) => `${content.headline ?? ''}. ${content.what_happened ?? ''}`)
+    .join(' ') || String(story.headline ?? '');
+
+// True for an event with MANY_DEAD deaths, or a DISASTER_WORDS that killed, trapped or hurt people.
+export function isMajorLoss(story) {
+  const text = lossTextOf(story);
+  const counts = LOSS_COUNTS.flatMap((pattern) =>
+    [...text.matchAll(pattern)].map((match) => Number(match[1].replace(/,/g, ''))),
+  );
+  if (counts.some((count) => count >= MANY_DEAD && count < 1e7) || MANY_DEATHS.test(text))
+    return true;
+  return DISASTER_WORDS.test(text) && HARM_WORDS.test(text);
+}
+
+// A decision about trade, prices, taxes or rules, such as a ban on imported cars.
+const TRADE_OR_POLICY =
+  /\b(?:bans?|banned|tariffs?|dut(?:y|ies)|imports?|exports?|trade|polic(?:y|ies)|laws?|bills?|rules?|regulations?|tax(?:es)?|budget|deals?|agreements?|sanctions?|quotas?|prices?|levy|licen[cs]es?|approves?|approved)\b|پابندی|ٹیرف|ڈیوٹی|درآمد|برآمد|تجارت|پالیسی|قانون|ٹیکس|بجٹ|معاہد|قیمت|منظوری/i;
+
+export function isTradeOrPolicy(story) {
+  const content = story.content_en ?? story.content_ur;
+  return TRADE_OR_POLICY.test(content?.headline ?? story.headline ?? '');
+}
+
 // True when a title reports a comment, a demand or a condemnation and not an event.
 export function isReactionTitle(title) {
   return REACTION_PATTERN.test(String(title ?? ''));
@@ -106,10 +147,19 @@ export function editorialFactor(title) {
 
 // Maximum published age (in hours) for a story or headline in this edition (null/undefined
 // importance for headlines). Defaults: 18h for 10:00, 8h otherwise, 24h for importance >= 8.
-export function maxPublishedAgeHours(slot, importance, settings = {}) {
+// A story that was never sent may be older in the sections of `unsent_max_age_hours` (sport and
+// entertainment: 16h), because there is less news there.
+export function maxPublishedAgeHours(
+  slot,
+  importance,
+  settings = {},
+  { category = null, wasSent = true } = {},
+) {
   const limits = settings?.edition_max_age_hours ?? DEFAULT_EDITION_MAX_AGE;
   let base = Number(limits.default ?? 8);
   if (slot && limits[slot] != null) base = Number(limits[slot]);
+  const unsentAge = settings?.unsent_max_age_hours?.[category];
+  if (!wasSent && unsentAge != null) base = Math.max(base, Number(unsentAge));
   const majorImportance = Number(settings?.major_story_min_importance ?? 8);
   const majorAge = Number(settings?.major_story_max_age_hours ?? 24);
   if (importance != null && importance >= majorImportance) return Math.max(base, majorAge);
@@ -129,11 +179,11 @@ export function publishedMsOf(item) {
 // True when an item's published time is within the configured freshness window.
 export function isFreshEnough(
   publishedMs,
-  { nowMs, slot = null, importance = null, settings = {} },
+  { nowMs, slot = null, importance = null, settings = {}, category = null, wasSent = true },
 ) {
   if (publishedMs === null || !Number.isFinite(publishedMs)) return false;
   const ageHours = Math.max(0, (nowMs - publishedMs) / 3600000);
-  return ageHours <= maxPublishedAgeHours(slot, importance, settings);
+  return ageHours <= maxPublishedAgeHours(slot, importance, settings, { category, wasSent });
 }
 
 function storyHeadlineOf(story) {

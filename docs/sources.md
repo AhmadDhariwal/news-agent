@@ -1,6 +1,10 @@
 # News sources
 
-Terms checked on 28 and 29 December 2026. Feeds checked on 29 December 2026 from inside the cloud container (and on Render, where Dawn, Dawn Images and Independent Urdu returned HTTP 403 and were switched off without trying to work around the block): 23 sources are currently enabled, including 4 in Urdu. **Render's network can give other results than the laptop in Pakistan.** Run `npm run check-feeds` to repeat the technical part (or `npm run check-feeds:render` / `--check-feeds` on Render for disabled Render check candidates). It connects the same way as n8n, because some publishers answer other clients but refuse this one.
+Terms checked on 28 and 29 December 2026. Feeds checked on 29 December 2026 from inside the cloud container (and on Render, where Dawn, Dawn Images and Independent Urdu returned HTTP 403 and were switched off without trying to work around the block).
+
+**Render check of 31 December 2026.** The owner ran the one-time check on Render (`--check-feeds`). It tests the 50 candidates with `render_check: true` and the 3 enabled sources whose pages are read (Daily Jang, TechJuice, Express Urdu): 47 of the 53 passed. The owner then turned on 14 feeds with AI and 4 as headlines only (table below). Their `render_check` mark was removed. All other candidates stay off. The table of that run was not in this repository, so which 6 feeds failed is not recorded here.
+
+41 sources are now enabled: 27 may reach Gemini (`full`) and 14 give headlines only. **Render's network can give other results than the laptop in Pakistan.** Run `npm run check-feeds` to repeat the technical part (or `npm run check-feeds:render` / `--check-feeds` on Render for disabled Render check candidates). It connects the same way as n8n, because some publishers answer other clients but refuse this one.
 
 `full` means no restriction was found (this is not the same as written permission), so the title and snippet may go to Gemini. `headline_only` means the publisher restricts AI use or rewriting, or its position is unclear. Those headlines never reach Gemini.
 
@@ -10,14 +14,17 @@ For `headline_only` sources, the publisher's own RSS summary is shown unchanged 
 
 Multiple feeds from the same publisher share a `publisher` ID in `config/sources.json` so they count as one source in ranking:
 
-- `geo-jang`: Geo News, Geo Business, Geo Sport, Geo Entertainment, Daily Jang
-- `aaj`: Aaj News English, Aaj News Urdu
+- `geo-jang`: Geo News, Geo World, Geo Business, Geo Sport, Geo Entertainment, Daily Jang, Jang World, Jang Business, Jang Sport, Jang Entertainment
+- `aaj`: Aaj News English (and its World, Technology and Sport feeds), Aaj News Urdu (and its World, Technology and Business feeds)
 - `dawn`: Dawn, Dawn Images
 - `bbc`: BBC World, BBC Urdu
-- `express-group`: Express Urdu, The Express Tribune
+- `express-group`: Express Urdu (and its World, Business and Sport feeds), The Express Tribune
+- `dw`: DW, DW Urdu
 - `ht-media`: Hindustan Times, Mint
 - `nawaiwaqt`: Nawaiwaqt, The Nation
-- `fox-news`, `dw`, `daily-pakistan`: their own feeds
+- `fox-news`, `daily-pakistan`: their own feeds
+
+The report of every edition (`publisher_groups` in `run_log`) counts stories by these groups, not by feed.
 
 `is_major: true` marks large, independent publishers. A story that several of them report ranks higher. `ownership` marks a `government` or `state`-controlled source, and the email shows that label.
 
@@ -27,9 +34,9 @@ Checked on 29 December 2026. The page is opened only for a story that is already
 
 | Source | Pages | Why |
 | --- | --- | --- |
-| Daily Jang | on | Feed gives about 134 characters. No rule on reuse, AI or automated reading found in the [privacy page](https://jang.com.pk/privacy-policy), only "All rights reserved". robots.txt allows it |
+| Daily Jang, and Jang World, Business, Sport, Entertainment | on | Feed gives about 134 characters. No rule on reuse, AI or automated reading found in the [privacy page](https://jang.com.pk/privacy-policy), only "All rights reserved". robots.txt allows it |
 | TechJuice | on | Feed gives about 466 characters. No terms of use; the [privacy page](https://www.techjuice.pk/privacy-policy/) has no such rule. robots.txt allows it |
-| Express Urdu | on | Feed gives about 890 characters. No terms of use; the [privacy page](https://www.express.pk/privacy-policy) has no such rule. robots.txt allows it |
+| Express Urdu, and Express Urdu World, Business, Sport | on | Feed gives about 890 characters. No terms of use; the [privacy page](https://www.express.pk/privacy-policy) has no such rule. robots.txt allows it |
 | Aaj, White House, NASA | off | The feed already has the full text |
 | Geo, Global Voices | off | Could not be checked from the development network (certificate error). Their feed text is used |
 | European Commission | off | The page is empty without JavaScript |
@@ -63,7 +70,14 @@ No rule found is not the same as written permission. To stop reading pages of a 
 | Ars Technica | headline_only | off | Condé Nast User Agreement forbids AI use and subjects RSS content to the general ban on copying/reproducing | https://www.condenast.com/user-agreement |
 | Arab News | headline_only, off | off | Answers 403 with a bot check to n8n's kind of connection | https://www.arabnews.com/node/51204 |
 | Middle East Eye | headline_only, off | off | Answers 404 to n8n's kind of connection | https://www.middleeasteye.net/terms-and-conditions |
-| Render check candidates: Al Jazeera, The Hindu, The Indian Express, Hindustan Times, The Times of India, Mint, Scroll.in, India Today, The Wire | headline_only, off | off | Blocked on the development network in Pakistan. Marked `render_check: true` in `config/sources.json` and kept off until the one-time Render feed check passes and their terms are verified | See `docs/operations.md` |
+| Geo World; Jang World, Business, Sport, Entertainment | full | n/a | On since 31 December 2026, after the Render check. Same publisher and terms as Geo and Jang (`geo-jang`) | https://www.geo.tv/privacy-policy-and-tos |
+| Aaj English World, Technology, Sport; Aaj Urdu World, Technology, Business | full | n/a | On since 31 December 2026, after the Render check. Same publisher and terms as Aaj (`aaj`) | https://english.aaj.tv/privacy-policy/ |
+| Express Urdu World, Business, Sport | full | n/a | On since 31 December 2026, after the Render check. Same publisher and terms as Express Urdu (`express-group`) | https://www.express.pk/privacy-policy |
+| The Nation | headline_only | off | On since 31 December 2026, as headlines only, by the owner's choice. Same group as Nawaiwaqt, whose terms page answered 503 | https://www.nation.com.pk/ |
+| ProPakistani | headline_only | off | On since 31 December 2026, as headlines only, by the owner's choice. Terms page 404 | https://propakistani.pk/ |
+| DW Urdu | headline_only | **on** | On since 31 December 2026. Same publisher and legal notice as DW (`dw`); robots.txt blocks Google-Extended. Its own short summary is shown unchanged, as for DW | https://www.dw.com/robots.txt |
+| AllAfrica | headline_only | off | On since 31 December 2026. RSS for personal use | https://allafrica.com/ |
+| Render check candidates: Al Jazeera, The Hindu, The Indian Express, Hindustan Times, The Times of India, Mint, Scroll.in, India Today, The Wire | headline_only, off | off | Stay off. The terms of The Hindu, The Indian Express and Hindustan Times are below | See below |
 
 ## Not used
 
@@ -85,9 +99,9 @@ No rule found is not the same as written permission. To stop reading pages of a 
 | VOA, The News | Feed has no recent items |
 | France 24, Variety, Reuters, AP, CNN | Excluded in the project brief |
 
-## Possible new sources (all off, waiting for approval)
+## Possible new sources
 
-Feeds and robots.txt checked on 29 December 2026 from Pakistan. All are `enabled: false` and `render_check: true`. "Items" is the number in the feed. Repeat the check on Render before enabling, see `docs/operations.md`.
+Feeds and robots.txt checked on 29 December 2026 from Pakistan. "Items" is the number in the feed. On 31 December 2026 the owner turned on Geo World, the four Jang feeds, the six Aaj feeds, Express Urdu World, Business and Sport (with AI), and The Nation, ProPakistani, DW Urdu and AllAfrica (headlines only). Everything else in this table is still `enabled: false` and `render_check: true`.
 
 | Source | Language | Country | Feed here | Items | Terms | Suggested mode |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -123,6 +137,48 @@ Feeds and robots.txt checked on 29 December 2026 from Pakistan. All are `enabled
 | The Hindu, Indian Express, Times of India, Mint, India Today, The Wire | en | India | no connection here | ? | Not read | headline_only |
 
 Checked and not usable: Global Times, Xinhua, VOA, NIST, WHO (no recent items); China Daily, Profit, Pakistan Today, openDemocracy, ESA (404); IMF, US State Department, EEAS, State Bank of Pakistan, States Newsroom (403); UN News, RFE/RL (robots.txt); Hong Kong Free Press, The Moscow Times, The Conversation Africa (AI blocked in robots.txt, and enough other headlines); Press TV (expired certificate). UrduPoint, Samaa, TRT Urdu, Al Arabiya Urdu, Bol and Anadolu Urdu failed earlier.
+
+## Terms of three Indian publishers
+
+Read on 31 December 2026. The sites do not answer from the development network in Pakistan, so the pages were read through the Internet Archive's copy of the same addresses. **All three stay off.**
+
+### The Hindu
+
+[Terms of use](https://www.thehindu.com/termsofuse/) of THG Publishing, effective 18 January 2023, and its [RSS page](https://www.thehindu.com/rssfeeds/).
+
+| Use | Allowed? |
+| --- | --- |
+| Headline with a link | Unclear. RSS is offered for the reader's own RSS software, but robots, scripts and other automated collection of content are forbidden without written consent |
+| Summary, full text | Personal or academic use with credit. No copying, distributing, publishing or derived works for commercial or public purposes |
+| Email | Only as personal dissemination with credit, not as a distributed digest |
+| Storage | No. Caching or archiving the content is forbidden (except search engines) |
+| AI | No. Using the content to train machine learning or AI systems is forbidden |
+
+### The Indian Express
+
+[Terms and conditions](https://indianexpress.com/terms-and-conditions/) of IE Online Media Services (they also cover its RSS feeds) and its [RSS page](https://indianexpress.com/rss/).
+
+| Use | Allowed? |
+| --- | --- |
+| Headline with a link | Unclear. RSS use is "strictly for personal and non-commercial use", but automated tools, bots and scrapers are forbidden |
+| Summary, full text | No reproduction "in entirety or in part" without a syndication licence and express permission |
+| Email | Not allowed beyond personal reading |
+| Storage | No. Caching or archiving content is forbidden |
+| AI | No. Training or developing AI, and use of the content by automated systems or AI services, are forbidden |
+
+### Hindustan Times
+
+[Terms of use](https://www.hindustantimes.com/termsofuse) of HT Digital Streams. They name RSS feeds, newsletters and APIs as part of the services, and also cover Mint and Live Hindustan.
+
+| Use | Allowed? |
+| --- | --- |
+| Headline with a link | Unclear at best. Robots, spiders, crawlers and scrapers may not access, copy, cache, archive or index the services, except public search engines |
+| Summary, full text | View and share for personal, non-commercial use only. No reproducing, republishing, translating or derived works beyond the built-in share tools |
+| Email | Only through their own share tools |
+| Storage | No caching or archiving |
+| AI | No. Using content or metadata to train, fine-tune, evaluate or improve AI/ML systems needs a written licence |
+
+Summary: none of the three may reach Gemini. Collecting their headlines automatically is at least unclear for The Hindu and The Indian Express and forbidden by the Hindustan Times terms. Mint (same terms as Hindustan Times) stays off too.
 
 ## Terms of three large publishers
 
@@ -167,6 +223,6 @@ Plan for Part B: Express loads an article when it is opened, keeps it for less t
 
 ## Coverage limits
 
-- Dawn, Dawn Images and Independent Urdu return 403 from Render's network and are off (kept in `render_check` to re-test later without bypassing the block). Pakistan still has 4 working Urdu sources (`express-urdu`, `jang`, `aaj-urdu`, `bbc-urdu`).
-- India currently has one enabled source, NDTV, because the development network blocks most Indian publishers. Eight Indian candidates and the other sources in the table above are ready for the one-time Render feed check (`npm run check-feeds:render` / `--check-feeds`) and stay off until verified.
-- AI explanations come from 13 enabled feeds (9 distinct publishers): Geo/Jang (5 feeds, 1 publisher), Express Urdu, Aaj (2 feeds, 1 publisher), TechJuice, Global Voices, NASA, the European Commission and the White House. The Middle East and India appear mainly as headlines.
+- Dawn, Dawn Images and Independent Urdu return 403 from Render's network and are off (kept in `render_check` to re-test later without bypassing the block). There are 15 enabled Urdu feeds: Jang (5), Express Urdu (4) and Aaj Urdu (4) with AI, and BBC Urdu and DW Urdu as headlines.
+- India has one enabled source, NDTV (headlines only). The terms of The Hindu, The Indian Express and Hindustan Times forbid AI use (above), so they stay off.
+- AI explanations come from 27 enabled feeds of 8 independent publishers: Geo/Jang (10 feeds), Aaj (8), Express (4), TechJuice, Global Voices, NASA, the European Commission and the White House. The new feeds add world, business, technology, sport and entertainment news, but all from the same three Pakistani groups. The Middle East, India and Africa appear mainly as headlines.

@@ -1076,7 +1076,8 @@ test('both languages name the same person, and a name from an older time is refu
     1,
     'the name is in the source',
   );
-  // Other small differences between the languages stay allowed in the last try.
+  // A name that only one language has is refused in the last try too (31 December 2026). The story
+  // then keeps the original text of one report.
   const minor = {
     names: [{ english: 'Lima', urdu: 'لیما' }],
     english: {
@@ -1095,8 +1096,8 @@ test('both languages name the same person, and a name from an older time is refu
     /only one language .* names Lima/,
   );
   const lastMinor = write(minor, { articles: [urduArticle], isLastTry: true });
-  assert.deepEqual(lastMinor.refused, []);
-  assert.match(lastMinor.stories[0].note, /only one language .* names Lima/);
+  assert.deepEqual(lastMinor.stories, []);
+  assert.match(lastMinor.refused[0].reason, /only one language .* names Lima/);
 });
 
 test('the Moon, Mars and space are not put "in" a country, while space agencies and launches stay allowed', () => {
@@ -1139,13 +1140,13 @@ test('the Moon, Mars and space are not put "in" a country, while space agencies 
     'The company plans networks for outer space in India.',
     'A startup wants to run space missions in Russia.',
   ]) {
-    const res = spaceStory(badEn, 'ایک کمپنی نے پیر کو امریکی حکومت سے درخواست کی۔');
+    const res = spaceStory(badEn, 'ایک کمپنی نے امریکی حکومت سے درخواست کی۔');
     assert.match(res.refused[0]?.reason ?? '', /Moon, Mars or space "in" a country/, badEn);
   }
   // Allowed in the last try with a note.
   const lastTry = spaceStory(
     'A firm sought approval to offer communication services for moon missions in the United States.',
-    'ایک کمپنی نے پیر کو امریکی حکومت سے درخواست کی۔',
+    'ایک کمپنی نے امریکی حکومت سے درخواست کی۔',
     { options: { isLastTry: true } },
   );
   assert.deepEqual(lastTry.refused, []);
@@ -1158,10 +1159,7 @@ test('the Moon, Mars and space are not put "in" a country, while space agencies 
     'ایک کمپنی نے امریکا میں خلائی مشنز کے لیے نیٹ ورک کی اجازت مانگی۔',
     'چاند کے مشنز امریکا میں شروع کرنے کی درخواست دائر کی گئی۔',
   ]) {
-    const res = spaceStory(
-      'A company asked the American government on Monday for a network licence.',
-      badUr,
-    );
+    const res = spaceStory('A company asked the American government for a network licence.', badUr);
     assert.match(res.refused[0]?.reason ?? '', /Moon, Mars or space "in" a country/, badUr);
   }
 

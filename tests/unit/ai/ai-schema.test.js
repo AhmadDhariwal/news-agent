@@ -555,10 +555,10 @@ test('both languages have the same place, names and numbers', () => {
     /has the number 28/,
   );
   assert.match(
-    strike({ place: null, ur: without('یمن کے شہر موخا', 'یمن') }, { isLastTry: true }).stories[0]
-      .note,
+    strike({ place: null, ur: without('یمن کے شہر موخا', 'یمن') }, { isLastTry: true }).refused[0]
+      .reason,
     /names Mocha/,
-    'the fault is recorded in the last try',
+    'refused in the last try too, so the original text of one report is shown',
   );
   assert.deepEqual(
     write({ place: { english: 'Karachi, Pakistan', urdu: 'کراچی، پاکستان' } }).refused,

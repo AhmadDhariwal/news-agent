@@ -201,7 +201,132 @@ export function unequalFact(story, english, urdu) {
   if (numbers.length > 0) {
     return `only one language of the short version has the number ${numbers[0]}`;
   }
+  return unequalDates(en, ur);
+}
+
+// Days of the week and MONTH_NAMES in both languages. In Urdu a day counts only with "کو", "کے روز" or
+// a time of the day, because "ہفتہ" is also a week and "پیر" also a saint.
+const WEEKDAY_NAMES = [
+  ['monday', 'پیر'],
+  ['tuesday', 'منگل'],
+  ['wednesday', 'بدھ'],
+  ['thursday', 'جمعرات'],
+  ['friday', 'جمع(?:ہ|ے)'],
+  ['saturday', 'ہفت(?:ہ|ے)'],
+  ['sunday', 'اتوار'],
+];
+const MONTH_NAMES = [
+  ['january', 'جنوری'],
+  ['february', 'فروری'],
+  ['march', 'مارچ'],
+  ['april', 'اپریل'],
+  ['may', 'مئی'],
+  ['june', 'جون'],
+  ['july', 'جولائی'],
+  ['august', 'اگست'],
+  ['september', 'ستمبر'],
+  ['october', 'اکتوبر'],
+  ['november', 'نومبر'],
+  ['december', 'دسمبر'],
+];
+const URDU_DAY_END = '\\s*(?:کو|کے روز|کے دن|کی (?:صبح|شام|رات|دوپہر)|سے)';
+
+function datesIn(text, language) {
+  const found = new Set();
+  for (const [english, urdu] of WEEKDAY_NAMES) {
+    const day =
+      language === 'en'
+        ? new RegExp(`\\b${english}s?\\b`, 'i')
+        : new RegExp(`(?:^|\\s)${urdu}${URDU_DAY_END}(?:\\s|$|[۔،])`);
+    if (day.test(text)) found.add(english);
+  }
+  for (const [english, urdu] of MONTH_NAMES) {
+    // An English month needs a day or a year beside it: "may" and "march" are also verbs.
+    const month =
+      language === 'en'
+        ? new RegExp(`\\b\\d{1,2}\\s+${english}\\b|\\b${english}\\s+\\d{1,4}\\b`, 'i')
+        : new RegExp(`(?:^|\\s)${urdu}(?:\\s|$|[۔،])`);
+    if (month.test(text)) found.add(english);
+  }
+  return found;
+}
+
+// A day or a month that only one language names, or two different ones.
+export function unequalDates(english, urdu) {
+  const [en, ur] = [datesIn(english, 'en'), datesIn(urdu, 'ur')];
+  const onlyEnglish = [...en].filter((day) => !ur.has(day));
+  const onlyUrdu = [...ur].filter((day) => !en.has(day));
+  const name = (day) => day[0].toUpperCase() + day.slice(1);
+  if (onlyEnglish.length > 0 && onlyUrdu.length > 0)
+    return `the two languages give different dates: ${name(onlyEnglish[0])} and ${name(onlyUrdu[0])}`;
+  if (onlyEnglish.length > 0 || onlyUrdu.length > 0)
+    return `only one language of the short version gives the date ${name([...onlyEnglish, ...onlyUrdu][0])}`;
   return null;
+}
+
+// A strong verb for something that lasted only a short time: "X blocks Y" when access was cut for
+// two hours and is back.
+const STRONG_EN =
+  /\b(?:blocks?|blocked|bans?|banned|shuts? down|halts?|halted|suspends?|suspended|cuts? off|grounds?|grounded)\b/i;
+const STRONG_UR = /بلاک|پابندی|معطل|بند کر دی/;
+const SHORT_TIME_EN =
+  /\b(?:brief(?:ly)?|temporar(?:y|ily)|for (?:a few |several |about |nearly |around |almost )?(?:\d+ )?(?:minutes?|hours?)|for an hour|hours?-long|(?:was|were|has been|have been) (?:restored|resumed|reopened|lifted)|(?:later|soon|again) (?:restored|resumed|reopened|lifted|back)|back (?:online|up|to normal))\b/i;
+const SHORT_TIME_UR = /عارضی|کچھ دیر|چند (?:گھنٹ|منٹ)|مختصر|بحال|دوبارہ (?:کھول|شروع)/;
+const BRIEF_HEADLINE_EN =
+  /\b(?:brief(?:ly)?|temporar(?:y|ily)|for (?:\d+|a few|several|two|three) (?:minutes|hours?)|hours?-long|minutes?-long|restor\w*|resum\w*)\b/i;
+const BRIEF_HEADLINE_UR = /عارضی|کچھ دیر|چند (?:گھنٹ|منٹ)|مختصر|بحال/;
+
+// The headline says more than the text: a short stop is written as a lasting one.
+export function overstatedHeadline(english, urdu) {
+  const short = (content, strong, brief, briefHeadline) =>
+    strong.test(content.headline ?? '') &&
+    brief.test(content.what_happened ?? '') &&
+    !briefHeadline.test(content.headline ?? '');
+  if (
+    short(english, STRONG_EN, SHORT_TIME_EN, BRIEF_HEADLINE_EN) ||
+    short(urdu, STRONG_UR, SHORT_TIME_UR, BRIEF_HEADLINE_UR)
+  )
+    return 'the headline is stronger than the text: it was only for a short time or is already back, so the headline must say so';
+  return null;
+}
+
+// Capitalised words inside a sentence: names of people, places and organisations.
+const NAMES_EN = /(?<=[a-z,;]\s+|\s(?:the|of|in|at|by|for|to|and)\s+)[A-Z][\p{L}'’-]+/gu;
+
+// What "Why it matters" names, but the story does not explain: a person, an organisation or a
+// country that is not in the headline, the short version or the reading version. A number from the
+// source is a fact on its own; one that is not in the source is already left out.
+export function unexplainedInWhy(content) {
+  const why = content.why_it_matters ?? '';
+  if (!why) return null;
+  const story = [content.headline, content.what_happened, ...(content.reading ?? [])]
+    .filter(Boolean)
+    .join(' ');
+  const storyCountries = countriesIn(story);
+  const country = countriesIn(why).find((value) => !storyCountries.includes(value));
+  if (country) return country;
+  const name = [...why.matchAll(NAMES_EN)]
+    .map(([word]) => word)
+    .find((word) => !hasName(story, word));
+  return name ?? null;
+}
+
+const CONTRAST_EN =
+  /\b(?:sa(?:id|ys?)|report(?:s|ed)?|according to|claim(?:s|ed)?|put|puts|gave|gives|differ\w*|while|whereas|but|however|other|another|den(?:y|ies|ied)|disput\w*|contradict\w*)\b/i;
+const CONTRAST_UR = /کے مطابق|کہنا|کہا|دعو|جبکہ|لیکن|تاہم|تردید|مختلف|دوسر/;
+
+// "Reports differ" must give different facts about the main event of this story. A text about
+// another event, or one without anybody reporting something else, is left out.
+export function isOtherReport(conflicting, content, language) {
+  if (!conflicting) return false;
+  const contrast = language === 'urdu' ? CONTRAST_UR : CONTRAST_EN;
+  if (!contrast.test(conflicting)) return true;
+  const main = conceptsOf(`${content.headline} ${content.what_happened}`);
+  const words = eventWords(conflicting);
+  const sameEvent =
+    words.some((word) => main.has(word)) ||
+    numbersIn(conflicting).some((value) => numbersIn(content.what_happened ?? '').includes(value));
+  return !sameEvent;
 }
 
 export const IN_THE_WORLD =

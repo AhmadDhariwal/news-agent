@@ -1,4 +1,8 @@
-import { countBy, smallPublishersOf } from '../../../src/editions/edition-plan.js';
+import {
+  countBy,
+  countPublisherGroups,
+  smallPublishersOf,
+} from '../../../src/editions/edition-plan.js';
 import { toEmailStory } from '../../../src/editions/edition.js';
 import { buildEdition, chooseHeadlines } from '../../../src/editions/build-edition.js';
 import { renderEmail } from '../../../src/email/email-render.js';
@@ -91,6 +95,8 @@ return [
         publishers: countBy(
           sent.flatMap((story) => [...new Set(story.sources.map((source) => source.name))]),
         ),
+        // Feeds of one publisher count once: Geo with Jang, both Aaj sites, both BBC sites.
+        publisher_groups: countPublisherGroups(sent),
         only_small_publishers: countBy(sent.flatMap(smallPublishersOf)),
         without_ai: sent.filter((story) => !story.is_ai).length,
         with_why_it_matters: sent.filter((story) => story.content_en?.why_it_matters).length,

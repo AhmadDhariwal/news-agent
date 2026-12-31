@@ -18,12 +18,15 @@ import {
   hidesClaim,
   higherDeaths,
   IN_THE_WORLD,
+  isOtherReport,
   isPair,
   missingFact,
   newestOfficialDeaths,
+  overstatedHeadline,
   secondEvent,
   spaceInCountry,
   unequalFact,
+  unexplainedInWhy,
   withoutEmptySentences,
 } from './writing-facts.js';
 import {
@@ -325,6 +328,40 @@ export function validateWriting(
       ) {
         throw new Error('"Worldwide" is not a place: name a real place or none');
       }
+      // The text is what the reader sees: the short and the reading version.
+      const withReading = shorts.map((content, index) => {
+        const raw = story[['english', 'urdu'][index]]?.reading;
+        let reading = [];
+        if (Array.isArray(raw)) reading = raw.filter((part) => typeof part === 'string');
+        return { ...content, reading };
+      });
+      // Also refused in the last try: the headline must never say more than the text.
+      const overstated = overstatedHeadline(
+        ...withReading.map((content) => ({
+          headline: content.headline,
+          what_happened: [content.what_happened, ...content.reading].join(' '),
+        })),
+      );
+      if (overstated) throw new Error(overstated);
+      // "Why it matters" and "Reports differ" are not needed, so a faulty one is left out in both
+      // languages together.
+      if (
+        withReading.some((content) => unexplainedInWhy(content) !== null) ||
+        Boolean(shorts[0].why_it_matters) !== Boolean(shorts[1].why_it_matters)
+      ) {
+        shorts.forEach((content) => {
+          content.why_it_matters = null;
+        });
+      }
+      if (
+        shorts.some((content, index) =>
+          isOtherReport(content.conflicting_reports, content, ['english', 'urdu'][index]),
+        )
+      ) {
+        shorts.forEach((content) => {
+          content.conflicting_reports = null;
+        });
+      }
       const official = newestOfficialDeaths(request.articles);
       const isOldNumber =
         Number.isInteger(story.deaths) && official && !official.counts.includes(story.deaths);
@@ -356,11 +393,12 @@ export function validateWriting(
           content.conflicting_reports = null;
         });
       }
-      let note =
-        spaceInCountry(...shorts) ??
-        missingFact(story, ...shorts, request.source_text) ??
-        unequalFact(story, ...shorts);
+      let note = spaceInCountry(...shorts) ?? missingFact(story, ...shorts, request.source_text);
       if (note && (!isLastTry || mayWait)) throw new Error(note);
+      // Also refused in the last try: a place, a name, a date or a number that differs between the
+      // languages cannot be trusted. The story then keeps the original text of one report.
+      const unequal = unequalFact(story, ...shorts);
+      if (unequal) throw new Error(unequal);
       try {
         reading = checkReading(story, request, knownNumbers, isLastTry);
       } catch (error) {

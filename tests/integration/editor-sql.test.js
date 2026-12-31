@@ -92,7 +92,7 @@ test('the old Region section becomes part of World', async () => {
   assert.deepEqual(await rows(`SELECT id FROM categories WHERE id = 'region'`), []);
 });
 
-test('no new source is enabled, and pages are opened only for checked sources with full AI permission', async () => {
+test('only checked sources are on, and pages are opened only for sources with full AI permission', async () => {
   const sources = JSON.parse(
     readFileSync(new URL('../../config/sources.json', import.meta.url), 'utf8'),
   );
@@ -102,12 +102,25 @@ test('no new source is enabled, and pages are opened only for checked sources wi
   );
   for (const source of sources)
     if (source.fetch_article) assert.ok(source.ai_mode === 'full' && source.site, source.id);
+  // Turned on by the owner after the Render check of 31 December 2026. Pages are read only from
+  // the Jang and Express sites, as before.
   assert.deepEqual(
     sources
       .filter((s) => s.fetch_article && s.enabled)
       .map((s) => s.id)
       .sort(),
-    ['express-urdu', 'jang', 'techjuice'],
+    [
+      'express-urdu',
+      'express-urdu-business',
+      'express-urdu-sport',
+      'express-urdu-world',
+      'jang',
+      'jang-business',
+      'jang-entertainment',
+      'jang-sport',
+      'jang-world',
+      'techjuice',
+    ],
   );
   await assert.rejects(
     db.exec(`UPDATE sources SET fetch_article = true, site = 'bbc.co.uk' WHERE id = 'bbc-world'`),

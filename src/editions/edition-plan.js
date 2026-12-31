@@ -2,8 +2,10 @@
 import {
   coverageFactor,
   isFreshEnough,
+  isMajorLoss,
   isPicturePost,
   isReactionTitle,
+  isTradeOrPolicy,
   publishedMsOf,
   publisherOf,
   scoreStory,
@@ -20,6 +22,7 @@ const DEFAULT_SECTIONS = {
 const LEAD_CATEGORIES = ['pakistan', 'world', 'business'];
 const MAX_PER_EVENT = 2;
 const MAX_PER_SUBJECT = 2;
+const LOSS_MARGIN = 1;
 
 // The publishers of a story that no major publisher reports. A story without AI counts only for
 // the one article it shows.
@@ -35,6 +38,21 @@ export function smallPublishersOf(story) {
   }
   if (used.some((article) => article.is_major)) return [];
   return [...new Set(used.map(publisherOf))];
+}
+
+// Counts the stories of each publisher, with all feeds of one publisher as one: Geo with Jang, both
+// Aaj sites, both BBC sites. `coverage` gives the publisher of each source name.
+export function countPublisherGroups(stories) {
+  const groupOf = new Map(
+    stories.flatMap((story) =>
+      (story.coverage ?? []).map((source) => [source.name, source.publisher ?? source.name]),
+    ),
+  );
+  return countBy(
+    stories.flatMap((story) => [
+      ...new Set((story.sources ?? []).map((source) => groupOf.get(source.name) ?? source.name)),
+    ]),
+  );
 }
 
 // An event, not a comment about one. Gemini says it when it writes the story, and clear titles are
@@ -81,6 +99,8 @@ export function planEdition(
           slot,
           importance: story.importance,
           settings,
+          category: story.category,
+          wasSent: Boolean(story.was_sent),
         })
       )
         reasons.set(story, 'too old');
@@ -155,13 +175,22 @@ export function planEdition(
   const explained = ranked.filter(canBeExplained);
   const important = explained.filter((story) => LEAD_CATEGORIES.includes(story.category));
   // Without any AI text the email still needs a first story.
-  const lead =
+  let lead =
     important.find(isEvent) ??
     explained.find(isEvent) ??
     important[0] ??
     explained[0] ??
     ranked.find((story) => LEAD_CATEGORIES.includes(story.category) && isEvent(story)) ??
     ranked[0];
+  // Many deaths or a disaster lead before a decision about trade or rules of about the same
+  // importance (at most one point lower), also when the decision is newer.
+  if (lead && isTradeOrPolicy(lead) && !isMajorLoss(lead)) {
+    const loss = important.find(
+      (story) =>
+        isEvent(story) && isMajorLoss(story) && story.importance >= lead.importance - LOSS_MARGIN,
+    );
+    if (loss) lead = loss;
+  }
   if (lead) {
     chosen.push(lead);
     // Every section gets its minimum first. Pakistan is balanced by subject, unless too few stories
