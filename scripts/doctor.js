@@ -13,7 +13,7 @@ import {
 
 const env = readEnvFile('.env');
 
-/** Logs in to Gmail and leaves again. */
+// Logs in to Gmail and leaves again.
 function checkGmail() {
   return new Promise((resolve, reject) => {
     const login = Buffer.from(
@@ -28,20 +28,17 @@ function checkGmail() {
       if (!code) return;
       if (code.startsWith('5')) {
         socket.destroy();
-        reject(
-          new Error(
-            code === '535'
-              ? 'Gmail refuses the login. Create a new App Password for the GMAIL_USER account'
-              : `Gmail answered ${code}`,
-          ),
-        );
+        let message = `Gmail answered ${code}`;
+        if (code === '535') {
+          message = 'Gmail refuses the login. Create a new App Password for the GMAIL_USER account';
+        }
+        reject(new Error(message));
       } else if (code === '221') resolve('login works');
       else socket.write(`${commands.shift()}\r\n`);
     });
   });
 }
 
-/** @param {string} url */
 async function checkTables(url) {
   const db = connectReadOnly(url);
   try {
@@ -58,7 +55,6 @@ async function checkTables(url) {
   }
 }
 
-/** @type {Array<[string, () => Promise<string>]>} */
 const checks = [
   [
     '.env',
@@ -123,10 +119,13 @@ const results = await Promise.all(
     try {
       return { name, ok: true, text: await check() };
     } catch (error) {
-      return { name, ok: false, text: redact(/** @type {Error} */ (error).message, env) };
+      return { name, ok: false, text: redact(error.message, env) };
     }
   }),
 );
-for (const { name, ok, text } of results)
-  console.log(`${ok ? 'OK  ' : 'FAIL'} ${name.padEnd(17)} ${text}`);
+for (const { name, ok, text } of results) {
+  let status = 'FAIL';
+  if (ok) status = 'OK  ';
+  console.log(`${status} ${name.padEnd(17)} ${text}`);
+}
 if (results.some(({ ok }) => !ok)) process.exitCode = 1;

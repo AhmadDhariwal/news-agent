@@ -1,8 +1,6 @@
 // Reads and applies robots.txt (RFC 9309).
 
-/** @param {string} text */
 export function parseRobots(text) {
-  /** @type {Array<{ agents: string[], rules: Array<{ allow: boolean, path: string }> }>} */
   const groups = [];
   let readingAgents = false;
   for (const line of text.split(/\r?\n/)) {
@@ -22,15 +20,11 @@ export function parseRobots(text) {
   return groups;
 }
 
-/**
- * The longest matching rule wins, and "allow" wins a tie.
- * @param {ReturnType<typeof parseRobots>} groups
- * @param {string} agent
- * @param {string} path
- */
+// The longest matching rule wins, and "allow" wins a tie.
 export function isAllowed(groups, agent, path) {
   const own = groups.filter((group) => group.agents.includes(agent));
-  const used = own.length > 0 ? own : groups.filter((group) => group.agents.includes('*'));
+  let used = own;
+  if (used.length === 0) used = groups.filter((group) => group.agents.includes('*'));
   const matches = used
     .flatMap((group) => group.rules)
     .filter((rule) => {

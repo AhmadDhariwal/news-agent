@@ -29,7 +29,7 @@ const SHORT_NAMES = [
 ];
 const EDGE = ['(?<![\\p{L}\\p{N}])', '(?![\\p{L}\\p{N}])'];
 
-/** @param {string} before Pattern in front of the name. @param {string} after Pattern behind it. */
+// Wraps each agency name with regex patterns before and after it.
 function patterns(before, after) {
   return [
     ...LONG_NAMES.map(([name, words]) => ({
@@ -56,12 +56,11 @@ const IN_TEXT = [
   ...patterns('(?:[Ii]nputs?|[Aa]dditional reporting) (?:from|by)\\s+', ''),
 ];
 
-/**
- * @param {{ author?: string | null, text?: string | null }} article
- * @returns {string | null} The name of the agency.
- */
+// Returns the credited agency name, or null when none is found.
 export function agencyOf({ author, text }) {
   const credit = IN_AUTHOR.find(({ pattern }) => pattern.test(author ?? ''));
   if (credit) return credit.name;
-  return IN_TEXT.find(({ pattern }) => pattern.test(text ?? ''))?.name ?? null;
+  const inText = IN_TEXT.find(({ pattern }) => pattern.test(text ?? ''));
+  if (inText) return inText.name;
+  return null;
 }

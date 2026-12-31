@@ -10,16 +10,14 @@ export const DEATHS = /\b(?:kill(?:s|ed|ing)?|dead|die[sd]?|deaths?|casualties|f
 const COUNTED_DEATHS =
   /\b(?:\d[\d,]*|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozens?)\b(?:\W+\w+){0,4}\W+(?:killed|dead|died|deaths?|fatalities)\b|\b(?:killed|killing|death toll|deaths?)\b(?:\W+\w+){0,4}\W+(?:\d[\d,]*|two|three|four|five|six|seven|eight|nine|ten)\b|(?:\d+|دو|تین|چار|پانچ|چھ|سات|آٹھ|نو|دس)\s+(?:\S+\s+){0,3}(?:ہلاک|جاں بحق|جان کی بازی|موت|اموات|کی جان)/i;
 
-/**
- * What the reader must find in the short version: the subject of a reaction, and the number of
- * deaths.
- * @param {any} story @param {any} english @param {any} urdu Checked texts. @param {string} source
- * @returns {string | null} What is missing.
- */
+// What the reader must find in the short version: the subject of a reaction, and the death count.
+// Returns what is missing, or null.
 export function missingFact(story, english, urdu, source) {
   const short = `${english.headline} ${english.what_happened}`;
   if (story.kind === 'reaction') {
-    const subject = [...conceptsOf(typeof story.reaction_to === 'string' ? story.reaction_to : '')];
+    let reactionTo = '';
+    if (typeof story.reaction_to === 'string') reactionTo = story.reaction_to;
+    const subject = [...conceptsOf(reactionTo)];
     const inText = conceptsOf(short);
     if (
       subject.length === 0 ||
@@ -48,14 +46,10 @@ export function missingFact(story, english, urdu, source) {
   return null;
 }
 
-/**
- * True when a text has the name, also with another ending: "Houthi" and "Houthis". "Havana, Cuba"
- * needs both parts.
- * @param {string} text
- * @param {unknown} name
- */
+// True when a text has the name, also with another ending: "Houthi" and "Houthis".
+// "Havana, Cuba" needs both parts.
 function hasName(text, name) {
-  const wordsOf = (/** @type {string} */ value) =>
+  const wordsOf = (value) =>
     normalizeTitle(value.replace(/\b([A-Z])\.([A-Z])\b\.?/g, '$1$2'))
       .split(' ')
       .filter(Boolean);
@@ -66,29 +60,26 @@ function hasName(text, name) {
     .filter((part) => part.length > 0)
     .every((part) => {
       const long = part.filter((word) => word.length > 2);
-      return (long.length > 0 ? long : part).some((word) =>
-        words.some((other) => other.startsWith(word.length > 3 ? word.slice(0, -1) : word)),
-      );
+      let targets = part;
+      if (long.length > 0) targets = long;
+      return targets.some((word) => {
+        let stem = word;
+        if (word.length > 3) stem = word.slice(0, -1);
+        return words.some((other) => other.startsWith(stem));
+      });
     });
 }
 
-/** @param {any} pair @returns {boolean} */
 export const isPair = (pair) =>
   [pair?.english, pair?.urdu].every(
     (name) => typeof name === 'string' && name.trim() !== '' && !NOTHING.test(name.trim()),
   );
 
-/** "Worldwide" is not a place. @param {any} story */
+// "Worldwide" is not a place.
 export const hasPlace = (story) =>
   isPair(story.place) && !isVaguePlace(story.place.english) && !isVaguePlace(story.place.urdu);
 
-/**
- * A claim of one side needs its name and a word such as "say" in the headline and in the first
- * sentence.
- * @param {any} story
- * @param {any} english
- * @param {any} urdu Checked texts.
- */
+// A claim of one side needs its name and a word such as "say" in the headline and first sentence.
 export function hidesClaim(story, english, urdu) {
   // What a side says about its own action, such as "we bombed Havana", is not disputed.
   if (!isPair(story.claim_by) || story.claim_about === 'own_reason') return false;
@@ -102,25 +93,22 @@ export function hidesClaim(story, english, urdu) {
   );
 }
 
-/**
- * Gemini knows who had an office before, and can write that name instead of the one in the source.
- * Refused in the last try too, so the story keeps the original text of one report.
- * @param {any} story @param {any} english @param {any} urdu Checked texts. @param {string} source
- * @returns {string | null}
- */
+// Gemini knows who had an office before, and can write that name instead of the one in the source.
+// Refused in the last try too, so the story keeps the original text of one report.
 export function differentPeople(story, english, urdu, source) {
   const en = `${english.headline} ${english.what_happened}`;
-  const other = (Array.isArray(story.names) ? story.names : [])
+  let names = [];
+  if (Array.isArray(story.names)) names = story.names;
+  const other = names
     .filter(isPair)
     .find(
-      (/** @type {any} */ pair) =>
+      (pair) =>
         hasName(en, pair.english) &&
         !hasName(source, pair.english) &&
         areOtherNames(pair.english, pair.urdu),
     );
-  return other
-    ? `the two languages name different people: ${other.english} and ${other.urdu}. Use the name in the source`
-    : null;
+  if (!other) return null;
+  return `the two languages name different people: ${other.english} and ${other.urdu}. Use the name in the source`;
 }
 
 const MOON_SIGHTING_EN =
@@ -137,13 +125,9 @@ const SPACE_AFTER_IN_UR =
 const SPACE_BEFORE_IN_UR =
   /(?:^|\s)(?:(?:چاند|قمری|مریخ)(?:\s+(?:کے|کی|کا|پر|گرد|مشن|مشنز|مدار|سطح|لینڈنگ|بیس|اڈا|اڈے|نیٹ|ورک|مہم|مہمات|سیٹلائٹ|سیٹلائٹس|خدمات|مواصلات)){0,3}|(?:بیرونی|گہری)\s+خلا|خلا\s+میں|خلائی\s+(?:مشن|مشنز|سفر|پرواز|پروازیں|اسٹیشن|نیٹ|ورک|مواصلات|مہم|مہمات|سیٹلائٹ|سیٹلائٹس|مدار|خدمات))$/;
 
-/**
- * Finds a text that puts the Moon, Mars or space "in" a country, such as
- * "moon missions in the United States" or "امریکا میں چاند کے مشنز".
- * Phrases such as "the US space agency" or "launched from Florida" stay allowed.
- * @param {any} english @param {any} urdu Checked texts.
- * @returns {string | null}
- */
+// Finds a text that puts the Moon, Mars or space "in" a country, such as
+// "moon missions in the United States" or "امریکا میں چاند کے مشنز".
+// Phrases such as "the US space agency" or "launched from Florida" stay allowed.
 export function spaceInCountry(english, urdu) {
   const spaceError =
     'do not put the Moon, Mars or space "in" a country: name the country with the agency, ' +
@@ -186,18 +170,12 @@ export function spaceInCountry(english, urdu) {
   return null;
 }
 
-/**
- * The place, and names and numbers that only one language has.
- * @param {any} story
- * @param {any} english
- * @param {any} urdu Checked texts.
- * @returns {string | null}
- */
+// The place, and names and numbers that only one language has.
 export function unequalFact(story, english, urdu) {
   const [en, ur] = [english, urdu].map((content) => `${content.headline} ${content.what_happened}`);
   // A reader in Pakistan knows where Rawalpindi is, and that a petrol price is for Pakistan.
   // "The American government" also says where: a country counts in every form.
-  const isPlaceIn = (/** @type {string} */ text, /** @type {string} */ place) =>
+  const isPlaceIn = (text, place) =>
     place
       .replace(/[,،]\s*(?:Pakistan|پاکستان)\s*$/i, '')
       .split(/[,،]/)
@@ -210,56 +188,47 @@ export function unequalFact(story, english, urdu) {
     hasPlace(story) &&
     !/^\s*Pakistan\s*$/i.test(story.place.english) &&
     !(isPlaceIn(en, story.place.english) && isPlaceIn(ur, story.place.urdu))
-  )
+  ) {
     return `the short version does not say in both languages where it happened: ${story.place.english}`;
-  const name = (Array.isArray(story.names) ? story.names : [])
+  }
+  let names = [];
+  if (Array.isArray(story.names)) names = story.names;
+  const name = names
     .filter(isPair)
-    .find((/** @type {any} */ pair) => hasName(en, pair.english) !== hasName(ur, pair.urdu));
+    .find((pair) => hasName(en, pair.english) !== hasName(ur, pair.urdu));
   if (name) return `only one language of the short version names ${name.english}`;
   const numbers = unequalNumbers(en, ur);
-  return numbers.length > 0
-    ? `only one language of the short version has the number ${numbers[0]}`
-    : null;
+  if (numbers.length > 0) {
+    return `only one language of the short version has the number ${numbers[0]}`;
+  }
+  return null;
 }
 
 export const IN_THE_WORLD =
   /\b(?:in|at|across) (?:Worldwide|Global(?:ly)?|International|Various (?:countries|places|locations))\b|(?:عالمی سطح|دنیا بھر|بین الاقوامی) میں میں/i;
 const COUNTRY_CONCEPTS = new Set(allCountries().map(({ id }) => id));
-/**
- * The words that tell one event from another. A country alone does not: two events can both be in
- * Cuba.
- * @param {string} text
- */
+// The words that tell one event from another. A country alone does not: two events can both be in
+// Cuba.
 const eventWords = (text) => [...conceptsOf(text)].filter((word) => !COUNTRY_CONCEPTS.has(word));
-/** @param {string[]} words @param {Set<string>} text */
 const partIn = (words, text) =>
   words.filter((word) => text.has(word)).length / Math.max(1, words.length);
 
-/**
- * One story is about one main event. A sentence that only another report supports, a report that
- * says nothing about the headline, is a second event. It may stay when a report about the headline
- * also tells it.
- * @param {any} story
- * @param {any} english
- * @param {any} urdu Checked texts.
- * @param {import('./writing-validation.js').StoryRequest['articles']} articles
- * @returns {string | null} The sentence about the second event.
- */
+// One story is about one main event. A sentence that only another report supports, a report that
+// says nothing about the headline, is a second event. It may stay when a report about the headline
+// also tells it. Returns the sentence about the second event, or null.
 export function secondEvent(story, english, urdu, articles = []) {
   if (articles.length < 2) return null;
-  for (const [content, language] of /** @type {const} */ ([
+  for (const [content, language] of [
     [english, 'en'],
     [urdu, 'ur'],
-  ])) {
+  ]) {
     const texts = articles
       .filter((article) => article.language === language)
       .map(({ title, text }) => conceptsOf(`${title}\n${text}`));
     // "Former envoy loses citizenship as US strikes Cuba" can already be two events.
-    const [first, ...clauses] = content.headline.split(
-      language === 'en'
-        ? /[;:]\s|,? \b(?:as|while|amid|and|after)\b /
-        : /[؛;:]\s| (?:جبکہ|اور|جب کہ) /,
-    );
+    let splitPattern = /[؛;:]\s| (?:جبکہ|اور|جب کہ) /;
+    if (language === 'en') splitPattern = /[;:]\s|,? \b(?:as|while|amid|and|after)\b /;
+    const [first, ...clauses] = content.headline.split(splitPattern);
     const main = eventWords(first);
     if (texts.length < 2 || main.length < 2) continue;
     const own = texts.filter((text) => partIn(main, text) >= 0.6);
@@ -267,8 +236,10 @@ export function secondEvent(story, english, urdu, articles = []) {
     if (own.length === 0 || others.length === 0) continue;
     const strange = [...clauses, ...sentencesOf(content.what_happened ?? '')].find((sentence) => {
       const words = eventWords(sentence);
+      let minWords = 3;
+      if (clauses.includes(sentence)) minWords = 2;
       return (
-        words.length >= (clauses.includes(sentence) ? 2 : 3) &&
+        words.length >= minWords &&
         others.some((text) => partIn(words, text) >= 0.6) &&
         own.every((text) => partIn(words, text) < 0.4)
       );
@@ -282,15 +253,16 @@ export function secondEvent(story, english, urdu, articles = []) {
   if (
     words.length < 2 ||
     partIn(words, conceptsOf(`${english.headline} ${english.what_happened}`)) < 0.5
-  )
+  ) {
     return null;
+  }
   const link = articles.find(({ id }) => id === second.connected_by);
   if (!link) return second.event;
   const text = conceptsOf(`${link.title}\n${link.text}`);
-  return link.language === 'en' &&
-    (partIn(words, text) < 0.4 || partIn(eventWords(english.headline), text) < 0.3)
-    ? second.event
-    : null;
+  const linkMissesEvent =
+    partIn(words, text) < 0.4 || partIn(eventWords(english.headline), text) < 0.3;
+  if (link.language === 'en' && linkMissesEvent) return second.event;
+  return null;
 }
 
 const NUMBER = '\\d[\\d,]*';
@@ -308,7 +280,7 @@ const DEATH_COUNTS = [
     'gu',
   ),
 ];
-/** The numbers of deaths that a text gives in digits. @param {string} text */
+// The numbers of deaths that a text gives in digits.
 const deathCounts = (text) =>
   DEATH_COUNTS.flatMap((pattern) =>
     [...text.matchAll(pattern)].map((match) => Number(match[1].replace(/,/g, ''))),
@@ -316,35 +288,25 @@ const deathCounts = (text) =>
 const OFFICIAL =
   /\b(?:officials?|police|government|ministry|minister|authorit(?:y|ies)|army|military|rescue|PDMA|NDMA|hospital|governor|spokes\w+|civil defen[cs]e)\b|حکام|پولیس|حکومت|وزارت|وزیر|انتظامیہ|فوج|ریسکیو|پی ڈی ایم اے|این ڈی ایم اے|اسپتال|ہسپتال|ترجمان/i;
 
-/**
- * The newest report with an official number of deaths, when its title or first sentences give one.
- * @param {import('./writing-validation.js').StoryRequest['articles']} articles
- */
+// The newest report with an official number of deaths, when its title or first sentences give one.
 export function newestOfficialDeaths(articles = []) {
   for (const { title, text, source } of [...articles].sort(
     (a, b) => b.published_ms - a.published_ms,
   )) {
     const start = [title, ...sentencesOf(text).slice(0, 4)];
     const counts = start.flatMap(deathCounts);
-    if (counts.length > 0 && start.some((sentence) => OFFICIAL.test(sentence)))
+    if (counts.length > 0 && start.some((sentence) => OFFICIAL.test(sentence))) {
       return { counts, source };
+    }
   }
   return null;
 }
 
-/**
- * A short sentence when another report gives more deaths than the official number. Names and
- * numbers are checked here.
- * @param {any} story @param {import('./writing-validation.js').StoryRequest} request
- * @returns {{ number: number, english: string, urdu: string } | null}
- */
+// A short sentence when another report gives more deaths than the official number.
+// Names and numbers are checked here.
 export function higherDeaths(story, { articles = [] }) {
   if (!Number.isInteger(story.deaths) || story.deaths < 1) return null;
-  const sentence = (
-    /** @type {number} */ number,
-    /** @type {string} */ en,
-    /** @type {string} */ ur,
-  ) => ({
+  const sentence = (number, en, ur) => ({
     number,
     english: `${en} reports ${number} deaths.`,
     urdu: `${ur} کے مطابق ${number} افراد ہلاک ہوئے۔`,
@@ -364,7 +326,8 @@ export function higherDeaths(story, { articles = [] }) {
     .flatMap(({ title, source }) => deathCounts(title).map((number) => ({ number, source })))
     .filter(({ number }) => number > story.deaths && number <= story.deaths * 5)
     .sort((a, b) => b.number - a.number);
-  return highest ? sentence(highest.number, highest.source, highest.source) : null;
+  if (!highest) return null;
+  return sentence(highest.number, highest.source, highest.source);
 }
 
 // Such a sentence says nothing. A short text with one fact is good enough.
@@ -375,13 +338,8 @@ const EMPTY_SENTENCE =
 const OTHER_EVENT =
   /^(?:Meanwhile|Separately|Elsewhere|In (?:a separate|another|an unrelated)\b)|^(?:دریں اثنا|الگ سے|علیحدہ (?:سے|واقع)|ایک (?:الگ|علیحدہ)|الگ واقع|ایک اور واقع)/;
 
-/**
- * Empty sentences and sentences about another event go in both languages together. The first
- * sentence always stays.
- * @param {string} english
- * @param {string} urdu
- * @param {string} headline
- */
+// Empty sentences and sentences about another event go in both languages together.
+// The first sentence always stays.
 export function withoutEmptySentences(english, urdu, headline) {
   const [en, ur] = [sentencesOf(english), sentencesOf(urdu)];
   if (en.length !== ur.length) return { english, urdu };

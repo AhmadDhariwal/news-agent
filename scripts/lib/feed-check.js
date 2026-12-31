@@ -10,16 +10,12 @@ export const USER_AGENT = 'news-agent/1.0 (personal RSS reader)';
 const ACCEPT = 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*';
 const AI_TRAINING_AGENT = 'google-extended';
 
-/**
- * Downloads the way n8n does: HTTP/1.1 and a new connection each time. Some publishers refuse this
- * kind of client but answer Node's own fetch, so a check with fetch would be wrong.
- * @param {string} url
- * @param {number} [redirects]
- * @returns {Promise<{ status: number, text: string }>}
- */
+// Downloads the way n8n does: HTTP/1.1 and a new connection each time. Some publishers refuse this
+// kind of client but answer Node's own fetch, so a check with fetch would be wrong.
 function download(url, redirects = 5) {
   return new Promise((resolve, reject) => {
-    const client = url.startsWith('https:') ? https : http;
+    let client = http;
+    if (url.startsWith('https:')) client = https;
     const request = client.get(
       url,
       { agent: false, headers: { 'User-Agent': USER_AGENT, Accept: ACCEPT } },
@@ -44,12 +40,8 @@ function download(url, redirects = 5) {
   });
 }
 
-/**
- * Returns what the one-time check on Render tests: the disabled candidates, and enabled sources
- * whose pages are read.
- * @template {{ render_check?: boolean, fetch_article?: boolean, ai_mode: string }} T
- * @param {T[]} sources
- */
+// Returns what the one-time check on Render tests: the disabled candidates, and enabled sources
+// whose pages are read.
 export function selectRenderCandidates(sources) {
   return sources.filter(
     (source) =>
@@ -58,20 +50,14 @@ export function selectRenderCandidates(sources) {
   );
 }
 
-/**
- * Checks one source: robots rules, valid feed, and an item from the last 48 hours.
- * @param {{ feed_url: string, ai_mode: string }} source
- * @param {number} nowMs
- * @param {{ fetchUrl?: (url: string) => Promise<{ status: number, text: string }> }} [options]
- * @returns {Promise<{ ok: boolean, detail: string, aiAllowed?: boolean, items?: number,
- *   feedText?: string }>}
- */
+// Checks one source: robots rules, valid feed, and an item from the last 48 hours.
 export async function checkSource(source, nowMs, { fetchUrl = download } = {}) {
   try {
     const url = new URL(source.feed_url);
     const robots = await fetchUrl(`${url.origin}/robots.txt`);
     if (robots.status >= 500) return { ok: false, detail: `robots.txt returned ${robots.status}` };
-    const groups = robots.status === 200 ? parseRobots(robots.text) : [];
+    let groups = [];
+    if (robots.status === 200) groups = parseRobots(robots.text);
     const path = url.pathname + url.search;
     if (!isAllowed(groups, 'news-agent', path))
       return { ok: false, detail: 'robots.txt does not allow this feed' };
@@ -114,18 +100,13 @@ export async function checkSource(source, nowMs, { fetchUrl = download } = {}) {
       detail: `${items.length} items, newest ${newest.toFixed(1)}h old, ${aiNote}, summary ${summaryLen} chars`,
     };
   } catch (error) {
-    const { code, message } = /** @type {Error & { code?: string }} */ (error);
+    const { code, message } = error;
     return { ok: false, detail: `no connection (${code ?? message})` };
   }
 }
 
-/**
- * Reads one real article page with the same rules as the live system. Only the length is reported,
- * never the text.
- * @param {any} source
- * @param {string} feedText
- * @param {ReturnType<typeof createDownload>} downloadPage
- */
+// Reads one real article page with the same rules as the live system. Only the length is reported,
+// never the text.
 async function checkPage(source, feedText, downloadPage) {
   // Agency articles are not opened, so a few articles are tried until one page was read.
   const jobs = parseFeed(feedText)
@@ -155,45 +136,42 @@ async function checkPage(source, feedText, downloadPage) {
   return `page: ${note}`;
 }
 
-/**
- * @param {any[]} results From checkSourcesReport. One line per source, for the owner's decision.
- */
+// Formats results from checkSourcesReport as one line per source, for the owner's decision.
 export function candidateTable(results) {
   const rows = [
     ['name', 'lang', 'country', 'category', 'feed', 'items', 'page', 'terms', 'suggested mode'],
-    ...results.map(({ source, ok, items, detail, page }) => [
+  ];
+  for (const { source, ok, items, detail, page } of results) {
+    let feedStatus = `FAIL ${detail}`.slice(0, 48);
+    if (ok) feedStatus = 'ok';
+    let suggestedMode = source.ai_mode;
+    if (source.ownership) suggestedMode += ` (${source.ownership})`;
+    if (source.enabled) suggestedMode += ' (already on)';
+    rows.push([
       source.name,
       source.language,
       source.country ?? '',
       source.category_hint,
-      ok ? 'ok' : `FAIL ${detail}`.slice(0, 48),
+      feedStatus,
       String(items ?? 0),
       page ?? '-',
       source.terms ?? 'see docs/sources.md',
-      source.ai_mode +
-        (source.ownership ? ` (${source.ownership})` : '') +
-        (source.enabled ? ' (already on)' : ''),
-    ]),
-  ];
+      suggestedMode,
+    ]);
+  }
   return rows.map((cells) => cells.join(' | '));
 }
 
-/**
- * Checks a list of sources and builds human-readable report lines.
- * @param {any[]} sources
- * @param {number} nowMs
- * @param {{ fetchUrl?: (url: string) => Promise<{ status: number, text: string }>,
- *   downloadPage?: ReturnType<typeof createDownload>, withPages?: boolean }} [options]
- */
+// Checks a list of sources and builds human-readable report lines.
 export async function checkSourcesReport(sources, nowMs, options = {}) {
   const { withPages = false, downloadPage = createDownload({ http, https, dns }) } = options;
   const results = await Promise.all(
     sources.map(async (source) => {
       const { feedText = '', ...result } = await checkSource(source, nowMs, options);
-      const page =
-        withPages && result.ok && source.fetch_article
-          ? await checkPage(source, feedText, downloadPage)
-          : null;
+      let page = null;
+      if (withPages && result.ok && source.fetch_article) {
+        page = await checkPage(source, feedText, downloadPage);
+      }
       return { source, ...result, page };
     }),
   );

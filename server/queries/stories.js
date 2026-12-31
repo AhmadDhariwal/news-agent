@@ -1,24 +1,21 @@
-/** @typedef {import('./editions.js').Db} Db */
 export const PAGE_SIZE = 20;
 
-/** @param {Db} db @param {string} id */
 export async function categoryExists(db, id) {
   const { rows } = await db.query('SELECT 1 FROM categories WHERE id = $1', [id]);
   return rows.length > 0;
 }
 
-/**
- * The newest version of each story, newest story first. `total` counts all matching stories and
- * `new_total` those saved after `since`, so both numbers stay right on every page.
- * @param {Db} db
- * @param {any} filter
- */
+// The newest version of each story, newest story first. total counts all matching stories and
+// new_total counts those saved after since, so both numbers stay right on every page.
 export async function listStories(
   db,
   { category, search, page, region, country, topic, date, sort, ids, since, only },
 ) {
   // % and _ are wildcards in LIKE, so they are escaped.
-  const pattern = search === null ? null : `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+  let pattern = null;
+  if (search !== null) {
+    pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+  }
   const matching = `
     d.status = 'active'
     AND d.version = (
@@ -58,6 +55,10 @@ export async function listStories(
      WHERE ${matching}`,
     [...values, since],
   );
+  let createdAfter = null;
+  if (only === 'new') {
+    createdAfter = since;
+  }
   const { rows: stories } = await db.query(
     `SELECT
        story_id::int,
@@ -84,7 +85,7 @@ export async function listStories(
        published_at DESC,
        story_id DESC
      LIMIT $10 OFFSET $11`,
-    [...values, only === 'new' ? since : null, PAGE_SIZE, (page - 1) * PAGE_SIZE],
+    [...values, createdAfter, PAGE_SIZE, (page - 1) * PAGE_SIZE],
   );
   let countries = [];
   if (ids === null && category === 'world') {

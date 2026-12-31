@@ -24,21 +24,22 @@ export const URDU_ATTRIBUTION = /کے مطابق|کہنا|کہا|کہتے|دعو
 const languageSchema = {
   type: 'object',
   properties: Object.fromEntries(
-    TEXT_FIELDS.map((field) => [
-      field,
-      { type: REQUIRED_TEXT.includes(field) ? 'string' : ['string', 'null'] },
-    ]),
+    TEXT_FIELDS.map((field) => {
+      let type = ['string', 'null'];
+      if (REQUIRED_TEXT.includes(field)) type = 'string';
+      return [field, { type }];
+    }),
   ),
   required: [...REQUIRED_TEXT, 'reading'],
 };
-/** @type {any} */ (languageSchema.properties).reading = {
+languageSchema.properties.reading = {
   type: 'array',
   items: { type: 'string' },
 };
 
 export const SECTIONS = ['pakistan', 'world', 'business', 'technology', 'sport', 'entertainment'];
 
-/** One name in both languages. */
+// One name in both languages.
 const pairSchema = {
   type: 'object',
   properties: { english: { type: 'string' }, urdu: { type: 'string' } },

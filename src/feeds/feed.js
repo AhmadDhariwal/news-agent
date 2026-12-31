@@ -12,7 +12,7 @@ import {
 
 const MAX_ITEMS = 150;
 
-/** @param {string} xml @param {string[]} names The first tag that has text wins. */
+// Returns the contents of the first matching tag that has non-empty text.
 function tagText(xml, names) {
   for (const name of names) {
     const match = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}\\s*>`, 'i').exec(xml);
@@ -21,22 +21,21 @@ function tagText(xml, names) {
   return '';
 }
 
-/** @param {string} tag @param {string} name */
 function attribute(tag, name) {
   const match = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(tag);
-  return match ? decodeEntities(match[1] ?? match[2]) : '';
+  if (!match) return '';
+  return decodeEntities(match[1] ?? match[2]);
 }
 
-/** @param {string} item */
 function itemLink(item) {
   const text = htmlToText(tagText(item, ['link']));
   if (text) return text;
   const links = item.match(/<link\s[^>]*>/gi) ?? [];
   const page = links.find((tag) => ['', 'alternate'].includes(attribute(tag, 'rel')));
-  return page ? attribute(page, 'href') : '';
+  if (!page) return '';
+  return attribute(page, 'href');
 }
 
-/** @param {string} item */
 function itemImage(item) {
   const tags = item.match(/<(?:media:content|media:thumbnail|enclosure)\s[^>]*>/gi) ?? [];
   const media = tags.find(
@@ -48,48 +47,43 @@ function itemImage(item) {
   const inline = /<img\s[^>]*>/i.exec(
     decodeEntities(tagText(item, ['description', 'summary', 'content:encoded'])),
   );
-  return inline ? attribute(inline[0], 'src') : '';
+  if (!inline) return '';
+  return attribute(inline[0], 'src');
 }
 
 const TEXT_TAGS = ['description', 'summary', 'content:encoded', 'content'];
 
-/**
- * WordPress adds a last sentence to every summary: "The post ... appeared first on ...".
- * @param {string} html
- */
+// WordPress adds a last sentence to every summary: "The post ... appeared first on ...".
 const cleanText = (html) =>
   htmlToText(html).replace(
     /\s*The post .{1,300} (?:appeared|first appeared) (?:first )?on .{1,80}$/,
     '',
   );
 
-/** @param {string} xml */
 export function parseFeed(xml) {
   const items = xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1\s*>/gi) ?? [];
-  return items.slice(0, MAX_ITEMS).map((item) => ({
-    title: htmlToText(tagText(item, ['title'])),
-    url: itemLink(item),
-    text: cleanText(tagText(item, TEXT_TAGS)),
+  return items.slice(0, MAX_ITEMS).map((item) => {
     // Some feeds have a short description and the whole article in another field.
-    fullText: TEXT_TAGS.map((tag) => cleanText(tagText(item, [tag]))).reduce(
-      (longest, text) => (text.length > longest.length ? text : longest),
-      '',
-    ),
-    author: htmlToText(tagText(item, ['dc:creator', 'author'])),
-    image: itemImage(item),
-    date: htmlToText(tagText(item, ['pubDate', 'dc:date', 'published', 'updated'])),
-  }));
+    let fullText = '';
+    for (const tag of TEXT_TAGS) {
+      const candidate = cleanText(tagText(item, [tag]));
+      if (candidate.length > fullText.length) fullText = candidate;
+    }
+    return {
+      title: htmlToText(tagText(item, ['title'])),
+      url: itemLink(item),
+      text: cleanText(tagText(item, TEXT_TAGS)),
+      fullText,
+      author: htmlToText(tagText(item, ['dc:creator', 'author'])),
+      image: itemImage(item),
+      date: htmlToText(tagText(item, ['pubDate', 'dc:date', 'published', 'updated'])),
+    };
+  });
 }
 
-/**
- * Turns one feed into rows for the articles table. Only 500 characters of text are kept: from the
- * longest field when
- * the source may go to AI, otherwise from the publisher's own summary, because that one is shown
- * unchanged.
- * @param {string} xml
- * @param {{ language: string, ai_mode?: string }} source
- * @param {{ nowMs: number, maxAgeHours: number }} options
- */
+// Turns one feed into rows for the articles table. Only 500 characters of text are kept: from the
+// longest field when the source may go to AI, otherwise from the publisher's own summary, because
+// that one is shown unchanged.
 export function cleanFeed(xml, source, { nowMs, maxAgeHours }) {
   const items = parseFeed(xml);
   if (items.length === 0) throw new Error('No news items found in the feed');
@@ -101,12 +95,14 @@ export function cleanFeed(xml, source, { nowMs, maxAgeHours }) {
     if (!original || !canonical || !item.title || rows.has(canonical)) continue;
     if (nowMs - published > maxAgeHours * 3600000) continue;
     const agency = agencyOf({ author: item.author, text: item.fullText });
+    let rawSnippet = item.text;
+    if (source.ai_mode === 'full' && !agency) rawSnippet = item.fullText;
     rows.set(canonical, {
       original_url: original,
       canonical_url: canonical,
       title: truncate(item.title, 300),
       title_norm: normalizeTitle(item.title),
-      snippet: truncate(source.ai_mode === 'full' && !agency ? item.fullText : item.text, 500),
+      snippet: truncate(rawSnippet, 500),
       agency,
       language: source.language,
       image_url: safeUrl(item.image),
@@ -116,11 +112,7 @@ export function cleanFeed(xml, source, { nowMs, maxAgeHours }) {
   return [...rows.values()];
 }
 
-/**
- * The longest text of every item, to be used in memory only.
- * @param {string} xml
- * @returns {Map<string, { text: string, author: string }>} By canonical address.
- */
+// Maps each canonical address to the item's longest text and author, for use in memory only.
 export function feedTexts(xml) {
   const texts = new Map();
   for (const { url, fullText, author } of parseFeed(xml)) {

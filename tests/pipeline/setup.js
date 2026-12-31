@@ -87,7 +87,7 @@ const urduText = {
   conflicting_reports: null,
 };
 
-/** Answers like Gemini: earthquake articles become one story, all others stay separate. */
+// Answers like Gemini: earthquake articles become one story, all others stay separate.
 function answer(data) {
   if (!data.articles && data.stories.every((story) => !story.articles))
     return {
@@ -146,13 +146,14 @@ function answer(data) {
   };
 }
 
-/** @param {string} name Part of the database name. */
+// Creates an isolated test scenario. name becomes part of the test database name.
 export async function createScenario(name) {
   const web = { ai: 'ok', aiRequests: [] };
   const server = createServer(async (request, response) => {
     const feed = /^\/feed\/(\w+)/.exec(request.url)?.[1];
     if (feed) {
-      response.writeHead(FEEDS[feed] ? 200 : 500).end(FEEDS[feed] ?? 'broken');
+      if (FEEDS[feed]) response.writeHead(200).end(FEEDS[feed]);
+      else response.writeHead(500).end('broken');
       return;
     }
     let body = '';
@@ -166,15 +167,16 @@ export async function createScenario(name) {
       response.writeHead(503).end('{"error":{"status":"UNAVAILABLE"}}');
       return;
     }
-    const text =
-      web.ai === 'invalid once' && web.aiRequests.length === 1
-        ? '{"stories": "wrong"}'
-        : JSON.stringify(
-            web.change?.(
-              answer(JSON.parse(JSON.parse(body).contents[0].parts[0].text)),
-              web.aiRequests.length,
-            ) ?? answer(JSON.parse(JSON.parse(body).contents[0].parts[0].text)),
-          );
+    let text;
+    if (web.ai === 'invalid once' && web.aiRequests.length === 1) {
+      text = '{"stories": "wrong"}';
+    } else {
+      const promptData = JSON.parse(JSON.parse(body).contents[0].parts[0].text);
+      let reply = null;
+      if (web.change) reply = web.change(answer(promptData), web.aiRequests.length);
+      if (reply === null || reply === undefined) reply = answer(promptData);
+      text = JSON.stringify(reply);
+    }
     response
       .writeHead(200, { 'content-type': 'application/json' })
       .end(

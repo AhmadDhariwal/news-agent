@@ -143,11 +143,7 @@ test('a headline about a story of this email is not repeated: the Kashmir avalan
 
 test('a later report or comment about a story of this email is not repeated either', () => {
   const now = Date.parse('2026-12-29T12:00:00Z');
-  const story = (
-    /** @type {string} */ headline,
-    /** @type {string} */ what_happened,
-    /** @type {string[]} */ source_titles,
-  ) => ({
+  const story = (headline, what_happened, source_titles) => ({
     published_ms: now,
     headline,
     source_titles,
@@ -200,13 +196,14 @@ test('hundreds of headlines are compared quickly, because n8n stops a step that 
     'Cuba Karachi Lahore minister court budget power storm market police school hospital river border trade team final phone satellite election'.split(
       ' ',
     );
-  const line = (/** @type {number} */ n, /** @type {number} */ length) =>
-    Array.from(
-      { length },
-      (_, i) => `${words[(n * 7 + i * i + i * n) % words.length]}${(n + i) % 9 === 0 ? n : ''}`,
-    ).join(' ');
+  const line = (n, length) =>
+    Array.from({ length }, (_, i) => {
+      const word = words[(n * 7 + i * i + i * n) % words.length];
+      if ((n + i) % 9 === 0) return `${word}${n}`;
+      return word;
+    }).join(' ');
   const urdu = 'کراچی میں عدالت نے وزیر کے خلاف فیصلہ دیا اور پولیس نے بازار بند کر دیا۔ ';
-  const text = (/** @type {number} */ n) => ({
+  const text = (n) => ({
     headline: line(n, 9),
     what_happened: line(n + 1, 60),
     reading: [line(n + 2, 300)],
@@ -218,12 +215,11 @@ test('hundreds of headlines are compared quickly, because n8n stops a step that 
     content_en: text(n),
     content_ur: { headline: urdu, what_happened: urdu.repeat(3), reading: [urdu.repeat(20)] },
   }));
-  const headlines = Array.from({ length: 400 }, (_, n) => ({
-    id: n,
-    title: n % 3 ? line(n + 50, 10) : `${urdu} ${n}`,
-    snippet: line(n, 40),
-    published_ms: 0,
-  }));
+  const headlines = Array.from({ length: 400 }, (_, n) => {
+    let title = `${urdu} ${n}`;
+    if (n % 3) title = line(n + 50, 10);
+    return { id: n, title, snippet: line(n, 40), published_ms: 0 };
+  });
   const started = Date.now();
   matchHeadlines(stories, headlines);
   findCoveredHeadlines(stories, headlines);

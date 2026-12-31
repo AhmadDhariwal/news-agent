@@ -1,16 +1,10 @@
 // Which articles may be sent to Gemini, and shared JSON answer parsing.
 
-/**
- * The last gate before every AI request. Only sources marked "full" pass.
- * @template {{ ai_mode: string }} T
- * @param {T[]} articles
- * @returns {T[]}
- */
+// The last gate before every AI request. Only sources marked "full" pass.
 export function onlyAiAllowed(articles) {
   return articles.filter((article) => article.ai_mode === 'full');
 }
 
-/** @param {string} text @param {string} list @returns {any[]} */
 export function parseList(text, list) {
   let data;
   try {

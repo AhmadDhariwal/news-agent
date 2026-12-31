@@ -26,10 +26,7 @@ function canBind(port, host) {
   });
 }
 
-/**
- * Throws a clear message if a required local port is already busy.
- * @param {number} port
- */
+// Throws a clear message if a required local port is already busy.
 export async function assertPortFree(port) {
   const [busyV4, busyV6, bindable] = await Promise.all([
     canConnect(port, '127.0.0.1'),
@@ -59,7 +56,7 @@ async function waitForApi(api, port) {
       const res = await fetch(`http://127.0.0.1:${port}/health`);
       if (res.ok) return true;
     } catch {
-      /* API is still starting */
+      // API is still starting
     }
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -74,7 +71,8 @@ export async function launch(mode) {
   await assertPortFree(3000);
   await assertPortFree(4200);
 
-  const serverArgs = ['server/server.js', ...(mode === 'live' ? ['--neon'] : [])];
+  const serverArgs = ['server/server.js'];
+  if (mode === 'live') serverArgs.push('--neon');
   const api = spawn(process.execPath, serverArgs, {
     cwd: '..',
     stdio: 'inherit',
@@ -119,8 +117,8 @@ export async function launch(mode) {
     'serve',
     '--proxy-config',
     'dev/proxy.json',
-    ...(noOpen ? [] : ['--open']),
   ];
+  if (!noOpen) ngArgs.push('--open');
   ng = spawn(process.execPath, ngArgs, {
     stdio: 'inherit',
     env: { ...process.env, NG_CLI_ANALYTICS: 'false' },
@@ -132,7 +130,9 @@ export async function launch(mode) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   launch(process.argv[2]).catch((error) => {
-    console.error(error instanceof Error ? error.message : String(error));
+    let message = String(error);
+    if (error instanceof Error) message = error.message;
+    console.error(message);
     process.exit(1);
   });
 }

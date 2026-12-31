@@ -12,21 +12,18 @@ createApp(db, {
   logError: (error) => console.error(`Database request failed: ${describeDatabaseError(error)}`),
 }).listen(PORT);
 
-/**
- * Made once, so that the public keys are not loaded for every request.
- * @type {ReturnType<typeof createAccessCheck> | undefined}
- */
+// Made once, so that the public keys are not loaded for every request.
 let mayRead;
 
-/** @param {number} status @param {string} error */
 const refuse = (status, error) =>
   Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export default {
-  /** @param {Request} request @param {any} env @param {any} context */
   async fetch(request, env, context) {
     // Closed by default: the check only depends on the settings, never on what a request says.
-    mayRead ??= createAccessCheck({ teamDomain: env.TEAM_DOMAIN, audience: env.POLICY_AUD });
+    if (!mayRead) {
+      mayRead = createAccessCheck({ teamDomain: env.TEAM_DOMAIN, audience: env.POLICY_AUD });
+    }
     if (!(await mayRead(request.headers))) return refuse(403, 'Please log in');
     if (!env.HYPERDRIVE) return refuse(503, 'The database is not connected');
     const { response, close } = await db.run(env.HYPERDRIVE.connectionString, () =>

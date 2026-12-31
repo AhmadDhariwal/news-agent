@@ -5,7 +5,6 @@ import { isDeepStrictEqual } from 'node:util';
 import { compose } from './docker.js';
 import { ROOT } from './env.js';
 
-/** @returns {Promise<any[]>} */
 export async function builtWorkflows() {
   const folder = path.join(ROOT, 'workflows', 'dist');
   const names = (await readdir(folder)).sort();
@@ -14,11 +13,7 @@ export async function builtWorkflows() {
   );
 }
 
-/**
- * Sends JSON through a temporary file that exists only while n8n reads it.
- * @param {'credentials' | 'workflow'} kind
- * @param {any[]} data
- */
+// Sends JSON through a temporary file that exists only while n8n reads it.
 export async function importToEditor(kind, data) {
   const script = `umask 077; f=$(mktemp); cat > "$f"; n8n import:${kind} --input="$f"; c=$?; rm -f "$f"; exit $c`;
   const { code, output } = await compose(['exec', '-T', 'n8n', 'sh', '-c', script], {
@@ -28,27 +23,25 @@ export async function importToEditor(kind, data) {
     throw new Error(`Importing the ${kind} failed:\n${output.slice(-1500)}`);
 }
 
-/** Only what a person can change in the editor. @param {any} workflow */
+// Only what a person can change in the editor.
 function comparable({ nodes, connections }) {
-  const byName = (/** @type {any} */ a, /** @type {any} */ b) => a.name.localeCompare(b.name);
-  const clean = (/** @type {any} */ value) => JSON.parse(JSON.stringify(value));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const clean = (value) => JSON.parse(JSON.stringify(value));
   return {
     nodes: clean(
       nodes
         .map(
-          (
-            /** @type {any} */ {
-              name,
-              type,
-              typeVersion,
-              position,
-              parameters,
-              onError,
-              executeOnce,
-              alwaysOutputData,
-              disabled,
-            },
-          ) => ({
+          ({
+            name,
+            type,
+            typeVersion,
+            position,
+            parameters,
+            onError,
+            executeOnce,
+            alwaysOutputData,
+            disabled,
+          }) => ({
             name,
             type,
             typeVersion,
@@ -66,11 +59,7 @@ function comparable({ nodes, connections }) {
   };
 }
 
-/**
- * Compares the editor with workflows/dist/.
- * @returns {Promise<Array<{ name: string, state: 'same' | 'changed' | 'missing',
- *   nodes: string[] }>>}
- */
+// Compares the editor with workflows/dist/.
 export async function compareEditor() {
   const { code, output } = await compose([
     'exec',
@@ -82,9 +71,9 @@ export async function compareEditor() {
   ]);
   if (code !== 0) throw new Error('The n8n editor is not running. Start it with: npm start');
   const json = output.split('=====\n')[1]?.trim();
-  const inEditor = new Map(
-    (json ? JSON.parse(json) : []).map((/** @type {any} */ workflow) => [workflow.id, workflow]),
-  );
+  let exported = [];
+  if (json) exported = JSON.parse(json);
+  const inEditor = new Map(exported.map((workflow) => [workflow.id, workflow]));
   return (await builtWorkflows()).map((built) => {
     const found = inEditor.get(built.id);
     if (!found) return { name: built.name, state: 'missing', nodes: [] };
@@ -93,11 +82,13 @@ export async function compareEditor() {
     const nodes = [...names].filter(
       (name) =>
         !isDeepStrictEqual(
-          a.nodes.find((/** @type {any} */ n) => n.name === name),
-          b.nodes.find((/** @type {any} */ n) => n.name === name),
+          a.nodes.find((n) => n.name === name),
+          b.nodes.find((n) => n.name === name),
         ),
     );
     if (!isDeepStrictEqual(a.connections, b.connections)) nodes.push('(connections)');
-    return { name: built.name, state: nodes.length > 0 ? 'changed' : 'same', nodes };
+    let state = 'same';
+    if (nodes.length > 0) state = 'changed';
+    return { name: built.name, state, nodes };
   });
 }

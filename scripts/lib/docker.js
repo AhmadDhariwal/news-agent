@@ -6,18 +6,11 @@ export const IMAGE = 'news-agent:local';
 export const NETWORK = 'news-agent_default';
 const WINDOWS_FOLDER = 'C:\\Program Files\\Docker\\Docker\\resources\\bin';
 
-/**
- * Runs a docker command.
- * @param {string[]} args
- * @param {{ env?: Record<string, string>, input?: string, show?: boolean }} [options] show: print
- *   the output while it runs.
- * @returns {Promise<{ code: number | null, output: string }>}
- */
+// Runs a docker command. Set show to print the output while it runs.
 export function docker(args, { env = {}, input = '', show = false } = {}) {
   // A terminal that was open before Docker was installed does not know its folder yet.
-  const PATH = existsSync(WINDOWS_FOLDER)
-    ? `${process.env.PATH};${WINDOWS_FOLDER}`
-    : process.env.PATH;
+  let PATH = process.env.PATH;
+  if (existsSync(WINDOWS_FOLDER)) PATH = `${process.env.PATH};${WINDOWS_FOLDER}`;
   return new Promise((resolve, reject) => {
     const child = spawn('docker', args, {
       cwd: ROOT,
@@ -38,34 +31,18 @@ export function docker(args, { env = {}, input = '', show = false } = {}) {
   });
 }
 
-/**
- * Docker Compose with the local passwords.
- * @param {string[]} args
- * @param {Parameters<typeof docker>[1]} [options]
- */
+// Docker Compose with the local passwords.
 export const compose = (args, options) =>
   docker(['compose', '--env-file', '.env.local', ...args], options);
 
-/**
- * Runs the cloud container once, with the memory of the cloud plan. Secrets are passed by name, so
- * they are not in the command.
- * @param {{ secrets: Record<string, string>, args?: string[], mounts?: string[], cpus?: number,
- *   show?: boolean }} options
- */
+// Runs the cloud container once, with the memory of the cloud plan. Secrets are passed by name, so
+// they are not in the command.
 export function runCloudContainer({ secrets, args = [], mounts = [], cpus, show }) {
-  return docker(
-    [
-      'run',
-      '--rm',
-      '--memory=2g',
-      '--memory-swap=2g',
-      ...(cpus ? [`--cpus=${cpus}`] : []),
-      `--network=${NETWORK}`,
-      ...Object.keys(secrets).flatMap((name) => ['-e', name]),
-      ...mounts.flatMap((mount) => ['-v', mount]),
-      IMAGE,
-      ...args,
-    ],
-    { env: secrets, show },
-  );
+  const dockerArgs = ['run', '--rm', '--memory=2g', '--memory-swap=2g'];
+  if (cpus) dockerArgs.push(`--cpus=${cpus}`);
+  dockerArgs.push(`--network=${NETWORK}`);
+  for (const name of Object.keys(secrets)) dockerArgs.push('-e', name);
+  for (const mount of mounts) dockerArgs.push('-v', mount);
+  dockerArgs.push(IMAGE, ...args);
+  return docker(dockerArgs, { env: secrets, show });
 }

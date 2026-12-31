@@ -1,10 +1,6 @@
 import { NEWEST, SUMMARY } from './columns.js';
 
-/**
- * One story with its earlier versions and the other stories about the same event.
- * @param {import('./editions.js').Db} db
- * @param {number} id
- */
+// Returns one story with its earlier versions and related stories on the same event, or null.
 export async function story(db, id) {
   const {
     rows: [item],

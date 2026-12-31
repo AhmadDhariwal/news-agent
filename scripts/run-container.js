@@ -37,14 +37,14 @@ const CLOUD_TEST_LIMITS = {
 
 const env = readEnvFile('.env');
 requireVariables(env, SECRET_NAMES);
-/** @type {Record<string, string>} */
 const secrets = Object.fromEntries(SECRET_NAMES.map((name) => [name, env[name]]));
-secrets.DATABASE_URL =
-  options.database === 'local'
-    ? localDatabaseUrl().replace('127.0.0.1:5433', 'postgres:5432')
-    : cloudTestDatabaseUrl(env);
+if (options.database === 'local') {
+  secrets.DATABASE_URL = localDatabaseUrl().replace('127.0.0.1:5433', 'postgres:5432');
+} else {
+  secrets.DATABASE_URL = cloudTestDatabaseUrl(env);
+}
 
-/** A copy of config/ with smaller limits. */
+// A copy of config/ with smaller limits.
 async function createSmallConfig() {
   const dir = await mkdtemp(path.join(tmpdir(), 'news-agent-cloud-test-'));
   await cp(path.join(ROOT, 'config'), dir, { recursive: true });
@@ -55,7 +55,8 @@ async function createSmallConfig() {
   );
   return dir;
 }
-const smallConfig = options.database === 'cloud-test' ? await createSmallConfig() : null;
+let smallConfig = null;
+if (options.database === 'cloud-test') smallConfig = await createSmallConfig();
 
 const database = await compose(['up', '-d', '--wait', 'postgres']);
 if (database.code !== 0) throw new Error(`The local database did not start:\n${database.output}`);
@@ -63,16 +64,25 @@ console.log('Building the container. The first time takes a few minutes.');
 const build = await docker(['build', '-t', IMAGE, '.']);
 if (build.code !== 0) throw new Error(`The build failed:\n${build.output.slice(-3000)}`);
 
-const mail = options['no-email'] ? await startMailServer() : null;
-if (mail) secrets.TEST_SMTP_URL = mail.url;
-console.log(
-  `Running with the ${options.database} database, ${options.mode} mode${mail ? ', email recorded only' : ''}.`,
-);
+let mail = null;
+let mailNote = '';
+if (options['no-email']) {
+  mail = await startMailServer();
+  secrets.TEST_SMTP_URL = mail.url;
+  mailNote = ', email recorded only';
+}
+console.log(`Running with the ${options.database} database, ${options.mode} mode${mailNote}.`);
 const started = Date.now();
+const args = [`--mode=${options.mode}`];
+const mounts = [];
+if (smallConfig) {
+  args.push('--config=/small-config');
+  mounts.push(`${smallConfig}:/small-config:ro`);
+}
 const { code } = await runCloudContainer({
   secrets,
-  args: [`--mode=${options.mode}`, ...(smallConfig ? ['--config=/small-config'] : [])],
-  mounts: smallConfig ? [`${smallConfig}:/small-config:ro`] : [],
+  args,
+  mounts,
   cpus: 1,
   show: true,
 });

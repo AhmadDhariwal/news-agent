@@ -1,11 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-/**
- * @param {import('./migrations.js').Db} db
- * @param {string} key
- * @param {unknown} value
- */
 export async function saveSetting(db, key, value) {
   await db.query(
     `INSERT INTO settings (key, value)
@@ -17,14 +12,10 @@ export async function saveSetting(db, key, value) {
   );
 }
 
-/**
- * Copies config/ into the database. Failure counters and poem history are kept.
- * A source that was removed from the file is switched off, because old articles refer to it.
- * @param {import('./migrations.js').Db} db
- * @param {string} dir
- */
+// Copies config/ into the database. Failure counters and poem history are kept.
+// A source that was removed from the file is switched off, because old articles refer to it.
 export async function syncConfig(db, dir) {
-  const read = (/** @type {string} */ name) => readFile(path.join(dir, `${name}.json`), 'utf8');
+  const read = (name) => readFile(path.join(dir, `${name}.json`), 'utf8');
   const [categories, sources, settings, poems] = await Promise.all(
     ['categories', 'sources', 'settings', 'poems'].map(read),
   );
@@ -41,7 +32,7 @@ export async function syncConfig(db, dir) {
       [categories],
     );
     // "Region" was a section until December 2026. It is part of World now, also for older stories.
-    if (!JSON.parse(categories).some((/** @type {any} */ category) => category.id === 'region')) {
+    if (!JSON.parse(categories).some((category) => category.id === 'region')) {
       await db.query(`UPDATE stories SET category = 'world' WHERE category = 'region'`);
       await db.query(`UPDATE sources SET category_hint = 'world' WHERE category_hint = 'region'`);
       await db.query(`DELETE FROM categories WHERE id = 'region'`);

@@ -13,17 +13,10 @@ import {
   rankGroups,
 } from './rank.js';
 
-/**
- * Keeps only pairs whose titles are almost identical and agree in numbers and direction words.
- * @param {any[]} articles
- * @param {Array<{ a: number, b: number }>} pairs
- * @param {number} [minSimilarity]
- */
+// Keeps only pairs whose titles are almost identical and agree in numbers and direction words.
 export function splitPairs(articles, pairs, minSimilarity = 0.78) {
   const byId = new Map(articles.map((article) => [article.id, article]));
-  /** @type {Array<{ a: number, b: number }>} */
   const auto = [];
-  /** @type {Array<{ a: number, b: number }>} */
   const hints = [];
   for (const pair of pairs) {
     const left = byId.get(pair.a);
@@ -35,13 +28,8 @@ export function splitPairs(articles, pairs, minSimilarity = 0.78) {
   return { auto, hints, byId };
 }
 
-/**
- * Groups new articles only when titles can safely auto-merge.
- * Other similar pairs stay separate and are passed to Gemini as hints.
- * Restricted (headline_only) articles are never hidden as repeats.
- * @param {{ articles: any[], pairs: Array<{ a: number, b: number }>, nowMs: number,
- *   settings: any }} input
- */
+// Groups new articles only when titles can safely auto-merge. Other similar pairs stay separate
+// and are passed to Gemini as hints. Restricted (headline_only) articles are never hidden.
 export function chooseCandidates({ articles, pairs, nowMs, settings }) {
   const { auto, hints, byId } = splitPairs(
     articles,
@@ -81,19 +69,17 @@ export function chooseCandidates({ articles, pairs, nowMs, settings }) {
       ...best,
       linked_story_id: linkedTo.get(group) ?? null,
       hint_story_id: null,
-      similar_article_ids: /** @type {number[]} */ ([]),
+      similar_article_ids: [],
       article_ids: group.map((article) => article.id),
       full_article_ids: allowed.map((article) => article.id),
       source_count: new Set(group.map(publisherOf)).size,
     };
   });
 
-  /** @type {Map<number, typeof candidates[number]>} */
   const fullToCandidate = new Map();
   for (const candidate of candidates) {
     for (const id of candidate.full_article_ids) fullToCandidate.set(id, candidate);
   }
-  /** @type {Map<number, Set<number>>} */
   const similarMap = new Map(candidates.map((candidate) => [candidate.id, new Set()]));
   for (const { a, b } of hints) {
     for (const [leftId, rightId] of [
@@ -104,16 +90,15 @@ export function chooseCandidates({ articles, pairs, nowMs, settings }) {
       const other = byId.get(rightId);
       if (!candidate || !other) continue;
       if (other.story_id !== null) {
-        if (
+        const canSetHint =
           candidate.linked_story_id === null &&
-          (candidate.hint_story_id === null || other.story_id > candidate.hint_story_id)
-        ) {
-          candidate.hint_story_id = other.story_id;
-        }
+          (candidate.hint_story_id === null || other.story_id > candidate.hint_story_id);
+        if (canSetHint) candidate.hint_story_id = other.story_id;
       } else {
         const otherCandidate = fullToCandidate.get(rightId);
-        if (otherCandidate && otherCandidate.id !== candidate.id)
+        if (otherCandidate && otherCandidate.id !== candidate.id) {
           similarMap.get(candidate.id)?.add(otherCandidate.id);
+        }
       }
     }
   }
@@ -128,75 +113,56 @@ const MAX_GADGET_IMPORTANCE = 3;
 
 const MAX_PICTURE_IMPORTANCE = 2;
 
-/**
- * The place of a title that names other countries and nothing of Pakistan.
- * @param {string} title
- */
+// The place of a title that names other countries and nothing of Pakistan.
 const placeAbroad = (title) => {
   const country = countryById(mainCountryOf(title));
   return { country: country?.name ?? null, world_region: country?.region ?? null };
 };
 
-/** The place and subject of a story that Gemini did not sort. @param {any} candidate */
-const guessPlace = (candidate) => {
+// The place and subject of a story that Gemini did not sort.
+function guessPlace(candidate) {
   const isPakistan = candidate.region === 'pakistan' && candidate.category_hint !== 'world';
-  if (isPakistan && isFromAbroad(candidate.title))
-    return {
-      ...placeAbroad(candidate.title),
-      topic: 'other',
-      ...(candidate.category_hint === 'pakistan' ? { category: 'world' } : {}),
-    };
-  return {
-    country: isPakistan ? 'Pakistan' : null,
-    world_region: isPakistan ? 'south-asia' : regionOfSource(candidate.region),
-    topic: 'other',
-  };
-};
-
-/**
- * A report about another event does not become part of a story only because Gemini says so. It
- * becomes a story of its own.
- * @param {any} story
- * @param {(id: number) => string} textOf
- * @param {string | undefined} known The headline of the existing story.
- */
-function splitEvents(story, textOf, known) {
-  const [first, ...others] = story.article_ids;
-  const isOther = (/** @type {number} */ id) =>
-    !mayBeSameEvent(textOf(first), textOf(id)) &&
-    !story.article_ids.some(
-      (/** @type {number} */ member) => member !== id && mayBeSameEvent(textOf(member), textOf(id)),
-    );
-  const apart = others.filter(isOther);
-  const own = story.article_ids.filter((/** @type {number} */ id) => !apart.includes(id));
-  const isDevelopment =
-    story.status === 'development' &&
-    (known === undefined ||
-      own.some((/** @type {number} */ id) => mayBeSameEvent(known, textOf(id))));
-  const main = {
-    ...story,
-    article_ids: own,
-    ...(story.status === 'development' && !isDevelopment
-      ? { status: 'new', existing_story_id: null }
-      : {}),
-  };
-  return [
-    main,
-    ...apart.map((/** @type {number} */ id) => ({
-      ...story,
-      article_ids: [id],
-      status: 'new',
-      existing_story_id: null,
-    })),
-  ];
+  if (isPakistan && isFromAbroad(candidate.title)) {
+    const place = { ...placeAbroad(candidate.title), topic: 'other' };
+    if (candidate.category_hint === 'pakistan') place.category = 'world';
+    return place;
+  }
+  if (isPakistan) {
+    return { country: 'Pakistan', world_region: 'south-asia', topic: 'other' };
+  }
+  return { country: null, world_region: regionOfSource(candidate.region), topic: 'other' };
 }
 
-/**
- * Gemini sometimes puts news from abroad into Pakistan because a Pakistani publisher reports it.
- * The titles show it.
- * @param {any} story
- * @param {any[]} articles
- */
+// A report about another event does not become part of a story only because Gemini says so.
+// It becomes a story of its own. `known` is the headline of the existing story.
+function splitEvents(story, textOf, known) {
+  const [first, ...others] = story.article_ids;
+  const isOther = (id) =>
+    !mayBeSameEvent(textOf(first), textOf(id)) &&
+    !story.article_ids.some(
+      (member) => member !== id && mayBeSameEvent(textOf(member), textOf(id)),
+    );
+  const apart = others.filter(isOther);
+  const own = story.article_ids.filter((id) => !apart.includes(id));
+  const isDevelopment =
+    story.status === 'development' &&
+    (known === undefined || own.some((id) => mayBeSameEvent(known, textOf(id))));
+  const main = { ...story, article_ids: own };
+  if (story.status === 'development' && !isDevelopment) {
+    main.status = 'new';
+    main.existing_story_id = null;
+  }
+  const separated = apart.map((id) => ({
+    ...story,
+    article_ids: [id],
+    status: 'new',
+    existing_story_id: null,
+  }));
+  return [main, ...separated];
+}
+
+// Gemini sometimes puts news from abroad into Pakistan because a Pakistani publisher reports it.
+// The titles show it.
 function checkSection(story, articles) {
   const isAbroad =
     story.category === 'pakistan' &&
@@ -204,55 +170,70 @@ function checkSection(story, articles) {
       (article) => isFromAbroad(article.title) && !namesPakistan(article.snippet ?? ''),
     );
   if (isAbroad) return { ...story, category: 'world', ...placeAbroad(articles[0].title) };
-  return isVaguePlace(story.country) ? { ...story, country: null } : story;
+  if (isVaguePlace(story.country)) return { ...story, country: null };
+  return story;
 }
 
-/**
- * Turns the sorting answer into rows. Without an answer every candidate becomes its own story,
- * using only auto-merged links as repeats and scoring low-priority list/trivia titles as weak.
- * Restricted (headline_only) articles are never attached to a repeat.
- * @param {any[]} candidates
- * @param {any[] | null} answer
- * @param {Array<{ id: number, headline: string }>} [recentStories]
- */
+// Turns the sorting answer into rows. Without an answer every candidate becomes its own story,
+// using only auto-merged links as repeats and scoring low-priority list/trivia titles as weak.
+// Restricted (headline_only) articles are never attached to a repeat.
 export function sortedStories(candidates, answer, recentStories = []) {
   const headlineOf = new Map(recentStories.map(({ id, headline }) => [id, headline]));
   const byId = new Map(candidates.map((candidate) => [candidate.id, candidate]));
-  const textOf = (/** @type {number} */ id) =>
-    `${byId.get(id).title}\n${byId.get(id).snippet ?? ''}`;
-  const stories =
-    answer?.flatMap((story) =>
+  const textOf = (id) => `${byId.get(id).title}\n${byId.get(id).snippet ?? ''}`;
+
+  let stories;
+  if (answer) {
+    stories = answer.flatMap((story) =>
       splitEvents(story, textOf, headlineOf.get(story.existing_story_id)),
-    ) ??
-    candidates.map((candidate) => ({
-      article_ids: [candidate.id],
-      existing_story_id: candidate.linked_story_id,
-      category: candidate.category_hint,
-      importance: isLowPriorityTitle(candidate.title) ? 2 : Math.min(8, 4 + candidate.source_count),
-      status: candidate.linked_story_id === null ? 'new' : 'repeat',
-      ...guessPlace(candidate),
-    }));
+    );
+  } else {
+    stories = candidates.map((candidate) => {
+      let importance = Math.min(8, 4 + candidate.source_count);
+      if (isLowPriorityTitle(candidate.title)) importance = 2;
+
+      let status = 'repeat';
+      if (candidate.linked_story_id === null) status = 'new';
+
+      return {
+        article_ids: [candidate.id],
+        existing_story_id: candidate.linked_story_id,
+        category: candidate.category_hint,
+        importance,
+        status,
+        ...guessPlace(candidate),
+      };
+    });
+  }
+
   return stories.map((story) => {
-    const members = story.article_ids.map((/** @type {number} */ id) => byId.get(id));
-    const titles = members.map((/** @type {any} */ candidate) => candidate.title);
-    const limits = [
-      titles.every(isGadgetNews) ? MAX_GADGET_IMPORTANCE : 10,
-      members.every((/** @type {any} */ candidate) =>
-        isPicturePost(candidate.title, candidate.snippet),
-      )
-        ? MAX_PICTURE_IMPORTANCE
-        : 10,
-    ];
+    const members = story.article_ids.map((id) => byId.get(id));
+    const titles = members.map((candidate) => candidate.title);
+
+    let importance = Math.min(story.importance, 10);
+    if (titles.every(isGadgetNews)) {
+      importance = Math.min(importance, MAX_GADGET_IMPORTANCE);
+    }
+    if (members.every((candidate) => isPicturePost(candidate.title, candidate.snippet))) {
+      importance = Math.min(importance, MAX_PICTURE_IMPORTANCE);
+    }
+
+    let base = story;
+    if (answer) base = checkSection(story, members);
+
+    const articleIds = story.article_ids.flatMap((id) => {
+      const candidate = byId.get(id);
+      if (story.status === 'repeat' && candidate.full_article_ids) {
+        return candidate.full_article_ids;
+      }
+      return candidate.article_ids;
+    });
+
     return {
-      ...(answer ? checkSection(story, members) : story),
-      importance: Math.min(story.importance, ...limits),
+      ...base,
+      importance,
       headline: titles[0],
-      article_ids: story.article_ids.flatMap((/** @type {number} */ id) => {
-        const candidate = byId.get(id);
-        return story.status === 'repeat' && candidate.full_article_ids
-          ? candidate.full_article_ids
-          : candidate.article_ids;
-      }),
+      article_ids: articleIds,
     };
   });
 }

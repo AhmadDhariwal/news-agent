@@ -13,15 +13,19 @@ const { values: options } = parseArgs({
 });
 
 const sources = JSON.parse(await readFile(`${ROOT}config/sources.json`, 'utf8'));
-const list = options['render-candidates']
-  ? selectRenderCandidates(sources)
-  : sources.filter((/** @type {any} */ s) => s.ai_mode !== 'disabled');
+let list;
+if (options['render-candidates']) {
+  list = selectRenderCandidates(sources);
+} else {
+  list = sources.filter((s) => s.ai_mode !== 'disabled');
+}
 
 const { results, lines } = await checkSourcesReport(list, Date.now(), {
   withPages: options['render-candidates'],
 });
-for (const line of options['render-candidates'] ? candidateTable(results) : lines)
-  console.log(line);
+let outputLines = lines;
+if (options['render-candidates']) outputLines = candidateTable(results);
+for (const line of outputLines) console.log(line);
 
 if (options['render-candidates']) {
   const working = results.filter((r) => r.ok);

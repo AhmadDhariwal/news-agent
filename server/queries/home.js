@@ -1,14 +1,12 @@
 import { NEWEST, SUMMARY } from './columns.js';
 
-/**
- * Importance and freshness together: a story loses half of its weight in 24 hours.
- * This is the rule of the email (scoreStory in src/rank.js).
- * The limit of 100 days avoids numbers that are too small.
- */
+// Importance and freshness together: a story loses half of its weight in 24 hours.
+// This is the rule of the email (scoreStory in src/rank.js).
+// The limit of 100 days avoids numbers that are too small.
 const score = `d.importance * power(0.5, LEAST(100, GREATEST(0,
   extract(epoch FROM now() - d.published_at)::float8 / 86400)))`;
 
-/** @param {import('./editions.js').Db} db @param {number|null} id */
+// Loads the Today page for the latest sent edition (id is null) or one specific edition ID.
 export async function home(db, id) {
   const { rows: editions } = await db.query(
     `SELECT id::int, slot, edition_date::text AS date, sent_at
@@ -17,7 +15,10 @@ export async function home(db, id) {
      ORDER BY sent_at DESC, id DESC
      LIMIT 30`,
   );
-  const edition = id === null ? editions[0] : editions.find((e) => e.id === id);
+  let edition = editions[0];
+  if (id !== null) {
+    edition = editions.find((e) => e.id === id);
+  }
   if (id !== null && !edition) return null;
   const totals = await countSections(db);
   if (!edition) {
@@ -66,31 +67,28 @@ export async function home(db, id) {
   return { editions, edition, totals, stories: onePerEvent(stories) };
 }
 
-/** Between two emails at most this many new stories appear on Today. */
+// Between two emails at most this many new stories appear on Today.
 const MOST_SINCE_EMAIL = 5;
 
-/**
- * Removes a story about an event that is already in the list. The first one is more important,
- * so it stays. The stories of an email are always complete here, and Today leaves out the second
- * one of an event.
- * @param {any[]} stories
- */
+// Removes a story about an event that is already in the list. The first one is more important,
+// so it stays. The stories of an email are always complete here, and Today leaves out the second
+// one of an event.
 function onePerEvent(stories) {
   const events = new Set();
   let extra = 0;
   return stories.filter((story) => {
     const inEmail = story.since_email === false;
     if (!inEmail && story.event_id !== null && events.has(story.event_id)) return false;
-    if (story.since_email && ++extra > MOST_SINCE_EMAIL) return false;
+    if (story.since_email) {
+      extra += 1;
+      if (extra > MOST_SINCE_EMAIL) return false;
+    }
     events.add(story.event_id);
     return true;
   });
 }
 
-/**
- * How many stories each section page has, for the links "All 30 Pakistan stories".
- * @param {import('./editions.js').Db} db
- */
+// How many stories each section page has, for the links "All 30 Pakistan stories".
 async function countSections(db) {
   const { rows } = await db.query(
     `SELECT category, count(*)::int AS total
@@ -106,11 +104,8 @@ async function countSections(db) {
   return Object.fromEntries(rows.map(({ category, total }) => [category, total]));
 }
 
-/**
- * The best 60 saved stories when no email was sent yet. Each section first gets enough recent
- * stories to fill its place on Today, so one busy section cannot push out the others.
- * @param {import('./editions.js').Db} db
- */
+// The best 60 saved stories when no email was sent yet. Each section first gets enough recent
+// stories to fill its place on Today, so one busy section cannot push out the others.
 async function latestStories(db) {
   const { rows } = await db.query(
     `WITH ranked AS (

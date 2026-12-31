@@ -13,29 +13,25 @@ const PAYWALL =
 // with a picture and a link or title.
 const OTHER_BOX =
   /(?:class|id)=["'][^"']*(?:related[-_]?(?:post|news|stor|article)|author|excerpt|recommend|newsletter|comment)/i;
-const isOtherBox = (/** @type {string} */ between) =>
+const isOtherBox = (between) =>
   OTHER_BOX.test(between) || (/<img\b/i.test(between) && /<\/a>|<h[1-6]\b/i.test(between));
 const MIN_PARAGRAPH = 30;
 const MIN_ARTICLE = 200;
 
-/**
- * A page that asks for a login, a payment or a check is never used.
- * @param {string} html
- * @returns {'bot check' | 'paywall' | null}
- */
+// A page that asks for a login, a payment or a check is never used.
 export function pageBarrier(html) {
   if (BOT_CHECK.test(html)) return 'bot check';
-  return PAYWALL.test(html) ? 'paywall' : null;
+  if (PAYWALL.test(html)) return 'paywall';
+  return null;
 }
 
-/** @param {any} value @returns {any[]} All objects inside a JSON-LD block. */
+// Returns all objects inside a JSON-LD block.
 function flatten(value) {
   if (Array.isArray(value)) return value.flatMap(flatten);
   if (value === null || typeof value !== 'object') return [];
   return [value, ...flatten(value['@graph'])];
 }
 
-/** @param {string} html */
 function structuredArticle(html) {
   let best = { text: '', author: '' };
   for (const [, json] of html.matchAll(
@@ -48,10 +44,14 @@ function structuredArticle(html) {
       continue;
     }
     for (const item of flatten(data)) {
-      const text = typeof item.articleBody === 'string' ? htmlToText(item.articleBody) : '';
+      let text = '';
+      if (typeof item.articleBody === 'string') text = htmlToText(item.articleBody);
       const author = [item.author]
         .flat()
-        .map((person) => (typeof person === 'string' ? person : (person?.name ?? '')))
+        .map((person) => {
+          if (typeof person === 'string') return person;
+          return person?.name ?? '';
+        })
         .filter((name) => typeof name === 'string')
         .join(', ');
       if (text.length > best.text.length) best = { text, author: author || best.author };
@@ -61,14 +61,10 @@ function structuredArticle(html) {
   return best;
 }
 
-/**
- * The longest run of neighbouring paragraphs. Menus and link lists are mostly links, so they do not
- * count.
- * @param {string} html
- */
+// The longest run of neighbouring paragraphs. Menus and link lists are mostly links, so they do not
+// count.
 function longestParagraphRun(html) {
   const clean = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(NOISE_BLOCKS, ' ');
-  /** @type {string[][]} */
   const runs = [[]];
   let end = 0;
   for (const match of clean.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p\s*>/gi)) {
@@ -86,25 +82,26 @@ function longestParagraphRun(html) {
       continue;
     runs.at(-1)?.push(text);
   }
-  return runs
-    .map((run) => run.join('\n'))
-    .reduce((longest, text) => (text.length > longest.length ? text : longest), '');
+  let longest = '';
+  for (const run of runs) {
+    const joined = run.join('\n');
+    if (joined.length > longest.length) longest = joined;
+  }
+  return longest;
 }
 
-/**
- * @param {string} html
- * @returns {{ text: string, author: string } | null} Null when the page has no clear article.
- */
+// Returns the article text and author, or null when the page has no clear article.
 export function extractArticle(html) {
   const structured = structuredArticle(html);
   const paragraphs = longestParagraphRun(html);
-  const text =
-    structured.text.length >= Math.max(MIN_ARTICLE, paragraphs.length * 0.7)
-      ? structured.text
-      : paragraphs;
-  const byline =
-    /<meta[^>]*name=["'](?:author|byl)["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1] ?? '';
-  return text.length >= MIN_ARTICLE
-    ? { text, author: structured.author || decodeEntities(byline) }
-    : null;
+  let text = paragraphs;
+  if (structured.text.length >= Math.max(MIN_ARTICLE, paragraphs.length * 0.7)) {
+    text = structured.text;
+  }
+  if (text.length < MIN_ARTICLE) return null;
+  const bylineMatch = /<meta[^>]*name=["'](?:author|byl)["'][^>]*content=["']([^"']+)["']/i.exec(
+    html,
+  );
+  const byline = bylineMatch?.[1] ?? '';
+  return { text, author: structured.author || decodeEntities(byline) };
 }

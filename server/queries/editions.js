@@ -2,8 +2,6 @@ import { readFile } from 'node:fs/promises';
 import { toEmailStory } from '../../src/editions/edition.js';
 import { renderEmail } from '../../src/email/email-render.js';
 
-/** @typedef {{ query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> }} Db */
-
 export const PAGE_SIZE = 20;
 const EDITION = `
   e.id::int,
@@ -12,7 +10,6 @@ const EDITION = `
   e.status,
   e.sent_at`;
 
-/** @param {Db} db @param {number} page */
 export async function listEditions(db, page, date = null) {
   const { rows } = await db.query(
     `SELECT
@@ -38,7 +35,7 @@ export async function listEditions(db, page, date = null) {
   return rows;
 }
 
-/** @param {Db} db @param {number} id @returns {Promise<any | null>} */
+// Returns one sent edition with its ordered stories, or null when not found.
 export async function getEdition(db, id) {
   const {
     rows: [edition],
@@ -90,7 +87,7 @@ export async function getEdition(db, id) {
   return { ...edition, stories };
 }
 
-/** Builds the email of an edition again. @param {Db} db @param {any} edition From getEdition. */
+// Rebuilds the HTML email for an edition object returned by getEdition.
 export async function renderEdition(db, edition) {
   const template = await readFile(
     new URL('../../templates/newsletter.html', import.meta.url),

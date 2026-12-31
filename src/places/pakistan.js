@@ -83,10 +83,7 @@ const PAKISTANI_UR = new RegExp(
   'u',
 );
 
-/**
- * True when a title names a Pakistani leader, party or institution, in English or Urdu.
- * @param {string} title
- */
+// True when a title names a Pakistani leader, party or institution, in English or Urdu.
 export const namesPakistani = (title) =>
   PAKISTANI_EN.test(title.trim()) || PAKISTANI_UR.test(normalizeTitle(title));
 
@@ -142,26 +139,20 @@ const SHARED_WITH_INDIA = [
   'حیدر آباد',
 ];
 
-const anyOf = (/** @type {string[]} */ names) =>
+const anyOf = (names) =>
   new RegExp(`(?<![\\p{L}\\p{M}])(?:${names.join('|')})(?![\\p{L}\\p{M}])`, 'u');
 const CLEAR_PLACE = anyOf([...CITIES_EN, ...CITIES_UR].filter((name) => !ALSO_WORDS.has(name)));
 const ANY_PLACE = anyOf([...CITIES_EN, ...CITIES_UR]);
 const SHARED_PLACE = anyOf(SHARED_WITH_INDIA);
 
-/**
- * True when the place of a story, such as "Swat" or "Lahore, Punjab", is in Pakistan.
- * @param {string} place
- */
+// True when the place of a story, such as "Swat" or "Lahore, Punjab", is in Pakistan.
 export function isPlaceInPakistan(place) {
   const countries = countriesIn(place);
   if (countries.length > 0) return countries.includes('pakistan');
   return ANY_PLACE.test(place) || SHARED_PLACE.test(place);
 }
 
-/**
- * True when a text names Pakistan, its people, a place in it, or a leader, party or institution.
- * @param {string} text
- */
+// True when a text names Pakistan, its people, a place in it, or a leader, party or institution.
 export function namesPakistan(text) {
   const countries = countriesIn(text);
   return (

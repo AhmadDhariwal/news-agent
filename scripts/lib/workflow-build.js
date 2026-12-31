@@ -8,14 +8,9 @@ import { ROOT } from './env.js';
 export const TEMPLATES = path.join(ROOT, 'workflows', 'templates');
 const IMPORT = /^import \{[^}]*\} from '([^']+)';\n/gm;
 
-const read = async (/** @type {string} */ file) =>
-  (await readFile(file, 'utf8')).replace(/\r\n/g, '\n');
+const read = async (file) => (await readFile(file, 'utf8')).replace(/\r\n/g, '\n');
 
-/**
- * Adds a file after everything it imports. Each file is added once.
- * @param {string} file
- * @param {Map<string, string>} found
- */
+// Adds a file after everything it imports. Each file is added once.
 async function collect(file, found) {
   if (found.has(file)) return;
   const source = await read(file);
@@ -29,9 +24,7 @@ async function collect(file, found) {
   found.set(file, code.trim());
 }
 
-/** @param {string} file */
 export async function bundleCode(file) {
-  /** @type {Map<string, string>} */
   const found = new Map();
   await collect(file, found);
   let code = [...found.values()].join('\n\n');
@@ -40,12 +33,12 @@ export async function bundleCode(file) {
     code = code.replace(call, () => JSON.stringify(text));
   }
   // The Code node has no URL object of its own.
-  return /\bURL(SearchParams)?\(/.test(code)
-    ? `const { URL, URLSearchParams } = require('url');\n\n${code}`
-    : code;
+  if (/\bURL(SearchParams)?\(/.test(code)) {
+    return `const { URL, URLSearchParams } = require('url');\n\n${code}`;
+  }
+  return code;
 }
 
-/** @param {any} value @returns {Promise<any>} */
 async function fill(value) {
   if (typeof value === 'string' && value.startsWith('@code/'))
     return bundleCode(path.join(TEMPLATES, value.slice(1)));
@@ -58,7 +51,7 @@ async function fill(value) {
   );
 }
 
-/** @param {string} name File name in workflows/templates/. */
+// Builds one workflow from a template file in workflows/templates/.
 export async function buildWorkflow(name) {
   return fill(JSON.parse(await read(path.join(TEMPLATES, name))));
 }

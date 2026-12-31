@@ -1,9 +1,5 @@
-/**
- * Headlines of publishers whose texts may not be used.
- * The same title of one source is shown once.
- * @param {import('./editions.js').Db} db
- * @param {any} filter
- */
+// Headlines of publishers whose texts may not be used.
+// The same title of one source is shown once.
 export async function headlines(db, { category, region, date, search, page }) {
   const { rows } = await db.query(
     `WITH restricted AS (

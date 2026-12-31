@@ -15,10 +15,10 @@ export const WORLD_REGIONS = [
   { id: 'other', name_en: 'Other', name_ur: 'دیگر' },
 ];
 
-/** The subject of a story. It is used to balance the Pakistan section. */
+// The subject of a story. It is used to balance the Pakistan section.
 export const TOPICS = ['national', 'provincial', 'economy', 'security', 'courts', 'other'];
 
-const SOURCE_REGIONS = /** @type {Record<string, string>} */ ({
+const SOURCE_REGIONS = {
   pakistan: 'south-asia',
   india: 'south-asia',
   'middle-east': 'middle-east',
@@ -28,14 +28,11 @@ const SOURCE_REGIONS = /** @type {Record<string, string>} */ ({
   europe: 'europe',
   america: 'americas',
   africa: 'africa',
-});
+};
 
-/** True for "Pakistan", "Pakistan and China" or "Azad Kashmir". @param {string} country */
+// True for "Pakistan", "Pakistan and China" or "Azad Kashmir".
 export const isPakistan = (country) =>
   /\bPakistan\b|\bAzad\b.*\bKashmir\b|\bGilgit\b/i.test(country);
 
-/**
- * The best guess when Gemini did not answer: where the source reports from.
- * @param {string} region
- */
+// The best guess when Gemini did not answer: where the source reports from.
 export const regionOfSource = (region) => SOURCE_REGIONS[region] ?? 'other';

@@ -217,22 +217,16 @@ const OTHER_MEANINGS = (
   'بحر ہند,خلیج عدن,خلیج عمان,لاطینی امریکا,لاطینی امریکہ,جنوبی امریکا,جنوبی امریکہ,وسطی امریکا,براعظم امریکا,پاناما لیکس,پاناما پیپرز,چائنا کٹنگ,کانگو وائرس,کانگو بخار,خلیج میکسیکو'
 ).split(',');
 
-/** @typedef {{ id: string, region: string, name: string, name_ur: string }} Country */
-
-/** @type {Map<string, Country>} */
 const COUNTRY_BY_ID = new Map();
-/**
- * The phrases that start with a word, the longest first.
- * @type {Map<string, Array<{ words: string[], id: string | null, isDoubtful: boolean }>>}
- */
+// Phrases grouped by their first word, longest first.
 const PHRASES = new Map();
 
-/** @param {string} phrase @param {string | null} id @param {boolean} [isDoubtful] */
 function addPhrase(phrase, id, isDoubtful = false) {
   const words = normalizeTitle(phrase).split(' ');
   const list = PHRASES.get(words[0]) ?? [];
-  if (!list.some((item) => item.words.join(' ') === words.join(' ')))
+  if (!list.some((item) => item.words.join(' ') === words.join(' '))) {
     list.push({ words, id, isDoubtful });
+  }
   PHRASES.set(words[0], list);
 }
 
@@ -246,10 +240,9 @@ for (const line of COUNTRY_TABLE.trim().split('\n')) {
 for (const phrase of OTHER_MEANINGS) addPhrase(phrase, null);
 for (const list of PHRASES.values()) list.sort((a, b) => b.words.length - a.words.length);
 
-/** Every country in the list. @returns {Country[]} */
+// Every country in the list.
 export const allCountries = () => [...COUNTRY_BY_ID.values()];
 
-/** @param {string | null | undefined} id @returns {Country | null} */
 export const countryById = (id) => COUNTRY_BY_ID.get(id ?? '') ?? null;
 
 const AMERICAN_STATE =
@@ -259,15 +252,12 @@ const PLACE_BEFORE =
 const PLACE_AFTER =
   /^(?:s )?(?:king|queen|crown prince|president|prime minister|pm|foreign|government|army|military|air force|parliament|court|border|capital|refugees?|officials?|rebels?|junta|says|urges|condemns|recalls|expels|closes|opens|signs|agrees|and (?:egypt|iraq|syria|israel|lebanon|qatar|saudi|sudan|niger|libya|cameroon|the|other))\b/i;
 
-/**
- * Words with two meanings. Each rule gets the words before and after, and the whole text.
- * @type {Record<string, (before: string, after: string, text: string) => boolean | string>} A
- *   string is another country.
- */
 // "Michael Jordan opens a restaurant": a word with a capital letter before it, but not "Why", "And"
 // or another country.
 const FIRST_NAME_BEFORE =
   /(?:^|\s)(?!(?:And|As|But|How|If|In|King|The|To|When|While|Why|With|After|Before|Will|Says?|Israel|Egypt|Syria|Iraq|Iran|Lebanon|Palestine|Turkey|Qatar|Kuwait|UAE|US|UK|Arabia|Emirates|Niger|Nigeria|Sudan|Libya|Cameroon|Mali)$)[A-Z][a-z]{2,}$/;
+// Words with two meanings. Each rule gets (before, after, text) and returns true, false, or
+// another country id.
 const MEANINGS = {
   // Also a first name and a family name: "Michael Jordan", "Jordan Spieth".
   jordan: (before, after, text) =>
@@ -281,9 +271,14 @@ const MEANINGS = {
     /Djamena|Chadian|\bSahel\b/.test(text) ||
     (after === '' && before === ''),
   // Also a state of the USA.
-  georgia: (_, __, text) =>
-    AMERICAN_STATE.test(text) && !/Tbilisi|Georgian/.test(text) ? 'us' : true,
-  جارجیا: (_, __, text) => (AMERICAN_STATE.test(text) && !/تبلیسی/.test(text) ? 'us' : true),
+  georgia: (_, __, text) => {
+    if (AMERICAN_STATE.test(text) && !/Tbilisi|Georgian/.test(text)) return 'us';
+    return true;
+  },
+  جارجیا: (_, __, text) => {
+    if (AMERICAN_STATE.test(text) && !/تبلیسی/.test(text)) return 'us';
+    return true;
+  },
   polish: (_, after) => !/^(?:your|their|his|her|up|off|the)\b/.test(after),
   china: (before) => !/\b(?:bone|fine)$/.test(before),
   guinea: () => true,
@@ -340,20 +335,16 @@ const MEANINGS = {
     !/(?:واش|باتھ|کنٹرول|ڈرائنگ|بیڈ|کلاس|اسٹاف|نیوز|سرور|چیٹ|میٹنگ|بحیرہ)$/.test(before),
   گنی: (_, after) => /^(?:میں|کے (?:صدر|دارالحکومت|وزیر|فوج)|کی (?:حکومت|فوج|جنتا))/.test(after),
   // The capital of Jordan is written in the same way as Oman.
-  عمان: (_, __, text) => (/اردن/.test(text) ? 'jordan' : true),
+  عمان: (_, __, text) => {
+    if (/اردن/.test(text)) return 'jordan';
+    return true;
+  },
   // "ترک" also means giving something up.
   ترک: (_, after) => !/^(?:کر|کیا|کی |کرن|کرد|نہ|وطن|تعلق|ہو)/.test(after),
 };
 
-/** @typedef {{ id: string, start: number, end: number }} CountryMention Numbers of words. */
-
-/**
- * Finds the countries in a text, by their names, people, capitals and governments. English names
- * need a capital letter.
- * @param {string} text
- * @returns {{ words: string[], mentions: CountryMention[], used: Set<number> }} used: the numbers
- *   of all words that belong to a name.
- */
+// Finds countries in a text by their names, people, capitals and governments (English names need a
+// capital letter). Returns `{ words, mentions, used }` with word index ranges and all used indices.
 export function readCountries(text) {
   const plain = text
     .replace(/\b([A-Z])\.\s?([A-Z])\.?(?:\s?([A-Z])\.)?(?![a-z])/g, '$1$2$3')
@@ -362,18 +353,17 @@ export function readCountries(text) {
     .normalize('NFC');
   const words = plain.match(/[\p{L}\p{M}\p{N}'’`]+/gu) ?? [];
   const keys = words.map((word) => normalizeTitle(word.replace(/['’`]s$/i, '')));
-  /** @type {CountryMention[]} */
   const mentions = [];
-  /** @type {Set<number>} */
   const used = new Set();
-  const isName = (/** @type {string} */ word) => !/^[a-z]/.test(word);
+  const isName = (word) => !/^[a-z]/.test(word);
   for (let i = 0; i < words.length; i += 1) {
     if (!isName(words[i])) continue;
-    const single = keys[i].length > 3 && keys[i].endsWith('s') ? keys[i].slice(0, -1) : null;
-    const options = [
-      ...(PHRASES.get(keys[i]) ?? []),
-      ...(single ? (PHRASES.get(single) ?? []).filter((item) => item.words.length === 1) : []),
-    ];
+    const options = [...(PHRASES.get(keys[i]) ?? [])];
+    if (keys[i].length > 3 && keys[i].endsWith('s')) {
+      const single = keys[i].slice(0, -1);
+      const singleMatches = (PHRASES.get(single) ?? []).filter((item) => item.words.length === 1);
+      options.push(...singleMatches);
+    }
     const found = options.find((item) =>
       item.words.every(
         (word, n) =>
@@ -388,20 +378,18 @@ export function readCountries(text) {
       (/^(?:us|uk|uae|usa|drc|idf|irgc)$/.test(keys[i]) &&
         words[i] !== words[i].toUpperCase() &&
         !/^UKs?$/.test(words[i]))
-    )
+    ) {
       continue;
+    }
     const end = i + found.words.length;
     let { id } = found;
     if (id && found.isDoubtful) {
-      const meaning =
-        MEANINGS[found.words[0]]?.(
-          words.slice(Math.max(0, i - 3), i).join(' '),
-          words
-            .slice(end, end + 4)
-            .join(' ')
-            .replace(/^['’]?s /, ''),
-          plain,
-        ) ?? true;
+      const before = words.slice(Math.max(0, i - 3), i).join(' ');
+      const after = words
+        .slice(end, end + 4)
+        .join(' ')
+        .replace(/^['’]?s /, '');
+      const meaning = MEANINGS[found.words[0]]?.(before, after, plain) ?? true;
       if (typeof meaning === 'string') id = meaning;
       else if (!meaning) id = null;
       if (!id) continue;
@@ -413,11 +401,7 @@ export function readCountries(text) {
   return { words, mentions, used };
 }
 
-/**
- * The ids of the countries in a text, in their order.
- * @param {string | null | undefined} text
- * @returns {string[]}
- */
+// The ids of the countries in a text, in their order.
 export const countriesIn = (text) => [
   ...new Set(readCountries(String(text ?? '')).mentions.map(({ id }) => id)),
 ];

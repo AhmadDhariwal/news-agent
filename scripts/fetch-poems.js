@@ -50,7 +50,6 @@ const IQBAL_PAGES = [
 
 const CLEAN_LINE = /^[\u0600-\u06ff\u200c\u200d\s،؛؟!:'‘’“”"().-]{10,95}$/;
 
-/** @param {string[]} titles */
 async function fetchPages(titles) {
   const response = await fetch('https://ur.wikisource.org/w/api.php', {
     method: 'POST',
@@ -79,9 +78,8 @@ for (const page of await fetchPages(GHALIB_PAGES)) {
   let taken = 0;
   for (let i = 1; i + 1 < sections.length && taken < GHALIB_PER_PAGE; i += 2) {
     const couplet = sections[i + 1].trim().split(/\n\s*\n/)[0];
-    const lines = couplet.split(/<br\s*\/?>/i).map((/** @type {string} */ line) => line.trim());
-    const isClean =
-      lines.length === 2 && lines.every((/** @type {string} */ line) => CLEAN_LINE.test(line));
+    const lines = couplet.split(/<br\s*\/?>/i).map((line) => line.trim());
+    const isClean = lines.length === 2 && lines.every((line) => CLEAN_LINE.test(line));
     if (!isClean) continue;
     poems.push({
       poet: 'مرزا اسد اللہ خان غالب',
@@ -98,7 +96,7 @@ for (const page of await fetchPages(GHALIB_PAGES)) {
 const iqbalPages = await fetchPages(IQBAL_PAGES);
 let iqbalCount = 0;
 for (const title of IQBAL_PAGES) {
-  const page = iqbalPages.find((/** @type {any} */ item) => item.title === title);
+  const page = iqbalPages.find((item) => item.title === title);
   if (!page || page.missing) throw new Error(`Iqbal page not found: ${title}`);
   const revision = page.revisions[0];
   const content = revision.slots.main.content;
@@ -108,12 +106,9 @@ for (const title of IQBAL_PAGES) {
   const lines = match[1]
     .trim()
     .split(/\r?\n/)
-    .map((/** @type {string} */ line) => line.trim())
+    .map((line) => line.trim())
     .filter(Boolean);
-  if (
-    ![2, 4].includes(lines.length) ||
-    !lines.every((/** @type {string} */ line) => CLEAN_LINE.test(line))
-  ) {
+  if (![2, 4].includes(lines.length) || !lines.every((line) => CLEAN_LINE.test(line))) {
     throw new Error(`Unexpected poem format on ${title}`);
   }
   poems.push({

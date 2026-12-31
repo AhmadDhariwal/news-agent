@@ -1,7 +1,4 @@
-/**
- * Error texts stay in the database, because they can contain internal details.
- * @param {import('./editions.js').Db} db
- */
+// Error texts stay in the database, because they can contain internal details.
 export async function listSources(db) {
   const { rows } = await db.query(
     `SELECT

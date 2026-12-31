@@ -25,35 +25,26 @@ const { values: options } = parseArgs({
   },
 });
 
-const env = /** @type {Record<string, string>} */ (process.env);
+const env = process.env;
 const started = Date.now();
-const log = (/** @type {string} */ text) =>
+const log = (text) =>
   console.log(`[${((Date.now() - started) / 1000).toFixed(1)}s] ${redact(text, env)}`);
 
-/**
- * @param {string} step
- * @param {{ code: number | null, timedOut: boolean, output: string }} result
- */
 function assertSuccess(step, { code, timedOut, output }) {
   if (code === 0 && !timedOut) return;
   log(output.slice(-6000));
-  throw new Error(
-    `${step} ${timedOut ? 'took too long and was stopped' : `failed with exit code ${code}`}`,
-  );
+  if (timedOut) throw new Error(`${step} took too long and was stopped`);
+  throw new Error(`${step} failed with exit code ${code}`);
 }
 
-/** The highest memory use of the whole container, when Linux reports it. */
+// The highest memory use of the whole container, when Linux reports it.
 async function logPeakMemory() {
   const bytes = await readFile('/sys/fs/cgroup/memory.peak', 'utf8').catch(() => null);
   if (bytes) log(`Peak memory: ${Math.round(Number(bytes) / 1048576)} MiB`);
 }
 
-/**
- * Opens the database only for a short task. A connection that waits while n8n works can be closed
- * by the cloud database.
- * @template T
- * @param {(db: Awaited<ReturnType<typeof connect>>) => Promise<T>} task
- */
+// Opens the database only for a short task. A connection that waits while n8n works can be closed
+// by the cloud database.
 async function withDatabase(task) {
   const db = await connect(env.DATABASE_URL);
   try {
@@ -103,13 +94,15 @@ async function main() {
     const result = await n8n.run(['execute', `--id=${MAIN_WORKFLOW}`], EXECUTION_LIMIT_MS);
     log(`n8n finished with exit code ${result.code}`);
 
-    const run = await withDatabase(
-      async (db) =>
-        (await db.query('SELECT status, details FROM run_log WHERE run_key = $1', [runKey]))
-          .rows[0],
-    );
+    const run = await withDatabase(async (db) => {
+      const query = await db.query('SELECT status, details FROM run_log WHERE run_key = $1', [
+        runKey,
+      ]);
+      return query.rows[0];
+    });
     if (run?.status !== 'success') {
-      log(run ? JSON.stringify(run.details) : result.output.slice(-6000));
+      if (run) log(JSON.stringify(run.details));
+      else log(result.output.slice(-6000));
       throw new Error(`run_log says: ${run?.status ?? 'nothing was recorded'}`);
     }
     assertSuccess('The workflow', result);

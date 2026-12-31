@@ -104,7 +104,11 @@ async function run({ width, quick }) {
     const label = [width, quick ? 'quick' : 'full', lang, JSON.stringify(one)].join(' ');
     for (const fault of await page.evaluate(faults)) problems.push(`${label}: ${fault}`);
     const shown = await page.locator('main [data-story]').count();
-    const cols = width >= 2200 ? 5 : width >= 1500 ? 4 : width >= 1100 ? 3 : width >= 700 ? 2 : 1;
+    let cols = 1;
+    if (width >= 2200) cols = 5;
+    else if (width >= 1500) cols = 4;
+    else if (width >= 1100) cols = 3;
+    else if (width >= 700) cols = 2;
     const quickMain = cols === 1 ? 3 : Math.max(3, cols) * 2;
     const quickSmall = cols === 1 ? 3 : Math.max(3, cols);
     const most = quick

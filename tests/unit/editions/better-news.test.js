@@ -32,7 +32,7 @@ const settings = JSON.parse(
   readFileSync(new URL('../../../config/settings.json', import.meta.url), 'utf8'),
 );
 let nextId = 100;
-/** A finished story. @param {string} category @param {string} headline @param {string} text */
+// A finished story.
 const story = (category, headline, text, over = {}) => {
   const story_id = (nextId += 1);
   const key = /\p{Script=Arabic}/u.test(headline) ? 'content_ur' : 'content_en';
@@ -307,10 +307,10 @@ test('2. every country is known in English and Urdu', () => {
       ' ',
     );
   assert.ok(allCountries().length >= codes.length);
-  for (const [locale, wrap] of /** @type {const} */ ([
+  for (const [locale, wrap] of [
     ['en', (name) => `Floods in ${name} hurt thousands`],
     ['ur', (name) => `${name} میں سیلاب سے ہزاروں متاثر`],
-  ])) {
+  ]) {
     const names = new Intl.DisplayNames([locale], { type: 'region' });
     const missing = codes.filter(
       (code) => countriesIn(wrap(names.of(code).replace(/ \(.*\)/, ''))).length === 0,
@@ -342,7 +342,7 @@ test('2. words with two meanings are only countries when the text shows it', () 
     'مالی مدد کا اعلان',
   ];
   for (const title of none) assert.deepEqual(countriesIn(title), [], title);
-  for (const [title, id] of /** @type {const} */ ([
+  for (const [title, id] of [
     ['Jordan and Syria open the border', 'jordan'],
     ['Chad closes its border with Sudan', 'chad'],
     ['Voters in Atlanta, Georgia go to the polls', 'us'],
@@ -350,7 +350,7 @@ test('2. words with two meanings are only countries when the text shows it', () 
     ['چین کے صدر کا دورہ', 'china'],
     ['شام میں فضائی حملہ', 'syria'],
     ['اردن کے بادشاہ کی ملاقات', 'jordan'],
-  ]))
+  ])
     assert.ok(countriesIn(title).includes(id), `${title}: ${countriesIn(title)}`);
 });
 

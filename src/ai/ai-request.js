@@ -8,20 +8,13 @@ const MAX_SORTING_TEXT = 300;
 const MAX_STORY_TEXT = 9000;
 const WORDS_FOR_FULL_READING = 350;
 
-/**
- * @typedef {{ id: number, ai_mode: string, source_name: string, ownership?: string | null,
- *   language: string, title: string, snippet: string, text?: string, published_ms?: number }}
- *   AiArticle
- */
-
-/** @param {string} prompt The text of prompts/editor.md. @param {string} heading */
+// Reads a named "## " section from prompts/editor.md.
 function section(prompt, heading) {
   const part = prompt.split(/^## /m).find((text) => text.startsWith(heading));
   if (!part) throw new Error(`The prompt has no section "${heading}"`);
   return part.slice(heading.length).trim();
 }
 
-/** @param {string} prompt @param {string} task @param {unknown} data @param {object} schema */
 function geminiRequest(prompt, task, data, schema) {
   return {
     systemInstruction: {
@@ -37,44 +30,37 @@ function geminiRequest(prompt, task, data, schema) {
   };
 }
 
-/** Day and time in Pakistan, to see which report is the newest. */
-const timeOf = (/** @type {number} */ ms) => {
+// Day and time in Pakistan, to see which report is the newest.
+const timeOf = (ms) => {
   const iso = new Date(ms + 5 * 3600000).toISOString();
   return iso.slice(0, 16).replace('T', ' ');
 };
-const dayOf = (/** @type {number} */ ms) => new Date(ms + 5 * 3600000).toISOString().slice(0, 10);
+const dayOf = (ms) => new Date(ms + 5 * 3600000).toISOString().slice(0, 10);
 
-/** @param {string | null | undefined} ownership */
 function sourceTypeOf(ownership) {
   if (!ownership) return null;
   if (ownership === 'state') return 'state-controlled media';
   return 'government source';
 }
 
-/** @param {AiArticle} article @param {string} text @param {(ms: number) => string} [format] */
-const forAi = (
+function forAi(
   { id, source_name, ownership, language, title, published_ms },
   text,
   format = dayOf,
-) => {
+) {
   const sourceType = sourceTypeOf(ownership);
-  return {
+  const item = {
     id,
     source: source_name,
-    ...(sourceType ? { source_type: sourceType } : {}),
-    language,
-    ...(published_ms ? { published: format(published_ms) } : {}),
-    title,
-    text,
   };
-};
+  if (sourceType) item.source_type = sourceType;
+  item.language = language;
+  if (published_ms) item.published = format(published_ms);
+  item.title = title;
+  item.text = text;
+  return item;
+}
 
-/**
- * @param {string} prompt
- * @param {{ articles: Array<AiArticle & { linked_story_id: number | null, hint_story_id?: number |
- *   null, similar_article_ids?: number[] }>, recentStories: Array<{ id: number,
- *   headline: string }>, categories: string[] }} input
- */
 export function sortingRequest(prompt, { articles, recentStories, categories }) {
   const allowed = onlyAiAllowed(articles);
   const batchIds = new Set(allowed.map((article) => article.id));
@@ -85,65 +71,59 @@ export function sortingRequest(prompt, { articles, recentStories, categories }) 
       const similar = (article.similar_article_ids ?? []).filter(
         (id) => batchIds.has(id) && id !== article.id,
       );
-      return {
+      const entry = {
         ...forAi(article, article.snippet.slice(0, MAX_SORTING_TEXT)),
         probably_same_as_story: article.linked_story_id ?? article.hint_story_id ?? null,
-        ...(similar.length > 0 ? { similar_articles: similar } : {}),
       };
+      if (similar.length > 0) entry.similar_articles = similar;
+      return entry;
     }),
   };
   return geminiRequest(prompt, 'Sorting', data, triageSchema(categories));
 }
 
-/**
- * @param {string} prompt
- * @param {Array<{ story_id: number, headline: string, state: string, summary?: string | null }>}
- *   stories
- */
 export function joiningRequest(prompt, stories) {
   const data = {
-    stories: stories.map(({ story_id, headline, state, summary }) => ({
-      id: story_id,
-      headline,
-      ...(summary ? { summary: summary.slice(0, 200) } : {}),
-      already_sent: state === 'sent',
-    })),
+    stories: stories.map(({ story_id, headline, state, summary }) => {
+      const entry = { id: story_id, headline };
+      if (summary) entry.summary = summary.slice(0, 200);
+      entry.already_sent = state === 'sent';
+      return entry;
+    }),
   };
   return geminiRequest(prompt, 'Joining', data, JOINING_SCHEMA);
 }
 
-/**
- * The texts of one story, together at most MAX_STORY_TEXT characters. The first article has the
- * most room.
- * @param {AiArticle[]} articles
- */
+// The texts of one story, together at most MAX_STORY_TEXT characters.
+// The first article has the most room.
 function articleTextsForAi(articles) {
   let room = MAX_STORY_TEXT;
   return onlyAiAllowed(articles).map((article) => {
-    const text = (article.text ?? article.snippet).slice(0, Math.max(room, 500));
+    const raw = article.text ?? article.snippet;
+    const text = raw.slice(0, Math.max(room, 500));
     room -= text.length;
     return forAi(article, text, timeOf);
   });
 }
 
-/**
- * What the answer for each story may contain. A short source allows only a short reading version.
- * @param {Array<{ story_id: number, is_lead?: boolean, previous: any, articles: AiArticle[] }>}
- *   stories
- * @returns {import('./writing-validation.js').StoryRequest[]}
- */
+// What the answer for each story may contain. A short source allows only a short reading version.
 export function storyRequests(stories) {
   return stories.map((story) => {
     const articles = articleTextsForAi(story.articles);
     const allowed = onlyAiAllowed(story.articles);
     const longest = Math.max(0, ...articles.map(({ text }) => text.split(/\s+/).length));
+    let shortMax = 400;
+    if (story.is_lead) shortMax = 600;
+    let sourceText = articles.map(({ title, text }) => `${title}\n${text}`).join('\n');
+    if (story.previous) {
+      sourceText += `\n${story.previous.headline}\n${story.previous.what_happened}`;
+    }
+    const maxPublished = Math.max(0, ...allowed.map((article) => article.published_ms ?? 0));
     return {
       story_ref: story.story_id,
-      short_max: story.is_lead ? 600 : 400,
+      short_max: shortMax,
       reading_max_words: Math.max(40, Math.min(WORDS_FOR_FULL_READING, Math.round(longest * 0.9))),
-      source_text:
-        articles.map(({ title, text }) => `${title}\n${text}`).join('\n') +
-        (story.previous ? `\n${story.previous.headline}\n${story.previous.what_happened}` : ''),
+      source_text: sourceText,
       articles: articles.map(({ id, source, language, title, text }) => ({
         id,
         source,
@@ -153,40 +133,33 @@ export function storyRequests(stories) {
         published_ms: allowed.find((article) => article.id === id)?.published_ms ?? 0,
       })),
       has_previous: Boolean(story.previous),
-      published_ms:
-        Math.max(0, ...allowed.map((article) => article.published_ms ?? 0)) || undefined,
+      published_ms: maxPublished || undefined,
       needs_attribution: allowed.length > 0 && allowed.every(({ ownership }) => Boolean(ownership)),
     };
   });
 }
 
-/**
- * @param {string} prompt
- * @param {Array<{ story_id: number, is_lead?: boolean, previous: { headline: string,
- *   what_happened: string } | null, articles: AiArticle[], refused_because?: string }>} stories
- */
 export function writingRequest(prompt, stories) {
   const limits = new Map(storyRequests(stories).map((request) => [request.story_ref, request]));
   const data = {
     today: dayOf(Date.now()),
-    stories: stories.map((story) => ({
-      story_ref: story.story_id,
-      short_max_characters: (limits.get(story.story_id)?.short_max ?? 400) - 20,
-      reading_max_words: limits.get(story.story_id)?.reading_max_words,
-      already_published: story.previous,
-      ...(story.refused_because ? { fix_this_mistake: story.refused_because } : {}),
-      articles: articleTextsForAi(story.articles),
-    })),
+    stories: stories.map((story) => {
+      const limit = limits.get(story.story_id);
+      const entry = {
+        story_ref: story.story_id,
+        short_max_characters: (limit?.short_max ?? 400) - 20,
+        reading_max_words: limit?.reading_max_words,
+        already_published: story.previous,
+      };
+      if (story.refused_because) entry.fix_this_mistake = story.refused_because;
+      entry.articles = articleTextsForAi(story.articles);
+      return entry;
+    }),
   };
   return geminiRequest(prompt, 'Writing', data, WRITING_SCHEMA);
 }
 
-/**
- * One question for each batch of stories, with everything that is needed to check the answer.
- * @param {string} prompt @param {any[][]} batches
- * @param {{ ai: any, budget: { deadline: string, edition_since: string, edition_limit: number },
- *   isLastTry: boolean, mayWait?: boolean }} options
- */
+// One question for each batch of stories, with everything needed to check the answer.
 export function writingQuestions(prompt, batches, { ai, budget, isLastTry, mayWait = false }) {
   return batches.map((batch, index) => ({
     index,
@@ -198,23 +171,19 @@ export function writingQuestions(prompt, batches, { ai, budget, isLastTry, mayWa
   }));
 }
 
-/**
- * Reads the text of a Gemini answer. Errors that start with "No answer" mean that Gemini was not
- * available.
- * @param {{ statusCode?: number, body?: any, error?: any }} response
- * @returns {string}
- */
+// Reads the text of a Gemini answer. Errors starting with "No answer" mean Gemini was unavailable.
 export function answerText({ statusCode, body, error }) {
   if (error) throw new Error('No answer: no connection or timeout');
-  if (statusCode !== 200)
+  if (statusCode !== 200) {
     throw new Error(`No answer: HTTP ${statusCode} ${body?.error?.status ?? ''}`.trim());
+  }
   const candidate = body?.candidates?.[0];
-  if (candidate?.finishReason !== 'STOP')
-    throw new Error(
-      `Incomplete answer: ${candidate?.finishReason ?? body?.promptFeedback?.blockReason ?? 'empty'}`,
-    );
+  if (candidate?.finishReason !== 'STOP') {
+    const reason = candidate?.finishReason ?? body?.promptFeedback?.blockReason ?? 'empty';
+    throw new Error(`Incomplete answer: ${reason}`);
+  }
   return (candidate.content?.parts ?? [])
-    .filter((/** @type {any} */ part) => !part.thought)
-    .map((/** @type {any} */ part) => part.text ?? '')
+    .filter((part) => !part.thought)
+    .map((part) => part.text ?? '')
     .join('');
 }

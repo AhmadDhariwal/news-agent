@@ -28,21 +28,23 @@ const NAMED_ENTITIES = {
 const TRACKING_PARAMS =
   /^(utm_.*|at_.*|fbclid|gclid|dclid|mc_cid|mc_eid|igshid|ref|ref_src|cmpid|ncid|traffic_source)$/i;
 
-/** @param {string} text */
 export function decodeEntities(text) {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code) => {
     if (code[0] !== '#') return NAMED_ENTITIES[code.toLowerCase()] ?? match;
-    const point = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+    let point;
+    if (/^#x/i.test(code)) {
+      point = parseInt(code.slice(2), 16);
+    } else {
+      point = parseInt(code.slice(1), 10);
+    }
     const valid = point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff);
-    return valid ? String.fromCodePoint(point) : '';
+    if (!valid) return '';
+    return String.fromCodePoint(point);
   });
 }
 
-/**
- * Turns feed HTML into one line of plain text. Entities are decoded twice
- * because some feeds escape their HTML, which hides tags in the first pass.
- * @param {unknown} html
- */
+// Turns feed HTML into one line of plain text. Entities are decoded twice
+// because some feeds escape their HTML, which hides tags in the first pass.
 export function htmlToText(html) {
   let text = String(html ?? '');
   for (let pass = 0; pass < 2; pass += 1) {
@@ -56,37 +58,29 @@ export function htmlToText(html) {
   return text.replace(/[\u0000-\u001f\u007f\ufeff\s]+/g, ' ').trim();
 }
 
-/**
- * Cuts text without splitting a character, at a word boundary when one is near.
- * @param {string} text
- * @param {number} max
- */
+// Cuts text without splitting a character, at a word boundary when one is near.
 export function truncate(text, max) {
   const chars = Array.from(text);
   if (chars.length <= max) return text;
-  const cut = chars.slice(0, max - 1).join('');
+  let cut = chars.slice(0, max - 1).join('');
   const space = cut.lastIndexOf(' ');
-  return `${(space > cut.length * 0.7 ? cut.slice(0, space) : cut).trimEnd()}…`;
+  if (space > cut.length * 0.7) cut = cut.slice(0, space);
+  return `${cut.trimEnd()}…`;
 }
 
-/**
- * Returns a safe http(s) URL, or null.
- * @param {unknown} value
- */
+// Returns a safe http(s) URL, or null.
 export function safeUrl(value) {
   try {
     const url = new URL(String(value ?? '').trim());
     const web = url.protocol === 'http:' || url.protocol === 'https:';
-    return web && !url.username && !url.password ? url.href : null;
+    if (!web || url.username || url.password) return null;
+    return url.href;
   } catch {
     return null;
   }
 }
 
-/**
- * Builds the key used to recognise the same page. It is never shown as a link.
- * @param {unknown} value
- */
+// Builds the key used to recognise the same page. It is never shown as a link.
 export function canonicalizeUrl(value) {
   const safe = safeUrl(value);
   if (!safe) return null;
@@ -99,26 +93,21 @@ export function canonicalizeUrl(value) {
       return 0;
     });
   const host = url.host.toLowerCase().replace(/^www\./, '');
+  const path = url.pathname.replace(/\/+$/, '');
   const query = new URLSearchParams(params).toString();
-  return `https://${host}${url.pathname.replace(/\/+$/, '')}${query ? `?${query}` : ''}`;
+  if (query) return `https://${host}${path}?${query}`;
+  return `https://${host}${path}`;
 }
 
-/**
- * Reads a feed date. Missing dates count as "now"; so do dates in the future,
- * which would otherwise keep a story at the top of the ranking.
- * @param {unknown} value
- * @param {number} nowMs
- * @returns {number} Milliseconds since the epoch.
- */
+// Reads a feed date as epoch ms. Missing or future dates count as "now",
+// so a bad timestamp cannot pin a story to the top of the ranking.
 export function parseFeedDate(value, nowMs) {
   const time = Date.parse(String(value ?? '').trim());
-  return Number.isNaN(time) || time > nowMs ? nowMs : time;
+  if (Number.isNaN(time) || time > nowMs) return nowMs;
+  return time;
 }
 
-/**
- * Makes titles comparable. Arabic keyboard letters become their Urdu forms.
- * @param {string} title
- */
+// Makes titles comparable. Arabic keyboard letters become their Urdu forms.
 export function normalizeTitle(title) {
   return title
     .normalize('NFKC')

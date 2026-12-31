@@ -3,7 +3,6 @@ import { isPakistan, TOPICS, WORLD_REGIONS } from '../places/regions.js';
 import { isVaguePlace } from '../places/story-place.js';
 import { parseList } from './allowed.js';
 
-/** @param {string[]} categories */
 export function triageSchema(categories) {
   return {
     type: 'object',
@@ -39,39 +38,36 @@ export function triageSchema(categories) {
   };
 }
 
-/**
- * Checks the sorting answer. Only known IDs pass, and each article is used once. One wrong entry
- * does not spoil the others: its articles are returned as missing, so they can be asked again.
- * @param {string} text
- * @param {{ articleIds: number[], storyIds: number[], categories: string[] }} known
- * @returns {{ stories: any[], missing: number[] }}
- */
+// Checks the sorting answer. Only known IDs pass, and each article is used once. One wrong entry
+// does not spoil the others: its articles are returned as missing, so they can be asked again.
 export function validateTriage(text, { articleIds, storyIds, categories }) {
   const open = new Set(articleIds);
   const stories = parseList(text, 'stories').flatMap((story) => {
     if (!Array.isArray(story?.article_ids) || !categories.includes(story.category)) return [];
-    if (!Number.isInteger(story.importance) || story.importance < 1 || story.importance > 10)
+    if (!Number.isInteger(story.importance) || story.importance < 1 || story.importance > 10) {
       return [];
+    }
     if (!['new', 'development', 'repeat'].includes(story.status)) return [];
     const isKnownStory = storyIds.includes(story.existing_story_id);
     // A repeat of an unknown story cannot be saved. The articles are asked again.
     if (story.status !== 'new' && !isKnownStory) return [];
-    const ids = story.article_ids.filter((/** @type {number} */ id) => open.delete(id));
+    const ids = story.article_ids.filter((id) => open.delete(id));
     if (ids.length === 0) return [];
-    const named =
-      typeof story.country === 'string'
-        ? story.country
-            .replace(/[^\p{L}\p{M} .'’()-]/gu, '')
-            .trim()
-            .slice(0, 40)
-        : '';
+    let named = '';
+    if (typeof story.country === 'string') {
+      named = story.country
+        .replace(/[^\p{L}\p{M} .'’()-]/gu, '')
+        .trim()
+        .slice(0, 40);
+    }
     // News about Pakistan and another country is Pakistan news.
     let country = named;
     if (isPakistan(named)) country = 'Pakistan';
     else if (named && isVaguePlace(named)) country = 'International';
-    const region = WORLD_REGIONS.some(({ id }) => id === story.world_region)
-      ? story.world_region
-      : 'other';
+    let region = 'other';
+    if (WORLD_REGIONS.some(({ id }) => id === story.world_region)) {
+      region = story.world_region;
+    }
     // News that Pakistani media report from abroad is World news, even when the model says
     // "pakistan".
     const isAbroad =
@@ -88,16 +84,20 @@ export function validateTriage(text, { articleIds, storyIds, categories }) {
     ) {
       category = 'pakistan';
     }
+    let existingStoryId = story.existing_story_id;
+    if (story.status === 'new') existingStoryId = null;
+    let topic = 'other';
+    if (TOPICS.includes(story.topic)) topic = story.topic;
     return [
       {
         article_ids: ids,
-        existing_story_id: story.status === 'new' ? null : story.existing_story_id,
+        existing_story_id: existingStoryId,
         category,
         importance: story.importance,
         status: story.status,
         country: country || null,
         world_region: region,
-        topic: TOPICS.includes(story.topic) ? story.topic : 'other',
+        topic,
       },
     ];
   });

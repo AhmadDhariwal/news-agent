@@ -13,15 +13,12 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_REDIRECTS = 4;
 const STOP_STATUSES = [401, 403, 407, 429, 451];
 
-/**
- * @param {string} address
- * @returns {boolean} False for private, local, reserved and unreadable addresses.
- */
+// Returns false for private, local, reserved and unreadable addresses.
 export function isPublicAddress(address) {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1] ?? address;
   const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(mapped);
-  const parts = match ? match.slice(1).map(Number) : undefined;
-  if (parts) {
+  if (match) {
+    const parts = match.slice(1).map(Number);
     const [a, b, c] = parts;
     if (parts.some((part) => part > 255)) return false;
     if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
@@ -46,11 +43,7 @@ export function isPublicAddress(address) {
   );
 }
 
-/**
- * True for a web address on the publisher's own domain.
- * @param {string} value
- * @param {string} site Such as "aaj.tv".
- */
+// True for a web address on the publisher's own domain (site such as "aaj.tv").
 export function isOwnAddress(value, site) {
   try {
     const url = new URL(value);
@@ -68,12 +61,8 @@ export function isOwnAddress(value, site) {
   }
 }
 
-/**
- * Makes the download function. The modules are given from outside, because n8n loads them with
- * require().
- * @param {{ http: any, https: any, dns: any, isAllowedAddress?: (address: string) => boolean,
- *   isAllowedUrl?: typeof isOwnAddress, timeoutMs?: number, maxBytes?: number }} modules
- */
+// Makes the download function. The modules are given from outside, because n8n loads them with
+// require().
 export function createDownload({
   http,
   https,
@@ -84,38 +73,25 @@ export function createDownload({
   maxBytes = MAX_BYTES,
 }) {
   // The connection uses exactly the address that was checked here.
-  const lookup = (
-    /** @type {string} */ host,
-    /** @type {any} */ options,
-    /** @type {any} */ callback,
-  ) => {
-    dns.lookup(
-      host,
-      { ...options, all: true },
-      (/** @type {any} */ error, /** @type {any[]} */ found) => {
-        if (error) callback(error);
-        else if (found.length === 0 || found.some(({ address }) => !isAllowedAddress(address)))
-          callback(new Error('private network address'));
-        else if (options.all) callback(null, found);
-        else callback(null, found[0].address, found[0].family);
-      },
-    );
+  const lookup = (host, options, callback) => {
+    dns.lookup(host, { ...options, all: true }, (error, found) => {
+      if (error) callback(error);
+      else if (found.length === 0 || found.some(({ address }) => !isAllowedAddress(address)))
+        callback(new Error('private network address'));
+      else if (options.all) callback(null, found);
+      else callback(null, found[0].address, found[0].family);
+    });
   };
 
-  /**
-   * @param {string} url
-   * @param {string} site
-   * @param {number} [redirects]
-   * @returns {Promise<{ status: number, url: string, text: string }>}
-   */
   return function download(url, site, redirects = MAX_REDIRECTS) {
     return new Promise((resolve, reject) => {
       if (!isAllowedUrl(url, site)) {
         reject(new Error('address outside the publisher'));
         return;
       }
-      const client = url.startsWith('https:') ? https : http;
-      const stop = (/** @type {string} */ reason) => {
+      let client = http;
+      if (url.startsWith('https:')) client = https;
+      const stop = (reason) => {
         clearTimeout(timer);
         reject(new Error(reason));
         request.destroy();
@@ -131,7 +107,7 @@ export function createDownload({
             'Accept-Encoding': 'identity',
           },
         },
-        (/** @type {any} */ response) => {
+        (response) => {
           const status = response.statusCode ?? 0;
           if (status >= 300 && status < 400 && response.headers.location) {
             response.resume();
@@ -142,16 +118,15 @@ export function createDownload({
               try {
                 next = new URL(response.headers.location, url).href;
               } catch {
-                /* stays empty and is refused */
+                // Stays empty and is refused.
               }
               resolve(download(next, site, redirects - 1));
             }
             return;
           }
-          /** @type {any[]} */
           const chunks = [];
           let size = 0;
-          response.on('data', (/** @type {any} */ chunk) => {
+          response.on('data', (chunk) => {
             size += chunk.length;
             if (size > maxBytes) stop('larger than the size limit');
             else chunks.push(chunk);
@@ -165,7 +140,7 @@ export function createDownload({
       );
       // The limit covers the whole download, not only the silence between two packets.
       const timer = setTimeout(() => stop('timeout'), timeoutMs);
-      request.on('error', (/** @type {any} */ error) => {
+      request.on('error', (error) => {
         clearTimeout(timer);
         reject(error);
       });
@@ -173,25 +148,9 @@ export function createDownload({
   };
 }
 
-/**
- * @typedef {{ article_id: number, url: string, site: string | null, feed_url: string,
- *   ai_mode: string, fetch_article: boolean, is_selected: boolean, snippet: string,
- *   agency: string | null }} Job
- * @typedef {{ article_id: number, text: string, text_source: 'feed_summary' | 'feed_full' | 'page',
- *   agency: string | null, note: string | null }} Reading
- */
-
-/**
- * Reads all jobs. Publishers are read at the same time, but each one gets only one request at a
- * time.
- * It never fails: the feed summary that is already known is used whenever something is not allowed
- * or does not work.
- * @param {Job[]} jobs
- * @param {{ download: ReturnType<typeof createDownload>, deadlineMs: number, pauseMs?: number,
- *   minChars?: number, maxChars?: number, now?: () => number,
- *   sleep?: (ms: number) => Promise<void> }} options
- * @returns {Promise<Reading[]>}
- */
+// Reads all jobs. Publishers are read at the same time, but each one gets only one request at a
+// time. It never fails: the feed summary that is already known is used whenever something is not
+// allowed or does not work.
 export async function readArticles(
   jobs,
   {
@@ -207,7 +166,6 @@ export async function readArticles(
       }),
   },
 ) {
-  /** @type {Map<string, Job[]>} */
   const bySite = new Map();
   for (const job of jobs) {
     const key = job.site ?? '';
@@ -216,15 +174,13 @@ export async function readArticles(
 
   const readings = await Promise.all(
     [...bySite].map(async ([site, own]) => {
-      /** @type {string | null} Set when no more requests may go to this publisher. */
-      let stopped = site ? null : 'no publisher address is configured';
+      // Set when no more requests may go to this publisher.
+      let stopped = null;
+      if (!site) stopped = 'no publisher address is configured';
       let requests = 0;
 
-      /**
-       * One polite request with one retry. Returns null and may stop the publisher when it does not
-       * work.
-       * @param {string} url
-       */
+      // One polite request with one retry. Returns null and may stop the publisher when it does
+      // not work.
       const get = async (url) => {
         for (let attempt = 1; attempt <= 2; attempt += 1) {
           if (stopped) return null;
@@ -243,7 +199,7 @@ export async function readArticles(
             }
             if (response.status < 500) return response;
           } catch (error) {
-            const message = /** @type {Error} */ (error).message;
+            const message = error.message;
             if (/outside the publisher|private network|size limit|redirects/.test(message))
               return { status: 0, url, text: '', refused: message };
           }
@@ -251,13 +207,9 @@ export async function readArticles(
         return null;
       };
 
-      /** @type {Map<string, ReturnType<typeof parseRobots>>} */
       const rulesByOrigin = new Map();
-      /**
-       * Checks robots.txt of the exact host. AI crawlers that are kept out mean that the text is
-       * not for us either.
-       * @param {string} address
-       */
+      // Checks robots.txt of the exact host. AI crawlers that are kept out mean that the text is
+      // not for us either.
       const mayRead = async (address) => {
         const url = new URL(address);
         if (!rulesByOrigin.has(url.origin)) {
@@ -266,18 +218,18 @@ export async function readArticles(
             stopped ??= 'robots.txt could not be read';
             return false;
           }
-          rulesByOrigin.set(url.origin, response.status === 200 ? parseRobots(response.text) : []);
+          let parsed = [];
+          if (response.status === 200) parsed = parseRobots(response.text);
+          rulesByOrigin.set(url.origin, parsed);
         }
         const rules = rulesByOrigin.get(url.origin) ?? [];
         const path = url.pathname + url.search;
         return isAllowed(rules, 'news-agent', path) && isAllowed(rules, 'google-extended', path);
       };
 
-      /** @type {Map<string, ReturnType<typeof feedTexts>>} */
       const feeds = new Map();
       const results = [];
       for (const job of own) {
-        /** @type {Reading} */
         const reading = {
           article_id: job.article_id,
           text: job.snippet,
@@ -296,8 +248,11 @@ export async function readArticles(
         }
 
         if (!stopped && isOwnAddress(job.feed_url, site) && !feeds.has(job.feed_url)) {
-          const response = (await mayRead(job.feed_url)) ? await get(job.feed_url) : null;
-          feeds.set(job.feed_url, response?.status === 200 ? feedTexts(response.text) : new Map());
+          let response = null;
+          if (await mayRead(job.feed_url)) response = await get(job.feed_url);
+          let items = new Map();
+          if (response?.status === 200) items = feedTexts(response.text);
+          feeds.set(job.feed_url, items);
         }
         const inFeed = feeds.get(job.feed_url)?.get(canonicalizeUrl(job.url) ?? '');
         if (inFeed) {
@@ -328,10 +283,10 @@ export async function readArticles(
         }
         const page = await get(job.url);
         if (!page || page.status !== 200) {
-          reading.note =
-            stopped ??
-            /** @type {any} */ (page)?.refused ??
-            (page ? `HTTP ${page.status}` : 'no answer');
+          if (stopped != null) reading.note = stopped;
+          else if (page?.refused != null) reading.note = page.refused;
+          else if (page) reading.note = `HTTP ${page.status}`;
+          else reading.note = 'no answer';
           continue;
         }
         const barrier = pageBarrier(page.text);

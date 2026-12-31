@@ -1,6 +1,5 @@
 import { Router } from 'express';
 
-/** @param {import('../queries/editions.js').Db} db */
 export function healthRoutes(db) {
   return Router().get('/health', async (_request, response) => {
     response.set('Cache-Control', 'no-store');

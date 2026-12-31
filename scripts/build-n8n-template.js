@@ -12,10 +12,7 @@ const folder = 'workflows/dist';
 const key = randomBytes(24).toString('hex');
 mkdirSync(home, { recursive: true });
 
-/**
- * @param {string[]} args
- * @param {RegExp} expected n8n reports some errors with exit code 0, so the text is checked too.
- */
+// n8n reports some errors with exit code 0, so the output text is checked too.
 function n8n(args, expected) {
   const { status, stdout, stderr } = spawnSync('n8n', args, {
     encoding: 'utf8',
@@ -52,7 +49,7 @@ n8n(
 // Workflows that call others come first in the folder, so publish in the opposite order.
 // Main starts with a manual trigger: it cannot be published, and "n8n execute" does not need it.
 const callable = workflows.filter(({ nodes }) =>
-  nodes.some((/** @type {any} */ node) => node.type.endsWith('.executeWorkflowTrigger')),
+  nodes.some((node) => node.type.endsWith('.executeWorkflowTrigger')),
 );
 for (const { id, name } of callable.reverse()) {
   n8n(['publish:workflow', `--id=${id}`], /applies this change|to apply this change/);

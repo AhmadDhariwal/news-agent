@@ -10,51 +10,36 @@ import { MIXED_EVENTS, wholeSentences } from '../text/check-text.js';
 import { planEdition, takeTurns } from './edition-plan.js';
 import { countMajorPublishers } from './rank.js';
 
-/**
- * Counts the publishers of a story and of the restricted headlines about it.
- * @param {any} story
- * @param {any[]} matched
- */
+// Counts the publishers of a story and of the restricted headlines about it.
 export const majorCount = (story, matched) =>
   countMajorPublishers([...(story.articles ?? story.coverage ?? []), ...matched]);
 
-/**
- * The reports about the event of the headline. A story that was joined by mistake can also have
- * others.
- * @param {any} story
- */
+// The reports about the event of the headline. A story joined by mistake can also have others.
 function articlesAbout(story) {
   const own = story.articles?.filter(
-    (/** @type {any} */ article) =>
+    (article) =>
       article.ai_mode !== 'full' ||
       article.title === story.headline ||
       mayBeSameEvent(story.headline, `${article.title}\n${article.snippet ?? ''}`),
   );
-  return own?.some((/** @type {any} */ article) => article.ai_mode === 'full')
-    ? own
-    : story.articles;
+  if (own?.some((article) => article.ai_mode === 'full')) return own;
+  return story.articles;
 }
 
-/** The titles and summaries of a story that has no text yet, to compare it. @param {any} story */
-const contentOfWaiting = (story) =>
-  Object.fromEntries(
-    ['en', 'ur'].map((language) => {
-      const article = story.articles?.find((/** @type {any} */ item) => item.language === language);
-      return [
-        `content_${language}`,
-        article ? { headline: article.title, what_happened: article.snippet ?? '' } : null,
-      ];
-    }),
-  );
+// The titles and summaries of a story that has no text yet, so it can be compared.
+function contentOfWaiting(story) {
+  const entries = ['en', 'ur'].map((language) => {
+    const article = story.articles?.find((item) => item.language === language);
+    let content = null;
+    if (article) content = { headline: article.title, what_happened: article.snippet ?? '' };
+    return [`content_${language}`, content];
+  });
+  return Object.fromEntries(entries);
+}
 
-/**
- * Picks the stories that need text: first those for this email, then every other good and fresh
- * one. The lead is first, and the sections take turns.
- * Restricted headlines are only counted here.
- * @param {{ waiting: any[], ready: any[], headlines?: any[], nowMs: number, slot?: string | null,
- *   settings: any }} input
- * @returns {any[]} With is_selected and is_lead.
- */
+// Picks the stories that need text: first those for this email, then every other good and fresh
+// one. The lead is first, and the sections take turns. Restricted headlines are only counted here.
+// Returns each story with `is_selected` and `is_lead`.
 export function chooseStoriesToWrite({
   waiting,
   ready,
@@ -69,33 +54,33 @@ export function chooseStoriesToWrite({
       ...story,
       articles: articlesAbout(story),
       is_waiting: true,
-      source_titles: story.articles?.map((/** @type {any} */ article) => article.title),
+      source_titles: story.articles?.map((article) => article.title),
     })),
   ];
   const matches = matchHeadlines(all, headlines);
   for (const story of all) story.major_count = majorCount(story, matches.get(story) ?? []);
-  const { isSameSubject } = createStoryComparer(all, (story) =>
-    story.is_waiting ? contentOfWaiting(story) : story,
-  );
+  const { isSameSubject } = createStoryComparer(all, (story) => {
+    if (story.is_waiting) return contentOfWaiting(story);
+    return story;
+  });
   const { chosen, left_out } = planEdition(all, { settings, nowMs, slot, isSameSubject });
-  const isUseful = (/** @type {string} */ reason) =>
+  const isUseful = (reason) =>
     !['not important enough', 'too old', 'only a picture'].includes(reason);
   const [lead, ...rest] = chosen;
-  return [
-    ...(lead ? [{ ...lead, is_selected: true, is_lead: true }] : []),
-    ...takeTurns(rest).map((story) => ({ ...story, is_selected: true, is_lead: false })),
-    ...takeTurns(left_out.filter(({ reason }) => isUseful(reason)).map(({ story }) => story)).map(
-      (story) => ({ ...story, is_selected: false, is_lead: false }),
-    ),
-  ]
-    .filter((story) => story.is_waiting)
-    .slice(0, settings.max_written ?? 60);
+
+  const ordered = [];
+  if (lead) ordered.push({ ...lead, is_selected: true, is_lead: true });
+  for (const story of takeTurns(rest)) {
+    ordered.push({ ...story, is_selected: true, is_lead: false });
+  }
+  const extra = left_out.filter(({ reason }) => isUseful(reason)).map(({ story }) => story);
+  for (const story of takeTurns(extra)) {
+    ordered.push({ ...story, is_selected: false, is_lead: false });
+  }
+  return ordered.filter((story) => story.is_waiting).slice(0, settings.max_written ?? 60);
 }
 
-/**
- * The publisher's own reports first, then agency copies. The most trusted and longest text leads.
- * @param {any[]} articles
- */
+// The publisher's own reports first, then agency copies. The most trusted and longest text leads.
 export function orderArticles(articles) {
   return [...articles].sort(
     (a, b) =>
@@ -106,7 +91,6 @@ export function orderArticles(articles) {
   );
 }
 
-/** @param {any} article */
 const originalText = (article) => ({
   headline: article.title,
   what_happened: wholeSentences(article.snippet),
@@ -117,27 +101,23 @@ const originalText = (article) => ({
 });
 
 const SOURCE_ORDER = ['page', 'feed_full', 'feed_summary'];
-const sourceRow = (/** @type {any} */ article) => ({
+const sourceRow = (article) => ({
   url: article.url,
   source_name: article.source_name,
   title: article.title,
   label: article.ownership ?? null,
 });
 
-/**
- * Builds the rows for story_versions from the accepted answers. Names and links always come from
- * the database.
- * @param {any[]} stories
- * @param {any[]} answers
- */
+// Builds the rows for story_versions from the accepted answers. Names and links always come from
+// the database.
 export function writtenVersions(stories, answers) {
   return stories.flatMap((story) => {
     const text = answers.find((item) => item.story_ref === story.story_id);
     if (!text) return [];
-    const used = orderArticles(
-      story.articles.filter((/** @type {any} */ article) => article.ai_mode === 'full'),
-    );
+    const used = orderArticles(story.articles.filter((article) => article.ai_mode === 'full'));
     const bySource = new Map([...used].reverse().map((article) => [article.source_name, article]));
+    let whatChanged = null;
+    if (story.previous) whatChanged = text.what_changed;
     return [
       {
         story_id: story.story_id,
@@ -148,7 +128,7 @@ export function writtenVersions(stories, answers) {
           content_en: text.english,
           content_ur: text.urdu,
         }),
-        what_changed: story.previous ? text.what_changed : null,
+        what_changed: whatChanged,
         content_en: text.english,
         content_ur: text.urdu,
         is_ai: true,
@@ -165,19 +145,12 @@ export function writtenVersions(stories, answers) {
   });
 }
 
-/**
- * Collects the answers of one round of writing questions.
- * @param {any[]} stories @param {any[]} questions @param {any[]} answers @param {number} attempt
- * @returns {{ versions: any[], refused: Array<{ story_id: number, attempt: number,
- *   reason: string }>, weak: number[] }} weak: old news, which gets a low importance.
- */
+// Collects the answers of one round of writing questions, returning `{ versions, refused, weak }`.
+// `weak` lists story ids of old news that get a low importance.
 export function collectTexts(stories, questions, answers, attempt) {
   const byIndex = new Map(answers.map((answer) => [answer.index, answer]));
-  /** @type {any[]} */
   const written = [];
-  /** @type {Array<{ story_id: number, attempt: number, reason: string }>} */
   const refused = [];
-  /** @type {number[]} */
   const weak = [];
   for (const { index, known } of questions.filter((question) => !question.nothing)) {
     const answer = byIndex.get(index);
@@ -185,7 +158,7 @@ export function collectTexts(stories, questions, answers, attempt) {
       written.push(...answer.result.stories);
       weak.push(...answer.result.weak);
       refused.push(
-        ...answer.result.refused.map((/** @type {any} */ item) => ({
+        ...answer.result.refused.map((item) => ({
           story_id: item.story_ref,
           attempt,
           reason: item.reason,
@@ -193,45 +166,40 @@ export function collectTexts(stories, questions, answers, attempt) {
       );
       refused.push(
         ...answer.result.stories
-          .filter((/** @type {any} */ story) => story.note)
-          .map((/** @type {any} */ story) => ({
+          .filter((story) => story.note)
+          .map((story) => ({
             story_id: story.story_ref,
             attempt,
             reason: `accepted with a fault: ${story.note}`,
           })),
       );
-    } else
+    } else {
       refused.push(
-        ...known.stories.map((/** @type {any} */ story) => ({
+        ...known.stories.map((story) => ({
           story_id: story.story_ref,
           attempt,
           reason: answer?.error ?? 'No answer',
         })),
       );
+    }
   }
   return { versions: writtenVersions(stories, written), refused, weak };
 }
 
-/**
- * The version of a story without AI. It uses one article only, in its own language, so two reports
- * are never mixed.
- * @param {any[]} stories
- */
+// The version of a story without AI. Uses one article only, in its own language, so two reports
+// are never mixed.
 export function originalVersions(stories) {
   return stories.map((story) => {
-    const allowed = story.articles.filter(
-      (/** @type {any} */ article) => article.ai_mode === 'full',
-    );
-    const [article] = orderArticles(
-      (allowed.length > 0 ? allowed : story.articles).map((/** @type {any} */ item) => ({
-        ...item,
-        text: undefined,
-      })),
-    );
-    const contents = {
-      content_en: article.language === 'en' ? originalText(article) : null,
-      content_ur: article.language === 'ur' ? originalText(article) : null,
-    };
+    const allowed = story.articles.filter((article) => article.ai_mode === 'full');
+    let pool = story.articles;
+    if (allowed.length > 0) pool = allowed;
+    const withoutBody = pool.map((item) => ({ ...item, text: undefined }));
+    const [article] = orderArticles(withoutBody);
+
+    const contents = { content_en: null, content_ur: null };
+    if (article.language === 'en') contents.content_en = originalText(article);
+    if (article.language === 'ur') contents.content_ur = originalText(article);
+
     return {
       story_id: story.story_id,
       ...placeOfStory({ ...story, is_ai: false, ...contents }),
@@ -246,37 +214,31 @@ export function originalVersions(stories) {
   });
 }
 
-/**
- * What the second try gets. A story that mixed two events is asked again with the reports about its
- * main event only.
- * @param {any[]} stories @param {Array<{ story_id: number, reason: string }>} refused
- */
+// What the second try gets. A story that mixed two events is asked again with the reports about
+// its main event only.
 export function storiesToWriteAgain(stories, refused) {
   const reasons = new Map(refused.map(({ story_id, reason }) => [story_id, reason]));
   return stories
     .filter((story) => story.is_selected && reasons.has(story.story_id))
     .map((story) => {
       const reason = reasons.get(story.story_id) ?? '';
-      return {
-        ...story,
-        refused_because: reason,
-        ...(reason.startsWith(MIXED_EVENTS)
-          ? { articles: articlesOfMainEvent(story.articles) }
-          : {}),
-      };
+      const retry = { ...story, refused_because: reason };
+      if (reason.startsWith(MIXED_EVENTS)) {
+        retry.articles = articlesOfMainEvent(story.articles);
+      }
+      return retry;
     });
 }
 
-/**
- * The order for the stories that are not in this email yet. When a finished story moved to another
- * section, its old section has a free place, so the other stories of that section are written
- * first.
- * @param {any[]} stories @param {any[]} versions The finished texts, with their section.
- */
+// The order for the stories not in this email yet. When a finished story (`versions`) moved to
+// another section, its old section has a free place, so other stories of that section go first.
 export function orderOthers(stories, versions) {
-  const sectionOf = new Map(
-    versions.map((version) => [version.story_id, version.is_ai ? version.category : null]),
-  );
+  const sectionOf = new Map();
+  for (const version of versions) {
+    let category = null;
+    if (version.is_ai) category = version.category;
+    sectionOf.set(version.story_id, category);
+  }
   const lost = new Set(
     stories
       .filter(

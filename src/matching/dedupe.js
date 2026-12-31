@@ -145,7 +145,7 @@ const NUMBER_WORDS = {
   دسویں: '10',
 };
 
-/** @type {Array<[RegExp, string]>} Multi-word phrases checked before single words. */
+// Multi-word phrases checked before single words.
 const DIRECTION_PHRASES = [
   [
     /\b(?:defeated by|beaten by|lost to|loses to|lose to|suffers? defeat|suffered defeat|faces? defeat|faced defeat|handed defeat|goes? down to|went down to|falls? to|fell to|bowed? out|knocked out|crashed? out)\b/g,
@@ -172,7 +172,6 @@ const DIRECTION_PHRASES = [
   [/(?:کمی ہو|کمی کر|کم ہو|گر گیا|گر گئی|گر گئے|سستا ہو|سستی ہو)/g, 'down'],
 ];
 
-/** @type {Record<string, string>} */
 const DIRECTION_WORDS = Object.fromEntries(
   Object.entries({
     up: [
@@ -549,17 +548,14 @@ const DIRECTION_WORDS = Object.fromEntries(
   }).flatMap(([tag, words]) => words.map((word) => [word, tag])),
 );
 
-/** Converts Urdu and Arabic-Indic digits to ASCII 0-9. @param {string} text */
+// Converts Urdu and Arabic-Indic digits to ASCII 0-9.
 export function toAsciiDigits(text) {
   return String(text ?? '')
     .replace(/[\u06f0-\u06f9]/g, (ch) => String(ch.charCodeAt(0) - 0x06f0))
     .replace(/[\u0660-\u0669]/g, (ch) => String(ch.charCodeAt(0) - 0x0660));
 }
 
-/**
- * The same trigram method as PostgreSQL's pg_trgm, for text that is already normalized.
- * @param {string} text
- */
+// The same trigram method as PostgreSQL's pg_trgm, for text that is already normalized.
 export function trigrams(text) {
   const result = new Set();
   for (const word of text.split(' ').filter(Boolean)) {
@@ -569,7 +565,7 @@ export function trigrams(text) {
   return result;
 }
 
-/** @param {string} a @param {string} b @returns {number} From 0 to 1. */
+// Trigram similarity between two normalized strings, from 0 to 1.
 export function similarity(a, b) {
   const left = trigrams(a);
   const right = trigrams(b);
@@ -579,38 +575,31 @@ export function similarity(a, b) {
   return shared / (left.size + right.size - shared);
 }
 
-/**
- * Extracts normalized numeric values, number words and ordinals in English and Urdu.
- * @param {string} title
- * @returns {string[]}
- */
+// Extracts normalized numeric values, number words and ordinals in English and Urdu.
 export function extractNumbers(title) {
   const digits = toAsciiDigits(title).replace(/(?<=\d),(?=\d)/g, '');
   const found = new Set();
   for (const [value] of digits.matchAll(/\d+(?:\.\d+)?/g)) {
     const num = Number(value);
-    found.add(Number.isFinite(num) ? String(num) : value);
+    if (Number.isFinite(num)) found.add(String(num));
+    else found.add(value);
   }
   const words = normalizeTitle(digits).split(' ').filter(Boolean);
   for (let i = 0; i < words.length; i += 1) {
-    const tens = TENS_WORDS[/** @type {keyof typeof TENS_WORDS} */ (words[i])];
-    const unit = UNIT_WORDS[/** @type {keyof typeof UNIT_WORDS} */ (words[i + 1])];
+    const tens = TENS_WORDS[words[i]];
+    const unit = UNIT_WORDS[words[i + 1]];
     if (tens !== undefined && unit !== undefined) {
       found.add(String(tens + unit));
       i += 1;
       continue;
     }
-    const mapped = NUMBER_WORDS[/** @type {keyof typeof NUMBER_WORDS} */ (words[i])];
+    const mapped = NUMBER_WORDS[words[i]];
     if (mapped !== undefined) found.add(mapped);
   }
   return [...found].sort();
 }
 
-/**
- * Extracts direction, outcome and polarity tags in English and Urdu.
- * @param {string} title
- * @returns {string[]}
- */
+// Extracts direction, outcome and polarity tags in English and Urdu.
 export function extractDirections(title) {
   let text = normalizeTitle(toAsciiDigits(title));
   const tags = new Set();
@@ -628,12 +617,8 @@ export function extractDirections(title) {
   return [...tags].sort();
 }
 
-/**
- * Order-sensitive token similarity (LCS Dice coefficient), so "A beats B" and "B beats A" stay
- * separate.
- * @param {string} a Normalized text.
- * @param {string} b Normalized text.
- */
+// Order-sensitive token similarity (LCS Dice coefficient) on normalized texts, so "A beats B" and
+// "B beats A" stay separate.
 export function tokenOrderSimilarity(a, b) {
   const left = a.split(' ').filter(Boolean);
   const right = b.split(' ').filter(Boolean);
@@ -642,25 +627,20 @@ export function tokenOrderSimilarity(a, b) {
   for (const token of left) {
     const curr = new Array(right.length + 1).fill(0);
     for (let j = 0; j < right.length; j += 1) {
-      curr[j + 1] = token === right[j] ? prev[j] + 1 : Math.max(prev[j + 1], curr[j]);
+      if (token === right[j]) curr[j + 1] = prev[j] + 1;
+      else curr[j + 1] = Math.max(prev[j + 1], curr[j]);
     }
     prev = curr;
   }
   return (2 * prev[right.length]) / (left.length + right.length);
 }
 
-/** @param {string[]} a @param {string[]} b */
 function sameSorted(a, b) {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-/**
- * Allows automatic merging only when two titles are almost identical (including word order)
- * and their numbers and direction words agree in English and Urdu.
- * @param {string} titleA
- * @param {string} titleB
- * @param {number} [minSimilarity]
- */
+// Allows automatic merging only when two titles are almost identical (including word order) and
+// their numbers and direction words agree in English and Urdu.
 export function canAutoMerge(titleA, titleB, minSimilarity = 0.78) {
   const normA = normalizeTitle(toAsciiDigits(titleA).replace(/(?<=\d),(?=\d)/g, ''));
   const normB = normalizeTitle(toAsciiDigits(titleB).replace(/(?<=\d),(?=\d)/g, ''));
@@ -672,18 +652,12 @@ export function canAutoMerge(titleA, titleB, minSimilarity = 0.78) {
   return true;
 }
 
-/**
- * Joins articles that are linked by pairs, so A-B and B-C give one group.
- * @template {{ id: number }} T
- * @param {T[]} articles
- * @param {Array<{ a: number, b: number }>} pairs
- * @returns {T[][]}
- */
+// Joins articles that are linked by pairs, so A-B and B-C give one group.
 export function groupByPairs(articles, pairs) {
   const parent = new Map(articles.map((article) => [article.id, article.id]));
-  const find = (/** @type {number} */ id) => {
+  const find = (id) => {
     let root = id;
-    while (parent.get(root) !== root) root = /** @type {number} */ (parent.get(root));
+    while (parent.get(root) !== root) root = parent.get(root);
     parent.set(id, root);
     return root;
   };

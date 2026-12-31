@@ -11,7 +11,6 @@ export const CREDENTIAL_IDS = {
   smtp: 'newsGmailSmtp001',
 };
 
-/** @param {Record<string, string>} env */
 export function buildCredentials(env) {
   const url = new URL(env.DATABASE_URL);
   // The tests replace Gmail with a local mail server that only records the email.
@@ -57,10 +56,7 @@ export function buildCredentials(env) {
   ];
 }
 
-/**
- * The settings for n8n commands in the container. The project secrets are not passed on.
- * @param {string} home @param {string} key The encryption key.
- */
+// The settings for n8n commands in the container. The project secrets are not passed on.
 export function n8nEnvironment(home, key) {
   return {
     PATH: process.env.PATH,
@@ -91,29 +87,21 @@ export function n8nEnvironment(home, key) {
   };
 }
 
-/**
- * Starts a private n8n home folder that is deleted by dispose().
- * @param {string} [template] A folder with an n8n database with the workflows, made by
- *   scripts/build-n8n-template.js.
- */
+// Starts a private n8n home folder that is deleted by dispose().
+// template is an optional folder with pre-built workflows from scripts/build-n8n-template.js.
 export async function createTemporaryN8n(template) {
   const home = await mkdtemp(path.join(tmpdir(), 'n8n-'));
   if (template) await cp(template, home, { recursive: true });
   const env = n8nEnvironment(home, randomBytes(24).toString('hex'));
 
-  /**
-   * Runs one n8n command and returns its exit code and the end of its output.
-   * @param {string[]} args
-   * @param {number} timeoutMs
-   * @returns {Promise<{ code: number | null, timedOut: boolean, output: string }>}
-   */
+  // Runs one n8n command and returns its exit code and the end of its output.
   const run = (args, timeoutMs) =>
     new Promise((resolve, reject) => {
       // A process group of its own, so a timeout also stops the task runner.
       const child = spawn('n8n', args, { env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
       let output = '';
       let timedOut = false;
-      const keep = (/** @type {Buffer} */ chunk) => {
+      const keep = (chunk) => {
         output = (output + chunk).slice(-20000);
       };
       child.stdout.on('data', keep);
@@ -135,7 +123,6 @@ export async function createTemporaryN8n(template) {
   return {
     run,
     dispose: () => rm(home, { recursive: true, force: true }),
-    /** @param {ReturnType<typeof buildCredentials>} credentials */
     async importCredentials(credentials) {
       const file = path.join(home, 'import.json');
       try {

@@ -25,16 +25,11 @@ const REGEX_KEYWORDS = new Set([
   'await',
 ]);
 
-/**
- * Tokenizes JavaScript enough to track brace depth and find every top-level declaration name,
- * including duplicate function or var declarations that AsyncFunction allows silently.
- * @param {string} source
- */
+// Tokenizes JavaScript enough to track brace depth and find every top-level declaration name,
+// including duplicate function or var declarations that AsyncFunction allows silently.
 function tokenize(source) {
-  /** @type {Array<{ type: string, value: string }>} */
   const tokens = [];
   let i = 0;
-  /** @type {number[]} */
   const templateDepths = [];
   let braceDepth = 0;
 
@@ -161,12 +156,7 @@ function tokenize(source) {
   return { tokens, braceDepth };
 }
 
-/**
- * Reads binding identifiers from a destructuring or plain declaration pattern starting at index.
- * @param {Array<{ type: string, value: string }>} tokens
- * @param {number} start
- * @param {string[]} namesOut
- */
+// Reads binding identifiers from a destructuring or plain declaration pattern starting at index.
 function readBinding(tokens, start, namesOut) {
   let i = start;
   const tok = tokens[i];
@@ -209,14 +199,10 @@ function readBinding(tokens, start, namesOut) {
   return i;
 }
 
-/**
- * Collects top-level declared identifier names in a bundled Code node.
- * @param {string} source
- */
+// Collects top-level declared identifier names in a bundled Code node.
 function topLevelDeclarations(source) {
   const { tokens, braceDepth } = tokenize(source);
   assert.equal(braceDepth, 0, 'unbalanced braces while scanning bundled code');
-  /** @type {string[]} */
   const declared = [];
   let depth = 0;
   let i = 0;
@@ -234,7 +220,8 @@ function topLevelDeclarations(source) {
     }
     if (depth === 0 && tok.type === 'word') {
       if (tok.value === 'function' || tok.value === 'class') {
-        const next = tokens[i + 1]?.value === '*' ? tokens[i + 2] : tokens[i + 1];
+        let next = tokens[i + 1];
+        if (next?.value === '*') next = tokens[i + 2];
         if (next?.type === 'word') declared.push(next.value);
       } else if (tok.value === 'const' || tok.value === 'let' || tok.value === 'var') {
         i += 1;

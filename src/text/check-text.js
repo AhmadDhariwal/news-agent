@@ -2,13 +2,11 @@
 // with a reason.
 import { toAsciiDigits } from '../matching/dedupe.js';
 
-/**
- * How a refusal begins when one text tells two events that no source connects. The second try then
- * gets fewer reports.
- */
+// How a refusal begins when one text tells two events that no source connects.
+// The second try then gets fewer reports.
 export const MIXED_EVENTS = 'the story mixes two events';
 
-const SCALES = /** @type {Record<string, number>} */ ({
+const SCALES = {
   hundred: 100,
   thousand: 1e3,
   lakh: 1e5,
@@ -31,8 +29,8 @@ const SCALES = /** @type {Record<string, number>} */ ({
   بلین: 1e9,
   کھرب: 1e11,
   ٹریلین: 1e12,
-});
-const SMALL_NUMBERS = /** @type {Record<string, number>} */ ({
+};
+const SMALL_NUMBERS = {
   ten: 10,
   eleven: 11,
   twelve: 12,
@@ -71,7 +69,7 @@ const SMALL_NUMBERS = /** @type {Record<string, number>} */ ({
   ستر: 70,
   اسی: 80,
   نوے: 90,
-});
+};
 // Urdu has its own word for every number up to 99.
 const URDU_NUMBERS = (
   'گیارہ بارہ تیرہ چودہ پندرہ سولہ سترہ اٹھارہ انیس بیس اکیس بائیس تئیس چوبیس پچیس چھبیس ستائیس اٹھائیس انتیس تیس اکتیس بتیس تینتیس چونتیس پینتیس چھتیس سینتیس اڑتیس انتالیس چالیس ' +
@@ -88,7 +86,7 @@ const RUPEES = new Set(['روپے', 'روپیہ', 'rupees', 'rs']);
 const PAISA = new Set(['پیسے', 'پیسہ', 'paisa', 'paise', 'paisas']);
 const POINTS = new Set(['point', 'اعشاریہ']);
 
-const UNITS = /** @type {Record<string, number>} */ ({
+const UNITS = {
   one: 1,
   two: 2,
   three: 3,
@@ -107,15 +105,9 @@ const UNITS = /** @type {Record<string, number>} */ ({
   سات: 7,
   آٹھ: 8,
   نو: 9,
-});
+};
 
-/**
- * The numbers in a text, each with the value it has together with its scale word or with the next
- * number.
- * @param {string} text
- * @returns {{ found: number[], parts: Array<{ value: number, start: number, end: number,
- *   values: number[], isDigits: boolean }> }}
- */
+// The numbers in a text, each with the value it has together with its scale word or next number.
 function readNumbers(text) {
   const words =
     toAsciiDigits(text)
@@ -124,24 +116,33 @@ function readNumbers(text) {
       .replace(/٫/g, '.')
       .replace(/(\d)([a-z])/g, '$1 $2')
       .match(/\d+(?:\.\d+)?|\p{L}+/gu) ?? [];
-  /** @type {number[]} */
   const found = [];
-  /** @type {ReturnType<typeof readNumbers>['parts']} */
   const parts = [];
   for (let i = 0; i < words.length; i += 1) {
     const word = words[i];
     const start = i;
-    let value = /^\d/.test(word) ? Number(word) : (SMALL_NUMBERS[word] ?? UNITS[word]);
+    const isDigits = /^\d/.test(word);
+    let value;
+    if (isDigits) {
+      value = Number(word);
+    } else {
+      value = SMALL_NUMBERS[word] ?? UNITS[word];
+    }
     if (value === undefined) continue;
     if (SMALL_NUMBERS[word] >= 20 && UNITS[words[i + 1]]) {
       value += UNITS[words[i + 1]];
       i += 1;
     }
     // "forty-six point eight" and "چھیالیس اعشاریہ آٹھ"
-    const decimal = POINTS.has(words[i + 1])
-      ? (UNITS[words[i + 2]] ??
-        (/^\d$/.test(words[i + 2] ?? '') ? Number(words[i + 2]) : undefined))
-      : undefined;
+    let decimal;
+    if (POINTS.has(words[i + 1])) {
+      const afterPoint = words[i + 2];
+      if (UNITS[afterPoint] !== undefined) {
+        decimal = UNITS[afterPoint];
+      } else if (/^\d$/.test(afterPoint ?? '')) {
+        decimal = Number(afterPoint);
+      }
+    }
     if (decimal !== undefined) {
       value += decimal / 10;
       i += 2;
@@ -152,7 +153,7 @@ function readNumbers(text) {
       value *= SCALES[words[end]];
       found.push(value);
     }
-    parts.push({ value, start, end, values: [value], isDigits: /^\d/.test(word) });
+    parts.push({ value, start, end, values: [value], isDigits });
   }
   // "18 ارب 85 کروڑ" is 18.85 billion, and "36 روپے 82 پیسے" is 36.82.
   parts.forEach((part, index) => {
@@ -173,21 +174,14 @@ function readNumbers(text) {
   return { found, parts };
 }
 
-/**
- * All numbers in a text, with and without the scale word behind them ("1.7 trillion" gives 1.7 and
- * 1700000000000).
- * @param {string} text
- */
+// All numbers in a text, with and without the scale word behind them
+// ("1.7 trillion" gives 1.7 and 1700000000000).
 export const numbersIn = (text) => readNumbers(text).found;
 
-/**
- * Numbers of 10 or more that the source does not have. Another scale or normal rounding is
- * accepted.
- * @param {string} text
- * @param {number[]} known Numbers of the source text.
- */
+// Numbers of 10 or more that the source does not have (known is the source's numbers).
+// Another scale or normal rounding is accepted.
 export function inventedNumbers(text, known) {
-  const isKnown = (/** @type {number} */ value) =>
+  const isKnown = (value) =>
     known.some((other) =>
       [1, 1e2, 1e3, 1e5, 1e6, 1e7, 1e9, 1e12].some(
         (scale) =>
@@ -206,14 +200,11 @@ export function inventedNumbers(text, known) {
   return plain.filter((value) => value >= 10 && !isKnown(value));
 }
 
-/**
- * Numbers in digits that the other text does not have, in digits or words. A number word alone
- * proves nothing: "انیس" is 19 and the name Anis.
- * @param {string} left @param {string} right
- */
+// Numbers in digits that the other text does not have, in digits or words.
+// A number word alone proves nothing: "انیس" is 19 and the name Anis.
 export function unequalNumbers(left, right) {
   const [a, b] = [readNumbers(left).parts, readNumbers(right).parts];
-  const missing = (/** @type {typeof a} */ own, /** @type {typeof a} */ other) => {
+  const missing = (own, other) => {
     const known = other.flatMap(({ values }) => values);
     return own
       .filter(
@@ -225,7 +216,6 @@ export function unequalNumbers(left, right) {
   return [...new Set([...missing(a, b), ...missing(b, a)])];
 }
 
-/** @param {string} text */
 export function sentencesOf(text) {
   return text
     .split(
@@ -235,11 +225,8 @@ export function sentencesOf(text) {
     .filter(Boolean);
 }
 
-/**
- * Keeps only complete sentences, at most max characters. A text that was cut in the middle loses
- * its last part.
- * @param {string} text @param {number} [max]
- */
+// Keeps only complete sentences, at most max characters.
+// A text that was cut in the middle loses its last part.
 export function wholeSentences(text, max = Infinity) {
   const parts = sentencesOf(text.trim());
   const last = parts.at(-1) ?? '';
@@ -251,16 +238,11 @@ export function wholeSentences(text, max = Infinity) {
   return parts.join(' ');
 }
 
-/**
- * Longer text loses its last sentences, in both languages together when they have the same number.
- * @param {string} english
- * @param {string} urdu
- * @param {number} max
- */
+// Longer text loses its last sentences, in both languages together when counts match.
 export function fitBoth(english, urdu, max) {
   const [en, ur] = [sentencesOf(english), sentencesOf(urdu)];
   const together = en.length === ur.length;
-  const length = (/** @type {string[]} */ parts) => parts.join(' ').length;
+  const length = (parts) => parts.join(' ').length;
   while ((length(en) > max && en.length > 1) || (length(ur) > max && ur.length > 1)) {
     if (together) {
       en.pop();
@@ -276,26 +258,23 @@ const LETTERS = {
   urdu: /[\p{Script=Arabic}\p{Script=Latin}\p{Script=Greek}\p{Script=Common}\p{Script=Inherited}]/u,
 };
 
-/**
- * Removes web addresses and quoted words in another script. Letters of another script inside a word
- * are a fault of
- * the model ("میگوয়েল") and are asked again.
- * @param {string} value
- * @param {'english' | 'urdu'} language
- * @param {boolean} isLastTry A complete foreign word without quotation marks is kept in the last
- *   try.
- */
+// Removes web addresses and quoted words in another script. Letters of another script inside a
+// word are a model fault ("میگوয়েল") and are asked again. On the last try, up to three unquoted
+// complete foreign words are kept.
 export function cleanScript(value, language, isLastTry) {
   const known = LETTERS[language];
-  const isForeign = (/** @type {string} */ ch) => /\p{L}|\p{M}/u.test(ch) && !known.test(ch);
-  const hasForeign = (/** @type {string} */ text) => Array.from(text).some(isForeign);
-  const isOnlyForeign = (/** @type {string} */ text) =>
+  const isForeign = (ch) => /\p{L}|\p{M}/u.test(ch) && !known.test(ch);
+  const hasForeign = (text) => Array.from(text).some(isForeign);
+  const isOnlyForeign = (text) =>
     hasForeign(text) && Array.from(text).every((ch) => isForeign(ch) || !/\p{L}/u.test(ch));
-  const text = (language === 'urdu' ? value.replace(/।/g, '۔') : value)
+  let text = value;
+  if (language === 'urdu') text = value.replace(/।/g, '۔');
+  text = text
     .replace(/https?:\/\/\S+|www\.\S+/gi, ' ')
-    .replace(/[([{"'“‘«][^()[\]{}"'“”‘’«»]{1,80}[)\]}"'”’»]/gu, (part) =>
-      isOnlyForeign(part) ? ' ' : part,
-    );
+    .replace(/[([{"'“‘«][^()[\]{}"'“”‘’«»]{1,80}[)\]}"'”’»]/gu, (part) => {
+      if (isOnlyForeign(part)) return ' ';
+      return part;
+    });
   let kept = 0;
   const words = text
     .split(/\s+/)
@@ -317,13 +296,9 @@ export function cleanScript(value, language, isLastTry) {
     .trim();
 }
 
-/**
- * The longest run of equal words, to find copied sentences.
- * @param {string} text
- * @param {string} source
- */
+// The longest run of equal words, to find copied sentences.
 export function longestCopiedRun(text, source) {
-  const split = (/** @type {string} */ value) => value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const split = (value) => value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const [left, right] = [split(text), split(source)];
   let best = 0;
   let previous = new Uint16Array(right.length + 1);
@@ -340,7 +315,7 @@ export function longestCopiedRun(text, source) {
   return best;
 }
 
-/** Quotations of five words or more. Shorter ones are names and terms. @param {string} text */
+// Quotations of five words or more. Shorter ones are names and terms.
 export function countLongQuotes(text) {
   return (text.match(/["“][^"“”]+["”]|(?<!\p{L})[‘'][^‘’']+[’'](?!\p{L})/gu) ?? []).filter(
     (quote) => quote.split(/\s+/).length >= 5,
