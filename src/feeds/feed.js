@@ -1,4 +1,5 @@
 // Reads RSS 2.0, RSS 1.0 (RDF) and Atom feeds, and cleans their items for the database.
+import { isPartyStatement } from '../ai/government-claims.js';
 import { agencyOf } from './agency.js';
 import {
   canonicalizeUrl,
@@ -94,6 +95,7 @@ export function cleanFeed(xml, source, { nowMs, maxAgeHours }) {
     const published = parseFeedDate(item.date, nowMs);
     if (!original || !canonical || !item.title || rows.has(canonical)) continue;
     if (nowMs - published > maxAgeHours * 3600000) continue;
+    if (isPartyStatement({ title: item.title, url: original, source_id: source.id })) continue;
     const agency = agencyOf({ author: item.author, text: item.fullText });
     let rawSnippet = item.text;
     if (source.ai_mode === 'full' && !agency) rawSnippet = item.fullText;

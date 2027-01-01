@@ -243,21 +243,16 @@ test('3. an amount is understood in every form, and an invented number stays ref
   ])
     assert.deepEqual(invented(text, source), [], `${text} from ${source}`);
 
-  // The report is from 31 December 2026, Pakistan time. Gemini gets that date as "published".
-  const dated = (date, urduDate) => ({
-    en: { what_happened: `${EN.what_happened} It was on ${date}.` },
-    ur: { what_happened: `${UR.what_happened} یہ ${urduDate} کو ہوا۔` },
-  });
-  assert.deepEqual(
-    write(dated('31 December 2026', '31 دسمبر 2026'), { isLastTry: false }).refused,
-    [],
-  );
-  assert.deepEqual(write(dated('December 31, 2026', '31 دسمبر 2026')).refused, []);
-  assert.match(
-    reasonOf(write(dated('28 December 2026', '28 دسمبر 2026'))),
-    /english what_happened has a number that is not in the source: 28/,
-    'another date is invented, and the reason names the number',
-  );
+  // The publication day of a report is not the day of the event, so the code leaves it out.
+  const [dated] = write(
+    {
+      en: { what_happened: `${EN.what_happened} General Lindqvist came on 31 December 2026.` },
+      ur: { what_happened: `${UR.what_happened} جنرل لنڈکوسٹ 31 دسمبر 2026 کو آئے۔` },
+    },
+    { isLastTry: false },
+  ).stories;
+  assert.equal(dated.english.what_happened, `${EN.what_happened} General Lindqvist came.`);
+  assert.equal(dated.urdu.what_happened, `${UR.what_happened} جنرل لنڈکوسٹ آئے۔`);
   assert.match(
     reasonOf(write({ en: { what_happened: `${EN.what_happened} 31 houses burned.` } })),
     /not in the source: 31/,
@@ -380,7 +375,8 @@ test('5. at most 3 stories without AI text, the most important ones, and none is
     is_ai: false,
     content_en: { headline: 'Only a headline', what_happened: '' },
   });
-  const options = { settings, nowMs: NOW, slot: '15:00' };
+  // Enough explained stories for the smallest email.
+  const options = { settings: { ...settings, min_stories: 8 }, nowMs: NOW, slot: '15:00' };
   const { chosen, left_out } = planEdition([...plain, ...explained, empty], options);
   assert.deepEqual(
     chosen

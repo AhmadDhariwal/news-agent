@@ -2,6 +2,7 @@
 // sent to AI.
 // When the evidence is not strong, the answer is "not the same".
 import { allCountries, countriesIn, readCountries } from '../places/countries.js';
+import { isOperation, operationPlacesIn } from '../places/operation-place.js';
 import { extractDirections, extractNumbers } from './dedupe.js';
 import { normalizeTitle } from '../text/normalize.js';
 
@@ -47,7 +48,7 @@ const CONCEPTS = Object.fromEntries(
     drone: 'drone drones ڈرون',
     election: 'election elections polls انتخابات الیکشن',
     ship: 'ship ships vessel tanker جہاز ٹینکر',
-    'place:kashmir': 'kashmir kashmirs srinagar کشمیر سرینگر',
+    'place:kashmir': 'kashmir kashmirs srinagar iiojk iojk کشمیر سرینگر',
     'place:gilgit': 'gilgit گلگت',
     'place:karachi': 'karachi karachis کراچی',
     'place:lahore': 'lahore lahores لاہور',
@@ -466,6 +467,25 @@ function isSameSubject(concepts, inHeadlines, short, isRare) {
   );
 }
 
+// "Dozens killed as Baloch rebels target army post" and "18 soldiers killed in Noshki" name no common
+// word. A deadly attack or operation in the same province and the same day is probably the same one.
+const DEADLY = /\b(?:kill(?:s|ed|ing)?|dead|deaths?|die[sd]?|martyred)\b|ہلاک|شہید|جاں بحق/i;
+const readAttack = (text) => {
+  if (!DEADLY.test(text) || !isOperation(text)) return null;
+  const { provinces, districts } = operationPlacesIn(text);
+  return provinces.size > 0 ? { provinces, districts } : null;
+};
+const isSameAttack = (a, b) =>
+  Boolean(a && b) &&
+  shared(a.provinces, b.provinces).length > 0 &&
+  !isDisjoint(a.districts, b.districts);
+
+// The celebrations of one day, such as New Year, are one event for the whole world.
+const NEW_YEAR =
+  /\bnew year(?:['’]?s)?\b|\b(?:welcom|usher|ring)\w*(?: in)? (?:the )?(?:year )?20\d\d\b|(?:نئے|نیا) سال|سال نو|سال 20\d\d کا (?:استقبال|آغاز)/i;
+const CELEBRATION = /\b(?:fireworks?|celebrat\w*|countdown|welcom\w*)\b|آتش ?بازی|جشن|استقبال/i;
+const isNewYearParty = (text) => NEW_YEAR.test(text) && CELEBRATION.test(text);
+
 // Returns the IDs of headlines about a story in this email. Less strict than matching for a link:
 // a doubtful headline is only not repeated.
 export function findCoveredHeadlines(stories, headlines) {
@@ -479,6 +499,7 @@ export function findCoveredHeadlines(stories, headlines) {
     ...texts.flatMap((text) => text.headlines.slice(0, 2)),
   ]);
   const read = readOnce(conceptsOf);
+  const attackOf = readOnce(readAttack);
   return new Set(
     headlines
       .filter((headline) =>
@@ -494,7 +515,11 @@ export function findCoveredHeadlines(stories, headlines) {
           const short = [story.content_en, story.content_ur]
             .filter(Boolean)
             .map((content) => `${content.headline} ${content.what_happened}`);
+          // The summary names the place that a headline leaves out.
+          const report = `${headline.title}\n${headline.snippet ?? ''}`;
           return (
+            (own.some((title) => isNewYearParty(title)) && isNewYearParty(headline.title)) ||
+            [...own, ...short].some((text) => isSameAttack(attackOf(report), attackOf(text))) ||
             compare(headline.title, own, body) > 0 ||
             isSameDisaster(
               read(headline.title),

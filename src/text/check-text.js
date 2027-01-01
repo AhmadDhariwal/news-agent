@@ -298,6 +298,9 @@ const LETTERS = {
   urdu: /[\p{Script=Arabic}\p{Script=Latin}\p{Script=Greek}\p{Script=Common}\p{Script=Inherited}]/u,
 };
 
+const MIXED_WORD =
+  /\p{Script=Arabic}\p{M}*(?=\p{Script=Latin})\p{L}|\p{Script=Latin}\p{M}*(?=\p{Script=Arabic})\p{L}/u;
+
 // Removes web addresses and quoted words in another script. Letters of another script inside a
 // word are a model fault ("میگوয়েল") and are asked again. On the last try, up to three unquoted
 // complete foreign words are kept.
@@ -307,6 +310,9 @@ export function cleanScript(value, language, isLastTry) {
   const hasForeign = (text) => Array.from(text).some(isForeign);
   const isOnlyForeign = (text) =>
     hasForeign(text) && Array.from(text).every((ch) => isForeign(ch) || !/\p{L}/u.test(ch));
+  // "گüler": also wrong in the last try.
+  if (language === 'urdu' && MIXED_WORD.test(value.replace(/https?:\/\/\S+|www\.\S+/gi, ' ')))
+    throw new Error('has Latin letters inside an Urdu word');
   let text = value;
   if (language === 'urdu') text = value.replace(/।/g, '۔');
   text = text

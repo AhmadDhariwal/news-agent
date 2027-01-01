@@ -1,5 +1,5 @@
 // Takes the main text out of an article page. The result is used in memory only.
-import { decodeEntities, htmlToText } from '../text/normalize.js';
+import { decodeEntities, htmlToText, normalizeTitle } from '../text/normalize.js';
 
 const NOISE_BLOCKS =
   /<(script|style|noscript|nav|header|footer|aside|form|figure|figcaption|button|select|iframe|svg|template)\b[\s\S]*?<\/\1\s*>/gi;
@@ -25,6 +25,23 @@ export function pageBarrier(html) {
   return null;
 }
 
+// A short article can be shorter than a box with other news on the same page. The text of a report
+// has at least this part of the words of its headline or of its summary. In 32 real pages the right
+// text had 59% or more, and a box with other news had none.
+const MIN_SHARED = 0.45;
+function isAbout(text, { title, snippet }) {
+  const body = new Set(normalizeTitle(text).split(' '));
+  return [title, String(snippet ?? '').slice(0, 200)].some((part) => {
+    const words = new Set(
+      normalizeTitle(part ?? '')
+        .split(' ')
+        .filter((word) => word.length >= 3),
+    );
+    const found = [...words].filter((word) => body.has(word)).length;
+    return words.size > 0 && found / words.size >= MIN_SHARED;
+  });
+}
+
 // Returns all objects inside a JSON-LD block.
 function flatten(value) {
   if (Array.isArray(value)) return value.flatMap(flatten);
@@ -32,7 +49,7 @@ function flatten(value) {
   return [value, ...flatten(value['@graph'])];
 }
 
-function structuredArticle(html) {
+function structuredArticle(html, fits) {
   let best = { text: '', author: '' };
   for (const [, json] of html.matchAll(
     /<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script\s*>/gi,
@@ -54,16 +71,17 @@ function structuredArticle(html) {
         })
         .filter((name) => typeof name === 'string')
         .join(', ');
-      if (text.length > best.text.length) best = { text, author: author || best.author };
+      if (text.length > best.text.length && fits(text))
+        best = { text, author: author || best.author };
       else if (author && !best.author) best.author = decodeEntities(author);
     }
   }
   return best;
 }
 
-// The longest run of neighbouring paragraphs. Menus and link lists are mostly links, so they do not
-// count.
-function longestParagraphRun(html) {
+// The longest run of neighbouring paragraphs that fits the report. Menus and link lists are mostly
+// links, so they do not count.
+function longestParagraphRun(html, fits) {
   const clean = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(NOISE_BLOCKS, ' ');
   const runs = [[]];
   let end = 0;
@@ -85,15 +103,17 @@ function longestParagraphRun(html) {
   let longest = '';
   for (const run of runs) {
     const joined = run.join('\n');
-    if (joined.length > longest.length) longest = joined;
+    if (joined.length > longest.length && fits(joined)) longest = joined;
   }
   return longest;
 }
 
-// Returns the article text and author, or null when the page has no clear article.
-export function extractArticle(html) {
-  const structured = structuredArticle(html);
-  const paragraphs = longestParagraphRun(html);
+// Returns the article text and author, or null when the page has no clear article. With `report`
+// (its title and summary) a text about something else is not used.
+export function extractArticle(html, report = null) {
+  const fits = (text) => report === null || isAbout(text, report);
+  const structured = structuredArticle(html, fits);
+  const paragraphs = longestParagraphRun(html, fits);
   let text = paragraphs;
   if (structured.text.length >= Math.max(MIN_ARTICLE, paragraphs.length * 0.7)) {
     text = structured.text;

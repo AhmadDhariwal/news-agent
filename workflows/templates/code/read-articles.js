@@ -29,6 +29,7 @@ const jobs = stories.flatMap((story) =>
       ai_mode: article.ai_mode,
       fetch_article: article.fetch_article,
       is_selected: story.is_selected && index < MAX_PAGES,
+      title: article.title,
       snippet: article.snippet,
       agency: article.agency,
     })),

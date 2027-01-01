@@ -2,6 +2,40 @@
 
 Read this first when you continue the work. State on 1 January 2027.
 
+## One event per story, claims, dates and prices (1 January 2027, branch `better-coverage`, not merged or deployed)
+
+The eight points of the owner are done: entries 105 to 113 in `docs/decisions.md`, with tests in `tests/unit/editions/checked-facts.test.js` and `tests/pipeline/no-ai.test.js`.
+
+**Why "Iran says it is ready for war" was missing at 04:12.** Not because of the limit of two stories per subject. Its story (262) also held reports about the oil price, and Gemini wrote it again as "Oil prices up 5%" in Business. A second story about Iran (377) was left out because its section was full. Market reports and the event are now separate stories.
+
+### Real TEST email (1 January 2027, 09:11–09:16 in Karachi, empty local database)
+
+| | Before (04:12) | Now | Goal |
+| --- | --- | --- | --- |
+| Stories | 30 | 28 | at least 25 |
+| Without AI text | 0 | 1 | at most 3 |
+| Without text below the headline | 0 | 0 | 0 |
+| With "Why it matters" | 27 (90%) | 25 (89%) | at least 75% |
+| Gemini requests (failed) | 24 (0) | 33 (0) | at most 35 |
+| HTML | – | 75.4 KB | below 95 KB |
+| Seconds, memory | 258 s, 619 MiB | 334 s, 578 MiB | |
+
+No text was used again. Found by reading all 28 stories against their sources, and corrected after the email (checked by tests and on saved reports, not with a second email):
+
+- 12: the reports were about the new petrol price, but the text was about Karachi University, because the page reader took a box with other news (entry 107). The petrol price was therefore missing.
+- 23 (stampede in Peshawar) also showed two links to lists of showbiz weddings (entry 106).
+
+Still wrong:
+
+- The lead is a ceasefire dispute (importance 7), not the 18 soldiers killed in Noshki (importance 8). A newer feature about a family in Kyiv belongs to story 1 and made it look newer. The rule that a major loss leads only works against trade and policy stories.
+- 36 does not say that the numbers come from ISPR, and its "Why it matters" also names Khyber Pakhtunkhwa. 37 is one report about both provinces and repeats the numbers of 36.
+- 43 (IMF tax target) has only the Urdu original: "6 ہزار 532 ارب" is not understood as 6,532 billion, so both AI texts were refused wrongly.
+- 97: one Bengali word in the Urdu "Why it matters" (up to three foreign words are allowed in the last try), and "earlier this month" means December.
+- 17: "to visit Iran" in the English headline, while the sources say "likely".
+- 18 is about occupied Kashmir but is in the Pakistan section.
+- Two headlines are about the same vote on plans in Washington.
+- DW and DW Urdu did not answer within 20 seconds in this run.
+
 ## The last try, numbers and original texts (1 January 2027, branch `better-coverage`, not merged or deployed)
 
 The seven points of the owner are done: entries 96 to 104 in `docs/decisions.md`, with tests for each in `tests/unit/editions/last-try.test.js`. 167 unit, 48 integration and 5 container tests pass.

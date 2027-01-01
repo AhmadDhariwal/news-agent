@@ -1,4 +1,5 @@
 // Chooses stories to write, orders their reports, and builds accepted or fallback story versions.
+import { deathCounts } from '../ai/writing-deaths.js';
 import { matchHeadlines } from '../matching/match.js';
 import {
   articlesOfMainEvent,
@@ -10,7 +11,8 @@ import { withoutCaptions } from '../text/captions.js';
 import { MIXED_EVENTS, wholeSentences } from '../text/check-text.js';
 import { normalizeTitle } from '../text/normalize.js';
 import { planEdition, takeTurns } from './edition-plan.js';
-import { countMajorPublishers } from './rank.js';
+import { lastValidDay, newestPriceOnly } from './prices.js';
+import { countMajorPublishers, isRoundUp } from './rank.js';
 
 // Counts the publishers of a story and of the restricted headlines about it.
 export const majorCount = (story, matched) =>
@@ -18,14 +20,17 @@ export const majorCount = (story, matched) =>
 
 // The reports about the event of the headline. A story joined by mistake can also have others.
 function articlesAbout(story) {
-  const own = story.articles?.filter(
+  // A round-up is never a source, and of several reports about one price only the newest counts.
+  const real = story.articles?.filter((article) => !isRoundUp(article.title));
+  const articles = newestPriceOnly(real?.length > 0 ? real : (story.articles ?? []));
+  const own = articles.filter(
     (article) =>
       article.ai_mode !== 'full' ||
       article.title === story.headline ||
       mayBeSameEvent(story.headline, `${article.title}\n${article.snippet ?? ''}`),
   );
-  if (own?.some((article) => article.ai_mode === 'full')) return own;
-  return story.articles;
+  if (own.some((article) => article.ai_mode === 'full')) return own;
+  return articles;
 }
 
 // The titles and summaries of a story that has no text yet, so it can be compared.
@@ -70,7 +75,14 @@ export function chooseStoriesToWrite({
   });
   const { chosen, left_out } = planEdition(all, { settings, nowMs, slot, isSameSubject });
   const isUseful = (reason) =>
-    !['not important enough', 'too old', 'only a picture', 'only a round-up'].includes(reason);
+    ![
+      'not important enough',
+      'too old',
+      'only a picture',
+      'only a round-up',
+      'no longer valid',
+      'a newer price is known',
+    ].includes(reason);
   const [lead, ...rest] = chosen;
 
   const ordered = [];
@@ -103,14 +115,18 @@ function summaryOf(article) {
   return normalizeTitle(text) === normalizeTitle(article.title) ? '' : text;
 }
 
-const originalText = (article) => ({
-  headline: article.title,
-  what_happened: summaryOf(article),
-  why_it_matters: null,
-  background: null,
-  conflicting_reports: null,
-  reading: null,
-});
+function originalText(article) {
+  const validDay = lastValidDay({ ...article, text: article.snippet });
+  return {
+    headline: article.title,
+    what_happened: summaryOf(article),
+    why_it_matters: null,
+    background: null,
+    conflicting_reports: null,
+    reading: null,
+    ...(validDay ? { valid_until: validDay } : {}),
+  };
+}
 
 const SOURCE_ORDER = ['page', 'feed_full', 'feed_summary'];
 const sourceRow = (article) => ({
@@ -207,7 +223,11 @@ export function originalVersions(stories) {
     let pool = story.articles;
     if (allowed.length > 0) pool = allowed;
     const withoutBody = pool.map((item) => ({ ...item, text: undefined }));
-    const article = orderArticles(withoutBody).find((item) => summaryOf(item) !== '');
+    const ordered = orderArticles(withoutBody);
+    // The newest report has the newest number of deaths.
+    if (pool.some((item) => deathCounts(item.title).length > 0))
+      ordered.sort((a, b) => b.published_ms - a.published_ms);
+    const article = ordered.find((item) => summaryOf(item) !== '');
     if (!article) return [];
 
     const contents = { content_en: null, content_ur: null };

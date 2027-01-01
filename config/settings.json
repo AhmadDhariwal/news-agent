@@ -28,6 +28,7 @@
   "min_candidates_per_region": 4,
   "max_stories": 30,
   "max_without_ai": 3,
+  "min_stories": 15,
   "max_written": 60,
   "sections": {
     "pakistan": { "min": 8, "max": 10 },

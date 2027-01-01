@@ -4,15 +4,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import {
-  overstatedHeadline,
-  unequalDates,
-  unexplainedInWhy,
-} from '../../../src/ai/writing-facts.js';
+import { overstatedHeadline, unexplainedInWhy } from '../../../src/ai/writing-facts.js';
 import { validateWriting } from '../../../src/ai/writing-validation.js';
 import { planEdition } from '../../../src/editions/edition-plan.js';
 import { isMajorLoss, isTradeOrPolicy, maxPublishedAgeHours } from '../../../src/editions/rank.js';
 import { originalVersions } from '../../../src/editions/texts.js';
+import { unequalDates } from '../../../src/text/dates.js';
 
 const NOW = Date.parse('2026-12-31T10:00:00Z');
 const HOUR = 3600000;
@@ -534,6 +531,7 @@ test('9. names, places, dates, numbers and claims are the same in English and Ur
       'another month',
       { ur: { what_happened: urdu.what_happened.replace('دسمبر', 'نومبر') } },
       /different dates: December and November/,
+      { source_text: `${SOURCE} The app was first stopped on 30 November.` },
     ],
     [
       'a number in one language',
@@ -541,11 +539,11 @@ test('9. names, places, dates, numbers and claims are the same in English and Ur
       /has the number 30/,
     ],
   ];
-  for (const [name, change, expected] of cases) {
-    const first = write(change, { isLastTry: false });
+  for (const [name, change, expected, request] of cases) {
+    const first = write(change, { isLastTry: false }, request);
     assert.deepEqual(first.stories, [], name);
     assert.match(reason(first), expected, name);
-    const last = write(change, { isLastTry: true });
+    const last = write(change, { isLastTry: true }, request);
     if (/different/.test(String(expected))) {
       assert.match(reason(last), expected, `${name}, last try: a contradiction stays refused`);
     } else {

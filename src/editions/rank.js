@@ -26,6 +26,10 @@ const PICTURE_EVENT =
 const ROUND_UP =
   /\b(?:news|crypto|market|markets|business|tech|technology|sports?|cricket|football|entertainment|showbiz|world|morning|evening|daily|weekly|monthly|annual|yearly)\s+(?:round-?\s?up|wrap(?:-?up)?|digest|recap)\b|\bround-?up\s*(?::|$)|^\s*round-?up\s*[:|–—-]|\bnews in brief\b|(?:خبروں کا (?:خلاصہ|راؤنڈ ?اپ)|نیوز راؤنڈ ?اپ|راؤنڈ ?اپ\s*(?::|$)|مختصر خبریں|اہم خبروں پر ایک نظر)/i;
 
+// What many people did in one year: "Wedding bells ring for Pakistan's showbiz stars in 2026".
+const YEAR_LIST =
+  /\b(?:weddings?|stars|celebrities|personalities)\b.*\bin 20\d\d\s*$|^\s*(?:سال )?20\d\d میں (?:متعدد|کئی) /i;
+
 const BREAKING_PATTERNS = [
   /^\s*(?:breaking|urgent|just in|live updates?|developing)\s*[:\-—]/i,
   /\b(?:breaking news|just in|live updates?|developing story)\b/i,
@@ -57,7 +61,25 @@ export function isLowPriorityTitle(title) {
 
 // True for a collection of several events, such as "Crypto News Roundup".
 export function isRoundUp(title) {
-  return ROUND_UP.test(String(title ?? '').trim());
+  const text = String(title ?? '').trim();
+  return ROUND_UP.test(text) || YEAR_LIST.test(text);
+}
+
+// A person who took their own life. "Suicide bombing" is an attack, and a study about suicide or the
+// death of a public person is news.
+const SUICIDE =
+  /\bsuicide\b(?! (?:bomb\w*|attack\w*|blasts?|vests?|squads?|drones?|mission))|\b(?:takes?|took|ends?|ended) (?:his|her|their|own)(?: own)? li(?:fe|ves)\b|\b(?:dies|died|dead|killed|death|kills)\b.*\bjump(?:s|ed|ing)\b.*\b(?:train|metro|bridge|building|floor|roof|river|canal)|\bjump(?:s|ed|ing) (?:to (?:his|her|their) death|(?:in front of|before|under) .*(?:train|metro))|\b(?:hangs|hanged) (?:him|her)self\b|خودکشی|خود کشی|اپنی جان لے لی|پھندا لگا/i;
+const SUICIDE_ATTACK = /خود ?کش (?:حمل|دھماک|بمبار)/;
+const PUBLIC_PERSON =
+  /\b(?:minister|president|senator|mp|mla|mna|mpa|actor|actress|singer|celebrity|star|footballer|cricketer|champion|author|general|ambassador|mayor|governor|ceo|epstein|rates?|study|survey|report|law|bill|prevention|helpline|assisted|experts?)\b|وزیر|صدر|اداکار|گلوکار|کھلاڑی|کرکٹر|رکن اسمبلی|سینیٹر|شرح|رپورٹ|قانون/i;
+export function isPrivateSuicide(title, text = '') {
+  const head = String(title ?? '');
+  const start = sentencesOf(String(text ?? ''))[0] ?? '';
+  if (PUBLIC_PERSON.test(head) || SUICIDE_ATTACK.test(head)) return false;
+  return (
+    SUICIDE.test(head) ||
+    (/\b(?:falls?|fell) to (?:his |her |their )?death\b/i.test(head) && SUICIDE.test(start))
+  );
 }
 
 // True for a picture with a description and no new event, such as "Image of the day".

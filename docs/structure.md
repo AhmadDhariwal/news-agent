@@ -26,7 +26,9 @@ Pure ES modules with no Express dependency. `npm run build` bundles these files 
 ```text
 src/
   text/                 Text cleanup, script checks, numbers and sentence trimming
+    captions.js
     check-text.js
+    dates.js            Days in texts and reports, and the time zones of sources
     normalize.js
   feeds/                Reading feeds, robots.txt, agency detection and article text
     agency.js
@@ -41,6 +43,7 @@ src/
     same-story.js
   places/               Countries, world regions, Pakistan entities and section placement
     countries.js
+    operation-place.js  Where a security operation took place
     pakistan.js
     regions.js
     story-place.js
@@ -50,14 +53,17 @@ src/
     edition-plan.js
     edition.js
     joins.js
+    prices.js           The last valid day of a price or rule, and the newest price
     rank.js
     schedule.js
     texts.js
   ai/                   AI gate, Gemini request builders, JSON schemas and answer checks
     ai-request.js
     allowed.js
+    government-claims.js  Claims that only a government makes, and party statements
     joining.js
     sorting.js
+    writing-deaths.js   Numbers of deaths: the newest one, and a higher one from another report
     writing-facts.js
     writing-schema.js
     writing-validation.js

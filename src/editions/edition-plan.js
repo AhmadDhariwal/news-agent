@@ -1,5 +1,7 @@
 // Decides which stories are in an email, in which section, and why the others are left out.
 import { numbersDoNotFit } from '../text/check-text.js';
+import { dayIn } from '../text/dates.js';
+import { priceSubjectsOf, validUntil } from './prices.js';
 import {
   coverageFactor,
   isFreshEnough,
@@ -77,6 +79,23 @@ function hasNoText(story) {
   );
 }
 
+// Fuel prices in Pakistan change almost daily, so only the newest report about them counts.
+const fuelsOf = (story) =>
+  priceSubjectsOf(
+    story.content_en?.headline ?? story.content_ur?.headline ?? story.headline,
+  ).filter((subject) => ['petrol', 'diesel'].includes(subject));
+function hasNewerPrice(story, stories) {
+  const own = fuelsOf(story);
+  if (own.length === 0) return false;
+  return stories.some(
+    (other) =>
+      other !== story &&
+      other.country === story.country &&
+      (publishedMsOf(other) ?? 0) > (publishedMsOf(story) ?? 0) &&
+      fuelsOf(other).some((subject) => own.includes(subject)),
+  );
+}
+
 const idOf = (story) => story.story_id ?? story.id;
 
 // Plans the stories for one edition, returning `{ chosen, left_out }` with `chosen` in email order
@@ -94,6 +113,7 @@ export function planEdition(
       scoreStory(story, nowMs) * coverageFactor(story.major_count ?? 0),
     ]),
   );
+  const today = dayIn(nowMs);
   const ranked = [...stories]
     .sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || b.importance - a.importance)
     .filter((story) => {
@@ -113,6 +133,9 @@ export function planEdition(
       // A text saved before this rule. New texts are refused before they are saved.
       else if (story.is_ai && story.content_en && numbersDoNotFit(story.content_en))
         reasons.set(story, 'numbers in the text do not fit together');
+      // The last valid day of a price or rule is before the day of the email.
+      else if ((validUntil(story) ?? today) < today) reasons.set(story, 'no longer valid');
+      else if (hasNewerPrice(story, stories)) reasons.set(story, 'a newer price is known');
       else if (story.importance < (settings.min_importance ?? 4))
         reasons.set(story, 'not important enough');
       else if (
@@ -137,8 +160,8 @@ export function planEdition(
   const count = (test) => chosen.filter(test).length;
 
   // Returns why a story cannot be added yet, or null. `isStrict` applies the soft topic limit.
-  const obstacle = (story, bound, isStrict) => {
-    if (isOriginal(story) && count(isOriginal) >= (settings.max_without_ai ?? 3))
+  const obstacle = (story, bound, isStrict, maxOriginal = settings.max_without_ai ?? 3) => {
+    if (isOriginal(story) && count(isOriginal) >= maxOriginal)
       return 'enough stories without AI text';
     const section = sections[story.category] ?? { min: 2, max: 4 };
     if (inSection(story.category).length >= section[bound]) return 'section is full';
@@ -196,6 +219,26 @@ export function planEdition(
     }
   };
 
+  // When Gemini is down, more original texts are better than a nearly empty email: up to min_stories,
+  // the most important first. First with the normal limits for sections, regions and websites, and
+  // then with only the limits for one event and one subject.
+  const fillWithOriginals = () => {
+    const smallest = settings.min_stories ?? 15;
+    const originals = ranked.filter(isOriginal).sort((a, b) => b.importance - a.importance);
+    for (const hasLimits of [true, false])
+      for (const story of originals) {
+        if (chosen.length >= Math.min(smallest, limit)) return;
+        if (chosen.includes(story)) continue;
+        const isTooMuch = hasLimits
+          ? obstacle(story, 'max', false, Infinity)
+          : (story.event_id && count((one) => one.event_id === story.event_id) >= MAX_PER_EVENT) ||
+            count((one) => isSameSubject(one, story)) >= MAX_PER_SUBJECT;
+        if (isTooMuch) continue;
+        chosen.push(story);
+        reasons.delete(story);
+      }
+  };
+
   const explained = ranked.filter(canBeExplained);
   const important = explained.filter((story) => LEAD_CATEGORIES.includes(story.category));
   // Without any AI text the email still needs a first story.
@@ -222,6 +265,7 @@ export function planEdition(
     fill('min', true);
     fill('min', false, (story) => story.category === 'pakistan');
     fill('max', true);
+    fillWithOriginals();
   }
 
   const rest = chosen.slice(1).sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0));

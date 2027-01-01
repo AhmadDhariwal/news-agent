@@ -700,7 +700,7 @@ const reports = [
     source: 'S1',
     language: 'en',
     title: 'Former envoy Rosalba loses citizenship after spying case',
-    text: 'A court in Miami took the citizenship of former envoy Rosalba, who admitted spying for years.',
+    text: 'A court in Miami took the citizenship of former envoy Rosalba on Monday, who admitted spying for years.',
     published_ms: 1,
   },
   {
@@ -934,7 +934,7 @@ test('9. the newest official number of deaths counts, and a higher one is named 
       source: 'New Times',
       language: 'en',
       title: 'Bus crash in Lima: police raise toll',
-      text: 'Police said 12 people were killed when a bus fell from a bridge in Lima.',
+      text: 'Police said 12 people were killed on Monday when a bus fell from a bridge in Lima.',
       published_ms: 3,
     },
     {

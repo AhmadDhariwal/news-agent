@@ -1,6 +1,7 @@
 // Groups incoming articles into candidates for sorting, and turns sorting answers into stories.
 import { canAutoMerge, groupByPairs } from '../matching/dedupe.js';
-import { mayBeSameEvent } from '../matching/same-story.js';
+import { isPartyStatement } from '../ai/government-claims.js';
+import { isClearlyApart, mayBeSameEvent } from '../matching/same-story.js';
 import { countryById } from '../places/countries.js';
 import { namesPakistan } from '../places/pakistan.js';
 import { regionOfSource } from '../places/regions.js';
@@ -9,6 +10,7 @@ import {
   isGadgetNews,
   isLowPriorityTitle,
   isPicturePost,
+  isPrivateSuicide,
   isRoundUp,
   publisherOf,
   rankGroups,
@@ -46,7 +48,7 @@ export function chooseCandidates({ articles, pairs, nowMs, settings }) {
           .filter((id) => id !== null)
           .sort((a, b) => b - a)[0] ?? null,
     }))
-    .filter(({ fresh }) => fresh.length > 0);
+    .filter(({ fresh }) => fresh.length > 0 && !fresh.every(isPartyStatement));
 
   const forAi = groups.filter(({ fresh }) => fresh.some((article) => article.ai_mode === 'full'));
   const linkedTo = new Map(forAi.map(({ fresh, linked }) => [fresh, linked]));
@@ -135,17 +137,51 @@ function guessPlace(candidate) {
   return { country: null, world_region: regionOfSource(candidate.region), topic: 'other' };
 }
 
+// Reports that Gemini put together although they clearly tell different events, such as operations
+// in Noshki and in Khyber Pakhtunkhwa, or a round-up with a real report, become groups of their own.
+function splitApart(story, byId, textOf, known) {
+  const groups = [];
+  for (const id of story.article_ids) {
+    const isRound = isRoundUp(byId.get(id).title);
+    const group = groups.find(
+      (ids) =>
+        isRoundUp(byId.get(ids[0]).title) === isRound &&
+        ids.every((other) => !isClearlyApart(textOf(other), textOf(id))),
+    );
+    if (group) group.push(id);
+    else groups.push([id]);
+  }
+  // The group that fits the known story stays with it.
+  const fits = (ids) =>
+    known !== undefined &&
+    !isRoundUp(byId.get(ids[0]).title) &&
+    ids.every((id) => !isClearlyApart(known, textOf(id)));
+  const main = groups.find(fits);
+  return groups.map((article_ids) => {
+    if (story.status === 'new' || known === undefined || article_ids === main)
+      return { ...story, article_ids };
+    return { ...story, article_ids, status: 'new', existing_story_id: null };
+  });
+}
+
 // A report about another event does not become part of a story only because Gemini says so.
 // It becomes a story of its own. `known` is the headline of the existing story.
 function splitEvents(story, textOf, known) {
-  const [first, ...others] = story.article_ids;
-  const isOther = (id) =>
-    !mayBeSameEvent(textOf(first), textOf(id)) &&
-    !story.article_ids.some(
-      (member) => member !== id && mayBeSameEvent(textOf(member), textOf(id)),
+  // Reports that are connected with each other. Two weddings and two reports about a stampede are
+  // two groups, although each report has a partner.
+  const groups = [];
+  for (const id of story.article_ids) {
+    const linked = groups.filter((ids) =>
+      ids.some((other) => mayBeSameEvent(textOf(other), textOf(id))),
     );
-  const apart = others.filter(isOther);
-  const own = story.article_ids.filter((id) => !apart.includes(id));
+    const joined = [...linked.flat(), id];
+    for (const group of linked) groups.splice(groups.indexOf(group), 1);
+    groups.push(joined);
+  }
+  const inOrder = groups
+    .map((ids) => story.article_ids.filter((id) => ids.includes(id)))
+    .sort((a, b) => story.article_ids.indexOf(a[0]) - story.article_ids.indexOf(b[0]));
+  const [own, ...apart] = inOrder;
   const isDevelopment =
     story.status === 'development' &&
     (known === undefined || own.some((id) => mayBeSameEvent(known, textOf(id))));
@@ -154,9 +190,9 @@ function splitEvents(story, textOf, known) {
     main.status = 'new';
     main.existing_story_id = null;
   }
-  const separated = apart.map((id) => ({
+  const separated = apart.map((article_ids) => ({
     ...story,
-    article_ids: [id],
+    article_ids,
     status: 'new',
     existing_story_id: null,
   }));
@@ -186,9 +222,12 @@ export function sortedStories(candidates, answer, recentStories = []) {
 
   let stories;
   if (answer) {
-    stories = answer.flatMap((story) =>
-      splitEvents(story, textOf, headlineOf.get(story.existing_story_id)),
-    );
+    stories = answer.flatMap((story) => {
+      const known = headlineOf.get(story.existing_story_id);
+      return splitApart(story, byId, textOf, known).flatMap((part) =>
+        splitEvents(part, textOf, headlineOf.get(part.existing_story_id)),
+      );
+    });
   } else {
     stories = candidates.map((candidate) => {
       let importance = Math.min(8, 4 + candidate.source_count);
@@ -219,7 +258,10 @@ export function sortedStories(candidates, answer, recentStories = []) {
     if (members.every((candidate) => isPicturePost(candidate.title, candidate.snippet))) {
       importance = Math.min(importance, MAX_PICTURE_IMPORTANCE);
     }
-    if (titles.every(isRoundUp)) {
+    if (
+      titles.every(isRoundUp) ||
+      members.every((candidate) => isPrivateSuicide(candidate.title, candidate.snippet))
+    ) {
       importance = Math.min(importance, MAX_ROUND_UP_IMPORTANCE);
     }
 

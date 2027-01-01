@@ -1,10 +1,10 @@
 // Checks places, people, deaths, claims, and second events in written stories.
-import { toAsciiDigits } from '../matching/dedupe.js';
 import { areOtherNames, conceptsOf, looksLikePerson, placesOf } from '../matching/match.js';
 import { allCountries, countriesIn, countryById, readCountries } from '../places/countries.js';
 import { isPlaceInPakistan, namesPakistan } from '../places/pakistan.js';
 import { isVaguePlace } from '../places/story-place.js';
 import { numbersIn, numbersOnOneSide, sentencesOf, unequalNumbers } from '../text/check-text.js';
+import { unequalDates, withoutDates } from '../text/dates.js';
 import { normalizeTitle } from '../text/normalize.js';
 import { ATTRIBUTION, NOTHING, URDU_ATTRIBUTION } from './writing-schema.js';
 
@@ -276,7 +276,7 @@ function differentPlaces(story, en, ur) {
 // What makes a text wrong in the last try: the two languages contradict each other (two different
 // people, places, dates or numbers), or one language has a fact that is not in the source.
 // A fact from the source that only one language has is no contradiction. Returns the reason or null.
-export function contradiction(story, english, urdu, source, publishedMs = []) {
+export function contradiction(story, english, urdu, source, days = []) {
   const [en, ur] = [english, urdu].map((content) => `${content.headline} ${content.what_happened}`);
   const dates = unequalDates(en, ur, { onlyDifferent: true });
   if (dates) return dates;
@@ -318,141 +318,13 @@ export function contradiction(story, english, urdu, source, publishedMs = []) {
   if (left.length > 0 && right.length > 0) {
     return `the two languages give different numbers: ${left[0]} and ${right[0]}`;
   }
-  const known = [...numbersIn(source), ...publishedMs.map((ms) => dayInPakistan(ms).day)];
+  const known = [...numbersIn(source), ...days.map((day) => Number(day.slice(8)))];
   const unknown = numbersOnOneSide(en, ur)
     .flat()
     .find((number) => number < 10 && !known.includes(number));
   if (unknown !== undefined) {
     return `only one language has the number ${unknown}, and it is not in the source`;
   }
-  return null;
-}
-
-// Days of the week and MONTH_NAMES in both languages. In Urdu a day counts only with "کو",
-// "کے روز", "بروز" or a time of the day, because "ہفتہ" is also a week and "پیر" also a saint.
-const WEEKDAY_NAMES = [
-  ['monday', 'پیر'],
-  ['tuesday', 'منگل'],
-  ['wednesday', 'بدھ'],
-  ['thursday', 'جمعرات'],
-  ['friday', 'جمع(?:ہ|ے)'],
-  ['saturday', 'ہفت(?:ہ|ے)'],
-  ['sunday', 'اتوار'],
-];
-const MONTH_NAMES = [
-  ['january', 'جنوری'],
-  ['february', 'فروری'],
-  ['march', 'مارچ'],
-  ['april', 'اپریل'],
-  ['may', 'مئی'],
-  ['june', 'جون'],
-  ['july', 'جولائی'],
-  ['august', 'اگست'],
-  ['september', 'ستمبر'],
-  ['october', 'اکتوبر'],
-  ['november', 'نومبر'],
-  ['december', 'دسمبر'],
-];
-const URDU_DAY_END = '\\s*(?:کو|کے روز|کے دن|کی (?:صبح|شام|رات|دوپہر)|سے)';
-
-function datesIn(text, language) {
-  const found = new Set();
-  for (const [english, urdu] of WEEKDAY_NAMES) {
-    const day =
-      language === 'en'
-        ? new RegExp(`\\b${english}s?\\b`, 'i')
-        : new RegExp(
-            `(?:^|\\s)(?:(?:بروز|بہ روز)\\s+${urdu}|${urdu}${URDU_DAY_END})(?:\\s|$|[۔،])`,
-          );
-    if (day.test(text)) found.add(english);
-  }
-  for (const [english, urdu] of MONTH_NAMES) {
-    // An English month needs a day or a year beside it: "may" and "march" are also verbs.
-    const month =
-      language === 'en'
-        ? new RegExp(`\\b\\d{1,2}\\s+${english}\\b|\\b${english}\\s+\\d{1,4}\\b`, 'i')
-        : new RegExp(`(?:^|\\s)${urdu}(?:\\s|$|[۔،])`);
-    if (month.test(text)) found.add(english);
-  }
-  return found;
-}
-
-const MONTH_PATTERN = MONTH_NAMES.flatMap(([english, urdu]) => [
-  `${english.slice(0, 3)}(?:${english.slice(3)})?\\b\\.?`,
-  urdu,
-]).join('|');
-const DAY_AND_MONTH = new RegExp(
-  `(?<![\\d.])(\\d{1,2})(?:st|nd|rd|th)?(?: of)?\\s+(${MONTH_PATTERN})(?:[,،]?\\s+((?:19|20)\\d\\d))?|` +
-    `(?<!\\p{L})(${MONTH_PATTERN})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?!\\d)(?:[,،]?\\s+((?:19|20)\\d\\d))?`,
-  'giu',
-);
-const YEAR_ALONE = /(?<![\d.,])((?:19|20)\d\d)(?![\d%]|[.,]\d)/g;
-const monthNumber = (word) =>
-  1 +
-  MONTH_NAMES.findIndex(
-    ([english, urdu]) => word === urdu || english.slice(0, 3) === word.toLowerCase().slice(0, 3),
-  );
-const dayInPakistan = (ms) => {
-  const date = new Date(ms + 5 * 3600000);
-  return { day: date.getUTCDate(), month: date.getUTCMonth() + 1, year: date.getUTCFullYear() };
-};
-
-// All dates with a day and a month: "31 December 2026", "December 31" and "31 دسمبر".
-function replaceDates(text, change) {
-  return toAsciiDigits(text).replace(DAY_AND_MONTH, (part, d1, m1, y1, m2, d2, y2) =>
-    change(part, { day: Number(d1 ?? d2), month: monthNumber(m1 ?? m2), year: Number(y1 ?? y2) }),
-  );
-}
-const withoutDates = (text) => replaceDates(text, () => ' ; ').replace(YEAR_ALONE, ' ; ');
-
-// The publication day of a report is given to Gemini, so "on 31 December 2026" is not invented when
-// the report itself says only "today". Every other date must be in the source.
-export function withoutPublishedDates(text, publishedMs) {
-  const days = publishedMs.map(dayInPakistan);
-  const isPublished = ({ day, month, year }) =>
-    days.some(
-      (own) => own.day === day && own.month === month && (Number.isNaN(year) || own.year === year),
-    );
-  return replaceDates(text, (part, date) => (isPublished(date) ? ' ; ' : part)).replace(
-    YEAR_ALONE,
-    (part, year) => (days.some((own) => own.year === Number(year)) ? ' ; ' : part),
-  );
-}
-
-// Two different days of the same month, such as "30 December" and "31 دسمبر".
-function differentDays(english, urdu) {
-  const [en, ur] = [english, urdu].map((text) => {
-    const found = [];
-    replaceDates(text, (part, date) => {
-      found.push(date);
-      return part;
-    });
-    return found;
-  });
-  const isIn = (list, one) =>
-    list.some((other) => other.day === one.day && other.month === one.month);
-  const left = en.find((one) => !isIn(ur, one));
-  const right = ur.find((one) => !isIn(en, one));
-  if (!left || !right) return null;
-  const name = ({ day, month }) => {
-    const [word] = MONTH_NAMES[month - 1];
-    return `${day} ${word[0].toUpperCase()}${word.slice(1)}`;
-  };
-  return `the two languages give different dates: ${name(left)} and ${name(right)}`;
-}
-
-// A day or a month that only one language names, or two different ones.
-export function unequalDates(english, urdu, { onlyDifferent = false } = {}) {
-  const [en, ur] = [datesIn(english, 'en'), datesIn(urdu, 'ur')];
-  const onlyEnglish = [...en].filter((day) => !ur.has(day));
-  const onlyUrdu = [...ur].filter((day) => !en.has(day));
-  const name = (day) => day[0].toUpperCase() + day.slice(1);
-  if (onlyEnglish.length > 0 && onlyUrdu.length > 0)
-    return `the two languages give different dates: ${name(onlyEnglish[0])} and ${name(onlyUrdu[0])}`;
-  const otherDays = differentDays(english, urdu);
-  if (otherDays) return otherDays;
-  if (!onlyDifferent && (onlyEnglish.length > 0 || onlyUrdu.length > 0))
-    return `only one language of the short version gives the date ${name([...onlyEnglish, ...onlyUrdu][0])}`;
   return null;
 }
 
@@ -658,71 +530,6 @@ export function secondEvent(story, english, urdu, articles = []) {
     partIn(words, text) < 0.4 || partIn(eventWords(english.headline), text) < 0.3;
   if (link.language === 'en' && linkMissesEvent) return second.event;
   return null;
-}
-
-const NUMBER = '\\d[\\d,]*';
-const DEATH_COUNTS = [
-  new RegExp(
-    `(${NUMBER})(?:\\s+(?!(?:injured|wounded|hurt|missing|others? injured)\\b)[\\p{L}'’-]+){0,3}\\s+(?:(?:were|was|are|have been|had been|people)\\s+)?(?:killed|dead|died|deaths|fatalities|lost their lives)\\b`,
-    'giu',
-  ),
-  new RegExp(
-    `\\b(?:kill(?:s|ed|ing)|death toll\\D{0,30}?|deaths of)\\s+(?:at least |more than |over |about |nearly |some )?(${NUMBER})(?!\\s*(?:%|percent|years?|kilomet|km|million dollars))`,
-    'giu',
-  ),
-  new RegExp(
-    `(${NUMBER})\\s+(?:[^\\s\\d۔]+\\s+){0,3}(?:ہلاک|جاں بحق|جاں\\s?بحق|شہید|اموات|ہلاکتیں)`,
-    'gu',
-  ),
-];
-// The numbers of deaths that a text gives in digits.
-const deathCounts = (text) =>
-  DEATH_COUNTS.flatMap((pattern) =>
-    [...text.matchAll(pattern)].map((match) => Number(match[1].replace(/,/g, ''))),
-  ).filter((number) => number > 1 && number < 1e6);
-const OFFICIAL =
-  /\b(?:officials?|police|government|ministry|minister|authorit(?:y|ies)|army|military|rescue|PDMA|NDMA|hospital|governor|spokes\w+|civil defen[cs]e)\b|حکام|پولیس|حکومت|وزارت|وزیر|انتظامیہ|فوج|ریسکیو|پی ڈی ایم اے|این ڈی ایم اے|اسپتال|ہسپتال|ترجمان/i;
-
-// The newest report with an official number of deaths, when its title or first sentences give one.
-export function newestOfficialDeaths(articles = []) {
-  for (const { title, text, source } of [...articles].sort(
-    (a, b) => b.published_ms - a.published_ms,
-  )) {
-    const start = [title, ...sentencesOf(text).slice(0, 4)];
-    const counts = start.flatMap(deathCounts);
-    if (counts.length > 0 && start.some((sentence) => OFFICIAL.test(sentence))) {
-      return { counts, source };
-    }
-  }
-  return null;
-}
-
-// A short sentence when another report gives more deaths than the official number.
-// Names and numbers are checked here.
-export function higherDeaths(story, { articles = [] }) {
-  if (!Number.isInteger(story.deaths) || story.deaths < 1) return null;
-  const sentence = (number, en, ur) => ({
-    number,
-    english: `${en} reports ${number} deaths.`,
-    urdu: `${ur} کے مطابق ${number} افراد ہلاک ہوئے۔`,
-  });
-  const given = story.higher_deaths;
-  if (
-    Number.isInteger(given?.number) &&
-    given.number > story.deaths &&
-    isPair(given.source) &&
-    articles.some(({ title, text }) => numbersIn(`${title}\n${text}`).includes(given.number))
-  ) {
-    return sentence(given.number, given.source.english.trim(), given.source.urdu.trim());
-  }
-  // A number in a title is about the event of the story. A number inside a text can be about an
-  // older one.
-  const [highest] = articles
-    .flatMap(({ title, source }) => deathCounts(title).map((number) => ({ number, source })))
-    .filter(({ number }) => number > story.deaths && number <= story.deaths * 5)
-    .sort((a, b) => b.number - a.number);
-  if (!highest) return null;
-  return sentence(highest.number, highest.source, highest.source);
 }
 
 // Such a sentence says nothing. A short text with one fact is good enough.
