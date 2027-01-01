@@ -162,6 +162,21 @@ SELECT jsonb_build_object(
       ) x
     ) a ON a.list IS NOT NULL
   ), '[]'::jsonb),
+  -- The first story of the last sent edition. It leads again only with something new.
+  'last_lead', (
+    SELECT jsonb_build_object(
+      'story_id', COALESCE(s.merged_into, s.id),
+      'content_en', v.content_en - 'reading',
+      'content_ur', v.content_ur - 'reading'
+    )
+    FROM editions e
+    JOIN edition_items i ON i.edition_id = e.id
+    JOIN story_versions v ON v.id = i.story_version_id
+    JOIN stories s ON s.id = v.story_id
+    WHERE e.status = 'sent'
+    ORDER BY e.sent_at DESC, i.position
+    LIMIT 1
+  ),
   'headlines', COALESCE((
     SELECT jsonb_agg(jsonb_build_object(
       'id', a.id,

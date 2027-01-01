@@ -2,9 +2,9 @@
 // Operations in two places are two events, also when one press release tells both.
 const PAKISTAN_PROVINCES = {
   kp: [
-    'Khyber Pakhtunkhwa,KP,KPK,Khyber,Waziristan,Bannu,Lakki Marwat,Tank,Dera Ismail Khan,DI Khan,D I Khan,Karak,Kohat,Hangu,Kurram,Parachinar,Orakzai,Mohmand,Bajaur,Swat,Buner,Dir,Chitral,Peshawar,Mardan,Nowshera,Charsadda,Swabi',
+    'Khyber Pakhtunkhwa,KP,K-P,K P(?! Sharma| Oli),KPK,Khyber,Waziristan,Bannu,Lakki Marwat,Tank,Dera Ismail Khan,DI Khan,D I Khan,Karak,Kohat,Hangu,Kurram,Parachinar,Orakzai,Mohmand,Bajaur,Swat,Buner,Dir,Chitral,Peshawar,Mardan,Nowshera,Charsadda,Swabi',
     'خیبر پختونخوا,خیبرپختونخوا,کے پی,خیبر,وزیرستان,بنوں,لکی مروت,ٹانک,ڈیرہ اسماعیل خان,ڈی آئی خان,کرک,کوہاٹ,ہنگو,کرم,پاراچنار,اورکزئی,مہمند,باجوڑ,سوات,بونیر,دیر بالا,چترال,پشاور,مردان,نوشہرہ,چارسدہ,صوابی',
-    4,
+    6,
     4,
   ],
   balochistan: [
@@ -99,15 +99,26 @@ const OPERATION =
 
 export const isOperation = (text) => OPERATION.test(String(text ?? ''));
 
+// The places of a report (a title, better with its summary on the next line). The title decides.
+function placesOfReport(text) {
+  const inTitle = operationPlacesIn(text.split('\n')[0]);
+  if (inTitle.provinces.size > 0) return inTitle;
+  return operationPlacesIn(text);
+}
+
+// True when a report is about operations in two or more provinces, and the other one about one of
+// them: "45 killed in KP and Balochistan" has the deaths of "23 killed in Noshki" again.
+export function isTotalWith(total, single) {
+  if (!isOperation(total) || !isOperation(single)) return false;
+  const [all, one] = [total, single].map((text) => placesOfReport(text).provinces);
+  return all.size >= 2 && one.size === 1 && [...one].every((province) => all.has(province));
+}
+
 // True when two reports (each a title, better with its summary on the next line) tell of operations
 // in different places. A report about two provinces is not the report about one of them.
 export function isOtherOperation(left, right) {
   if (!isOperation(left) || !isOperation(right)) return false;
-  const [a, b] = [left, right].map((text) => {
-    const inTitle = operationPlacesIn(text.split('\n')[0]);
-    if (inTitle.provinces.size > 0) return inTitle;
-    return operationPlacesIn(text);
-  });
+  const [a, b] = [left, right].map(placesOfReport);
   if (a.provinces.size === 0 || b.provinces.size === 0) return false;
   const isEqual =
     a.provinces.size === b.provinces.size && [...a.provinces].every((one) => b.provinces.has(one));

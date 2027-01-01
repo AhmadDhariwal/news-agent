@@ -3,7 +3,7 @@ import { canAutoMerge, groupByPairs } from '../matching/dedupe.js';
 import { isPartyStatement } from '../ai/government-claims.js';
 import { isClearlyApart, mayBeSameEvent } from '../matching/same-story.js';
 import { countryById } from '../places/countries.js';
-import { namesPakistan } from '../places/pakistan.js';
+import { kashmirNameIn, namesPakistan } from '../places/pakistan.js';
 import { regionOfSource } from '../places/regions.js';
 import { isFromAbroad, isVaguePlace, mainCountryOf } from '../places/story-place.js';
 import {
@@ -119,6 +119,8 @@ const MAX_ROUND_UP_IMPORTANCE = 2;
 
 // The place of a title that names other countries and nothing of Pakistan.
 const placeAbroad = (title) => {
+  const kashmir = kashmirNameIn(title);
+  if (kashmir) return { country: kashmir, world_region: 'south-asia' };
   const country = countryById(mainCountryOf(title));
   return { country: country?.name ?? null, world_region: country?.region ?? null };
 };

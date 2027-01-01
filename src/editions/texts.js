@@ -57,6 +57,7 @@ export function chooseStoriesToWrite({
   nowMs,
   slot = null,
   settings,
+  lastLead = null,
 }) {
   const all = [
     ...ready.map((story) => ({ ...story, ...placeOfStory(story) })),
@@ -73,7 +74,13 @@ export function chooseStoriesToWrite({
     if (story.is_waiting) return contentOfWaiting(story);
     return story;
   });
-  const { chosen, left_out } = planEdition(all, { settings, nowMs, slot, isSameSubject });
+  const { chosen, left_out } = planEdition(all, {
+    settings,
+    nowMs,
+    slot,
+    isSameSubject,
+    lastLead,
+  });
   const isUseful = (reason) =>
     ![
       'not important enough',

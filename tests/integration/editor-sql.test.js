@@ -217,6 +217,12 @@ test('from sorting to a sent edition: join, write, refuse, read also, update', a
   ]);
   assert.deepEqual([sent.stories, sent.numbers], [2, { size_kb: 50 }]);
   assert.equal((await load()).stories.length, 0, 'nothing is shown twice');
+  // The first story of the last email is known before the next one is written and built.
+  for (const last of [
+    (await load()).last_lead,
+    (await run('load-stories-to-write')).work.last_lead,
+  ])
+    assert.deepEqual([last.story_id, last.content_en.headline], [cuba, 'Power cut hits Cuba']);
 
   // A development of a joined story goes to the main story and becomes an update.
   const e = await add('geo', 'Cuba restores power');

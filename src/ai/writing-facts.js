@@ -50,7 +50,7 @@ export function missingFact(story, english, urdu, source) {
 
 // True when a text has the name, also with another ending: "Houthi" and "Houthis".
 // "Havana, Cuba" needs both parts.
-function hasName(text, name) {
+export function hasName(text, name) {
   const wordsOf = (value) =>
     normalizeTitle(value.replace(/\b([A-Z])\.([A-Z])\b\.?/g, '$1$2'))
       .split(' ')

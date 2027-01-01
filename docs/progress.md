@@ -2,6 +2,51 @@
 
 Read this first when you continue the work. State on 1 January 2027.
 
+## Small addition to better-accuracy (1 January 2027, branch `better-accuracy`, not merged or deployed)
+
+The four additional points after `2f400b0` are done: entries 123 to 126 in `docs/decisions.md`, with failing-first tests in `tests/unit/editions/better-accuracy.test.js`. There is no migration and Gemini limits are unchanged.
+
+- **Checks:** `npm run format:check` pass, `npm run build` pass, `npm test` **246 / 246** passed (including the 15-story Gemini-down check), `npm run test:pipeline` **5 / 5** passed, and `web/` passed (`format:check`, **61 files / 144 / 144** Angular tests, **7 / 7** API + structure tests, `npm run build` `116,711` bytes gzip, **2 / 2** Worker tests).
+
+### Real TEST email sent through Gmail (1 January 2027, 16:20–16:25 in Karachi, local database)
+
+Sent with `npm run send-test` (exit code `0`, `295 s`, `596 MiB` peak memory, `0` new migrations, edition `2027-01-01 15:00`, outside the 15-minute slot windows). `30` stories (all `30` with AI text, `0` without AI), `29` (97%) with "Why it matters", `15` headlines, `19` "Read also" links, `18` Gemini requests (`0` failed), `86.1 KB` HTML, cards `129` shown / `181` checked.
+
+Every number of deaths in the 9 death-related stories was checked in memory against all 21 live source pages (all 21 returned HTTP 200):
+
+- `23` militants and `18` soldiers (Noshki): matched on Aaj News English and Daily Jang.
+- `65` dead (occupied Kashmir avalanche): matched on Aaj News Urdu, Daily Jang World and Express Urdu World (Aaj News English World's older URL reports `60`).
+- `25` dead (heavy snowfall, Indian-occupied Kashmir): matched on Aaj News English, Aaj News Urdu and Daily Jang World.
+- `12` dead (Israeli strikes in Gaza): matched on Aaj News English (Express Urdu's older report gives `10` including `2` children).
+- `580` patients died in 2026 (Gaza Health Ministry): matched on Express Urdu.
+- `4` dead (Central Sulawesi flash floods): matched on Aaj News English and Aaj News Urdu.
+- `2` children killed (Karachi New Year aerial firing): matched on Aaj News English, Aaj News Urdu and Daily Jang.
+- `11` terrorists killed (Khuzdar): matched on Aaj News English, Daily Jang and Express Urdu (Aaj News Urdu still links a Balochistan report saying `2` killed because its title names no district).
+- `4` friends died (Swat car crash): matched on Daily Jang and Express Urdu.
+
+Still not solved:
+
+- The five Geo feeds and Global Voices still fail locally with `unable to verify the first certificate`.
+- Aaj News Urdu's Balochistan report (`2` killed) is still linked under the Khuzdar (`11` killed) story because its title names only Balochistan.
+- Two different people speaking on the same standoff ("Trump says..." / "Iran says...") can still stay as two stories.
+- This TEST email had `0` stories without AI text and `0` updates (`updates: 0` on the local test run), so the live great-loss replacement and repeated `"What changed"` paths were verified by unit tests rather than triggered in this specific email.
+
+## Better accuracy (1 January 2027, branch `better-accuracy`, not merged or deployed)
+
+The nine points of the owner are done: entries 114 to 122 in `docs/decisions.md`, with tests in `tests/unit/editions/better-accuracy.test.js`, `tests/integration/web-api.test.js` and `tests/integration/editor-sql.test.js`. They failed on the old code. There is no migration. 193 unit, 49 integration and 5 container tests and the website checks pass.
+
+### Real TEST email (1 January 2027, 15:17–15:22 in Karachi, local database)
+
+It was recorded, not sent through Gmail. 30 stories, all with AI text, 28 (93%) with "Why it matters", 33 Gemini requests (0 failed), 83.5 KB, 331 s, 615 MiB. The first story is the operation in Noshki, and the 25 deaths in occupied Kashmir are in World. Nothing was sent from this database before, so "What changed" and the rule about the last first story were checked only by tests.
+
+Every number of deaths was compared with the source pages after the run (two Business Recorder pages did not open). All are on the pages, with these faults, which are not corrected:
+
+- Kashmir: the story says 25 deaths after a week of snow. A newer avalanche killed about 60 to 65 people. It was a story of its own; its AI text said 60, was refused because the newest report says 65, and the original text found no place in the full email.
+- Khuzdar (11 killed) also lists an Aaj Urdu report about 2 killed in Kachhi as a source. The title names only Balochistan.
+- Noshki has a "Read also" link to the total of both provinces (45 and 23). The title names no place, so the code cannot see it.
+- "Trump says there is no immediate military plan" and "Iran says it is ready for war" are two stories, because two people speak.
+- The five Geo feeds and Global Voices failed in this run: "unable to verify the first certificate".
+
 ## One event per story, claims, dates and prices (1 January 2027, branch `better-coverage`, not merged or deployed)
 
 The eight points of the owner are done: entries 105 to 113 in `docs/decisions.md`, with tests in `tests/unit/editions/checked-facts.test.js` and `tests/pipeline/no-ai.test.js`.

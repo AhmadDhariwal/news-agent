@@ -1,5 +1,5 @@
 // Builds the HTML and plain-text email. Every outside value is escaped here.
-import { isRedundantWhyItMatters } from '../ai/writing-validation.js';
+import { isRedundantWhyItMatters, repeatsHeadline } from '../ai/writing-validation.js';
 import { truncate } from '../text/normalize.js';
 import { WORLD_REGIONS } from '../places/regions.js';
 
@@ -72,6 +72,9 @@ const paragraph = (html) => `<p style="margin:0 0 8px;">${html}</p>`;
 const small = (html) =>
   `<p style="margin:0 0 4px;font-size:13px;line-height:20px;color:#666666;">${html}</p>`;
 const isShownAsUpdate = (story) => Boolean(story.is_update && story.what_changed);
+// A line that only repeats the headline is left out. The story is still marked as an update.
+const showsChange = (story) =>
+  isShownAsUpdate(story) && !repeatsHeadline(story.what_changed, headlineOf(story));
 
 function sourceLink(source) {
   const anchor = link(source.url, escapeHtml(source.name));
@@ -98,7 +101,7 @@ function storyHtml(story, isLead) {
       `<img src="${escapeHtml(story.image_url)}" alt="${escapeHtml(headlineOf(story))}" width="552" style="display:block;width:100%;max-width:552px;height:auto;margin:0 0 12px;border:0;">`,
     );
   }
-  if (isShownAsUpdate(story)) {
+  if (showsChange(story)) {
     parts.push(paragraph(`<b>What changed:</b> ${escapeHtml(story.what_changed)}`));
   }
   if (story.en?.what_happened) parts.push(paragraph(escapeHtml(story.en.what_happened)));
@@ -264,7 +267,7 @@ function textBody(input) {
     let prefix = '';
     if (isShownAsUpdate(story)) prefix = 'UPDATE: ';
     lines.push(`${prefix}${headlineOf(story)}`);
-    if (isShownAsUpdate(story)) lines.push(`What changed: ${story.what_changed}`);
+    if (showsChange(story)) lines.push(`What changed: ${story.what_changed}`);
     if (story.en?.what_happened) lines.push(story.en.what_happened);
     const enWhy = usefulWhy(story.en);
     if (enWhy) lines.push(`Why it matters: ${enWhy}`);

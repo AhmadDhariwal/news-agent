@@ -540,11 +540,24 @@ export function findCoveredHeadlines(stories, headlines) {
   );
 }
 
+// One publisher writes about one event in several ways: "planning panel holds a vote on Trump's D.C.
+// projects" and "planning panel approves Trump's D.C. golf course plans". Four rare words are enough
+// there, without names of countries. Three are not: "palm set for annual gain" and "wheat set for
+// annual gains".
+function isOwnRepeat(left, right, isRare) {
+  if (!left.publisher || left.publisher !== right.publisher) return false;
+  const [a, b] = [left, right].map(({ title }) => conceptsOf(title));
+  return (
+    shared(a, b).filter((word) => isRare(word) && !COUNTRY_IDS.has(word) && !GENERAL.has(word))
+      .length >= 4
+  );
+}
+
 // Removes headlines (best first) about an event already in the list or in knownTitles (titles the
 // reader has already seen); the first one stays. English and Urdu headlines are compared with
 // their summaries because the titles alone say too little.
 export function removeRepeatedEvents(headlines, knownTitles = []) {
-  const { titles, across } = createMatcher([
+  const { titles, across, isRare } = createMatcher([
     ...headlines.map(({ title }) => title),
     ...knownTitles,
   ]);
@@ -555,7 +568,9 @@ export function removeRepeatedEvents(headlines, knownTitles = []) {
       [...kept.map(({ title }) => title), ...knownTitles].some(
         (title) => titles(headline.title, title) > 0,
       ) ||
-      kept.some((other) => across(text(headline), text(other))) ||
+      kept.some(
+        (other) => across(text(headline), text(other)) || isOwnRepeat(headline, other, isRare),
+      ) ||
       knownTitles.some((title) => across(text(headline), title));
     if (!isKnown) kept.push(headline);
   }

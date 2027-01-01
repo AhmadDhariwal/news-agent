@@ -4,7 +4,7 @@
 // of stories.
 import { sentencesOf } from '../text/check-text.js';
 import { countriesIn, countryById, readCountries } from './countries.js';
-import { isPlaceInPakistan, namesPakistan } from './pakistan.js';
+import { isPlaceInPakistan, kashmirNameIn, namesPakistan } from './pakistan.js';
 
 // "Worldwide" is not a place. A real place is used, or none.
 const VAGUE_PLACE =
@@ -34,7 +34,9 @@ export function mainCountryOf(text) {
 // often news about Pakistan.
 export function isFromAbroad(title) {
   return (
-    !namesPakistan(title) && countriesIn(title).some((id) => !['india', 'afghanistan'].includes(id))
+    !namesPakistan(title) &&
+    (kashmirNameIn(title) !== null ||
+      countriesIn(title).some((id) => !['india', 'afghanistan'].includes(id)))
   );
 }
 
@@ -104,15 +106,28 @@ export function placeOfStory(input) {
     if (country) return { category, country: country.name, world_region: country.region };
     return { ...known, category };
   };
-  if (!['pakistan', 'world'].includes(story.category)) return at(where);
+  // The place under the story is the name that its sources use, not "India" or "Pakistan".
+  const inKashmir = contents.map((content) => kashmirNameIn(content.place)).find(Boolean) ?? null;
+  const atKashmir = (name, category) => ({ category, country: name, world_region: 'south-asia' });
+  if (!['pakistan', 'world'].includes(story.category)) {
+    if (inKashmir && where !== 'pakistan') return atKashmir(inKashmir, story.category);
+    return at(where);
+  }
   if (where === 'pakistan') return at('pakistan', 'pakistan');
 
   const lines = contents.map(linesOf);
   const takesPart = (line) => namesPakistan(line) && !ONLY_NAMED.test(line);
   const inHeadline = lines.some(([headline]) => takesPart(headline));
   // A foreign story is moved to Pakistan only when its headline is about Pakistan.
-  if (inHeadline || (story.category === 'pakistan' && lines.some((all) => all.some(takesPart)))) {
+  // For an event in occupied Kashmir the first sentence counts too, but not any later one.
+  const counted = inKashmir ? lines.map((all) => all.slice(0, 2)) : lines;
+  if (inHeadline || (story.category === 'pakistan' && counted.some((all) => all.some(takesPart)))) {
     return at('pakistan', 'pakistan');
+  }
+  const kashmir =
+    inKashmir ?? lines.map((all) => kashmirNameIn(all.slice(0, 2).join('\n'))).find(Boolean);
+  if (kashmir && (inKashmir || where === null || where === 'india')) {
+    return atKashmir(kashmir, 'world');
   }
 
   const sorted = countriesIn(known.country).find((id) => id !== 'pakistan') ?? null;

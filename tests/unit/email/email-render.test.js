@@ -153,11 +153,13 @@ test('updates, fallback stories, test mode and poems are labelled', () => {
   const { html, text, subject } = render({
     is_test: true,
     poem,
-    stories: [story({ is_update: true, what_changed: 'More rain', is_ai: false, ur: null })],
+    stories: [
+      story({ is_update: true, what_changed: 'Two roads are closed', is_ai: false, ur: null }),
+    ],
   });
   for (const part of [
     'UPDATE',
-    'More rain',
+    'Two roads are closed',
     'not explained by AI',
     'TEST EMAIL',
     'سطر ایک<br>سطر دو',

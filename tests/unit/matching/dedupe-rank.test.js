@@ -336,11 +336,12 @@ test('freshness limits apply to final story choice and are configurable, combini
 
   // At 15:00 (8h normal, 24h for importance >= 8): mid-age-6 (14h), too-old-major-9 (25h) and
   // weak-3 (imp 3) are excluded.
-  // Fresh imp-7 outranks 20h-old imp-8 because importance is combined with age.
+  // The most important story leads, also when it is older. For the other stories importance is
+  // combined with age.
   const afternoon = plan(stories, { settings });
   assert.deepEqual(
     afternoon.map((s) => s.id),
-    ['fresh-7', 'old-major-8'],
+    ['old-major-8', 'fresh-7'],
   );
   assert.ok(scoreStory(stories[0], NOW) > scoreStory(stories[1], NOW));
 
@@ -349,7 +350,7 @@ test('freshness limits apply to final story choice and are configurable, combini
   const morning = plan(stories, { slot: '10:00', settings });
   assert.deepEqual(
     morning.map((s) => s.id),
-    ['fresh-7', 'old-major-8', 'mid-age-6'],
+    ['old-major-8', 'fresh-7', 'mid-age-6'],
   );
 });
 
