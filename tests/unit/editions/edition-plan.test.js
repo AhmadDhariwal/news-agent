@@ -101,7 +101,10 @@ test('the limits for Gemini protect the morning editions', () => {
 });
 
 test('the lead is an event with an accepted AI text, never a reaction', () => {
-  const text = (headline, kind = 'event') => ({ content_en: { headline, kind }, headline });
+  const text = (headline, kind = 'event') => ({
+    content_en: { headline, kind, what_happened: `${headline}, officials said.` },
+    headline,
+  });
   const reaction = make('world', 1, {
     importance: 9,
     is_ai: true,

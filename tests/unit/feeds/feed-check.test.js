@@ -106,16 +106,62 @@ test('the source list is consistent, groups publishers, restricts summaries by t
     'techjuice',
     'express-urdu',
     'daily-ausaf',
-    'dw-urdu',
     'kremlin',
     'ukrinform',
     'cgtn',
-    'allafrica',
   ])
     assert.ok(
       candidates.some((c) => c.id === id),
       id,
     );
+
+  // Turned on by the owner after the Render check of 31 December 2026.
+  const withAi = [
+    'geo-world',
+    'jang-world',
+    'jang-business',
+    'jang-sport',
+    'jang-entertainment',
+    'aaj-english-world',
+    'aaj-english-technology',
+    'aaj-english-sport',
+    'aaj-urdu-world',
+    'aaj-urdu-technology',
+    'aaj-urdu-business',
+    'express-urdu-world',
+    'express-urdu-business',
+    'express-urdu-sport',
+  ];
+  const headlinesOnly = ['the-nation', 'propakistani', 'dw-urdu', 'allafrica'];
+  for (const id of [...withAi, ...headlinesOnly]) {
+    assert.equal(byId.get(id).enabled, true, id);
+    assert.equal(byId.get(id).render_check, undefined, id);
+  }
+  for (const id of withAi) assert.equal(byId.get(id).ai_mode, 'full', id);
+  for (const id of headlinesOnly) {
+    assert.equal(byId.get(id).ai_mode, 'headline_only', id);
+    assert.equal(byId.get(id).fetch_article, undefined, id);
+  }
+  // Only DW Urdu shows its own summary: the same publisher and terms as DW.
+  assert.deepEqual(
+    headlinesOnly.filter((id) => byId.get(id).show_summary),
+    ['dw-urdu'],
+  );
+  // The same groups as their older feeds.
+  for (const [id, publisher] of [
+    ['geo-world', 'geo-jang'],
+    ['jang-world', 'geo-jang'],
+    ['aaj-urdu-world', 'aaj'],
+    ['aaj-english-world', 'aaj'],
+    ['express-urdu-world', 'express-group'],
+    ['dw-urdu', 'dw'],
+    ['the-nation', 'nawaiwaqt'],
+  ])
+    assert.equal(byId.get(id).publisher, publisher, id);
+  // Everything else that was waiting stays off.
+  assert.equal(sources.filter((s) => s.enabled).length, 41);
+  for (const id of ['express-urdu-science', 'daily-ausaf', 'we-news-urdu', 'al-jazeera', 'kremlin'])
+    assert.equal(byId.get(id).enabled, false, id);
   for (const id of ['al-jazeera', 'fox-news-world', 'fox-news-latest'])
     assert.equal(byId.get(id).ai_mode, 'headline_only', id);
   assert.ok(candidates.filter((c) => c.region === 'india').length >= 5);

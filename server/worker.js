@@ -5,6 +5,7 @@ import { createApp } from './app.js';
 import { createRequestDatabase } from './db/request.js';
 import { createAccessCheck } from './http/access.js';
 import { describeDatabaseError } from './http/errors.js';
+import { packed } from './http/gzip.js';
 
 const PORT = 3000;
 const db = createRequestDatabase();
@@ -31,6 +32,6 @@ export default {
     );
     // The reader does not wait for the end of the connection.
     context.waitUntil(close());
-    return response;
+    return packed(request, response);
   },
 };

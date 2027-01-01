@@ -8,6 +8,7 @@ import { connect } from '../../scripts/lib/database.js';
 import { runCloudContainer } from '../../scripts/lib/docker.js';
 import { localDatabaseUrl, ROOT } from '../../scripts/lib/env.js';
 import { startMailServer } from '../../scripts/lib/mail-server.js';
+import { applyMigrations } from '../../scripts/lib/migrations.js';
 import { karachiTime } from '../../src/editions/schedule.js';
 
 const hoursAgo = (hours) => new Date(Date.now() - hours * 3600000).toUTCString();
@@ -73,7 +74,7 @@ const SOURCES = [
   source('alpha'),
   source('beta'),
   source('urdu', { language: 'ur', region: 'pakistan' }),
-  source('closed', { ai_mode: 'headline_only' }),
+  source('closed', { ai_mode: 'headline_only', web_card: 'Closed' }),
   source('notafeed'),
   source('broken'),
 ];
@@ -232,6 +233,7 @@ export async function createScenario(name) {
     web,
     mail,
     rows: async (sql, params) => (await db.query(sql, params)).rows,
+    migrate: () => applyMigrations(db, path.join(ROOT, 'database', 'migrations')),
     run: (mode = 'scheduled') =>
       runCloudContainer({
         secrets: {

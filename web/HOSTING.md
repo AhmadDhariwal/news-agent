@@ -10,7 +10,7 @@ Do the steps in this order. The website is closed from the first minute: without
 
 1. Open the [Neon Console](https://console.neon.tech), choose the project of the news system, then **SQL Editor**.
 2. Copy everything from `server/db/web-reader.sql` into it and press **Run**.
-   **You should see:** a list with 9 names: `articles`, `categories`, `edition_items`, `editions`, `poems`, `sources`, `stories`, `story_details`, `story_versions`. The names `settings`, `run_log` and `alerts` are not there.
+   **You should see:** a list with 10 names: `articles`, `categories`, `edition_items`, `editions`, `headline_checks`, `poems`, `sources`, `stories`, `story_details`, `story_versions`. The names `settings`, `run_log` and `alerts` are not there.
 3. Open **Roles**, find `web_reader`, open its menu and choose **Reset password**. Keep this window open.
    **You should see:** a new password. It is shown only once. If you lose it, reset it again.
 4. In the SQL Editor run this check:

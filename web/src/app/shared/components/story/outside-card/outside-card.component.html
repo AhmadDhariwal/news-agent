@@ -1,0 +1,38 @@
+@let c = card();
+<article class="card" [attr.data-card]="c.id">
+  <div class="box">
+    <p class="label">{{ mark() }}</p>
+    <ng-template #headline>
+      @if (url(); as link) {
+        <a
+          class="headline"
+          [href]="link"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.lang]="lang()"
+          [attr.dir]="lang() === 'ur' ? 'rtl' : 'ltr'"
+          >{{ c.title }}<span class="out" aria-hidden="true">&#8288;&nbsp;↗</span></a
+        >
+      }
+    </ng-template>
+    @switch (level()) {
+      @case (2) {
+        <h2><ng-container *ngTemplateOutlet="headline" /></h2>
+      }
+      @case (4) {
+        <h4><ng-container *ngTemplateOutlet="headline" /></h4>
+      }
+      @default {
+        <h3><ng-container *ngTemplateOutlet="headline" /></h3>
+      }
+    }
+  </div>
+  @if (c.summary) {
+    <p class="what" [attr.lang]="lang()" [attr.dir]="lang() === 'ur' ? 'rtl' : 'ltr'">
+      {{ c.summary }}
+    </p>
+  }
+  <small
+    ><span lang="en" dir="ltr">{{ c.source }}</span></small
+  >
+</article>

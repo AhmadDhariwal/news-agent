@@ -16,11 +16,18 @@ async function check(page, kind, label, save) {
     window.scrollTo(0, 0);
     const today = document.querySelector('.band');
     if (today) {
-      const cards = [...document.querySelectorAll('main .card')];
+      const cards = [...document.querySelectorAll('main .card:not([data-card])')];
       // The email is complete at every width: 30 stories, two of them about the same event.
       if (cards.length !== 29) errors.push('not all stories: ' + cards.length);
       for (const card of cards)
         if (card.querySelectorAll('.what').length < 1) errors.push('missing summary');
+      const outside = [...document.querySelectorAll('main .card[data-card]')];
+      if (outside.length < 2) errors.push('missing publisher cards: ' + outside.length);
+      for (const card of outside) {
+        if (!card.querySelector('.label')?.textContent.trim()) errors.push('card without label');
+        if (!card.querySelector('.headline')?.textContent.trim())
+          errors.push('card without headline');
+      }
     }
     if (document.documentElement.scrollWidth > innerWidth) errors.push('horizontal scroll');
     if (

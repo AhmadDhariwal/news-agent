@@ -7,7 +7,7 @@ import { localDatabaseUrl, ROOT } from './lib/env.js';
 
 const db = connectReadOnly(localDatabaseUrl());
 try {
-  const newest = (await listEditions(db, 1)).find(({ status }) => status === 'sent');
+  const [newest] = JSON.parse(await listEditions(db, 1)).editions;
   if (!newest) {
     console.log(
       'No edition was sent from the local database yet. ' +

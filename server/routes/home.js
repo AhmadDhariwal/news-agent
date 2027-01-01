@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { HttpError } from '../http/errors.js';
 import { keys, readId } from '../http/input.js';
+import { sendJson } from '../http/json.js';
 import { home } from '../queries/home.js';
 
 export function homeRoutes(db) {
@@ -12,6 +13,6 @@ export function homeRoutes(db) {
     }
     const answer = await home(db, editionId);
     if (!answer) throw new HttpError(404, 'Edition not found');
-    response.json(answer);
+    sendJson(response, answer);
   });
 }

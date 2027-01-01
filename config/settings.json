@@ -9,6 +9,7 @@
   "edition_max_age_hours": { "10:00": 18, "default": 8 },
   "major_story_max_age_hours": 24,
   "major_story_min_importance": 8,
+  "unsent_max_age_hours": { "sport": 16, "entertainment": 16 },
   "ai_base_url": "https://generativelanguage.googleapis.com/v1beta/models",
   "ai_model": "gemini-3.5-flash-lite",
   "ai_fallback_model": "gemini-3.1-flash-lite",
@@ -26,6 +27,8 @@
   "max_candidates": 200,
   "min_candidates_per_region": 4,
   "max_stories": 30,
+  "max_without_ai": 3,
+  "min_stories": 15,
   "max_written": 60,
   "sections": {
     "pakistan": { "min": 8, "max": 10 },

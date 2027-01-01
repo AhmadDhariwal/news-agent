@@ -700,7 +700,7 @@ const reports = [
     source: 'S1',
     language: 'en',
     title: 'Former envoy Rosalba loses citizenship after spying case',
-    text: 'A court in Miami took the citizenship of former envoy Rosalba, who admitted spying for years.',
+    text: 'A court in Miami took the citizenship of former envoy Rosalba on Monday, who admitted spying for years.',
     published_ms: 1,
   },
   {
@@ -934,7 +934,7 @@ test('9. the newest official number of deaths counts, and a higher one is named 
       source: 'New Times',
       language: 'en',
       title: 'Bus crash in Lima: police raise toll',
-      text: 'Police said 12 people were killed when a bus fell from a bridge in Lima.',
+      text: 'Police said 12 people were killed on Monday when a bus fell from a bridge in Lima.',
       published_ms: 3,
     },
     {
@@ -1076,7 +1076,7 @@ test('both languages name the same person, and a name from an older time is refu
     1,
     'the name is in the source',
   );
-  // Other small differences between the languages stay allowed in the last try.
+  // A name from the source that only one language has is accepted with a note in the last try.
   const minor = {
     names: [{ english: 'Lima', urdu: 'لیما' }],
     english: {
@@ -1139,13 +1139,13 @@ test('the Moon, Mars and space are not put "in" a country, while space agencies 
     'The company plans networks for outer space in India.',
     'A startup wants to run space missions in Russia.',
   ]) {
-    const res = spaceStory(badEn, 'ایک کمپنی نے پیر کو امریکی حکومت سے درخواست کی۔');
+    const res = spaceStory(badEn, 'ایک کمپنی نے امریکی حکومت سے درخواست کی۔');
     assert.match(res.refused[0]?.reason ?? '', /Moon, Mars or space "in" a country/, badEn);
   }
   // Allowed in the last try with a note.
   const lastTry = spaceStory(
     'A firm sought approval to offer communication services for moon missions in the United States.',
-    'ایک کمپنی نے پیر کو امریکی حکومت سے درخواست کی۔',
+    'ایک کمپنی نے امریکی حکومت سے درخواست کی۔',
     { options: { isLastTry: true } },
   );
   assert.deepEqual(lastTry.refused, []);
@@ -1158,10 +1158,7 @@ test('the Moon, Mars and space are not put "in" a country, while space agencies 
     'ایک کمپنی نے امریکا میں خلائی مشنز کے لیے نیٹ ورک کی اجازت مانگی۔',
     'چاند کے مشنز امریکا میں شروع کرنے کی درخواست دائر کی گئی۔',
   ]) {
-    const res = spaceStory(
-      'A company asked the American government on Monday for a network licence.',
-      badUr,
-    );
+    const res = spaceStory('A company asked the American government for a network licence.', badUr);
     assert.match(res.refused[0]?.reason ?? '', /Moon, Mars or space "in" a country/, badUr);
   }
 

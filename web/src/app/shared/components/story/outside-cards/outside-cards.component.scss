@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+.outside {
+  margin-block-start: clamp(2rem, 3vw, 3rem);
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--line);
+}
+h2,
+h3 {
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  font-weight: var(--bold);
+  line-height: var(--tall, 1.4);
+}
+.note {
+  margin-block-start: 0.125rem;
+  font-size: 0.9375rem;
+  color: var(--quiet);
+}
+/* Matches the story grid columns (1 / 2 / 3 / 4) so cards never leave trailing empty tracks. */
+.cards {
+  --size: 1.25rem;
+  --size-ur: 1.125rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  margin-block-start: 1rem;
+}
+@media (min-width: 700px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.75rem, 2.4vw, 3rem);
+  }
+}
+@media (min-width: 1100px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1.5rem, 2vw, 2.5rem);
+  }
+}

@@ -1,114 +1,100 @@
-import { NEWEST, SUMMARY } from './columns.js';
+import { CARDS } from './cards.js';
+import { list, NEWEST, SUMMARY_FIELDS, time } from './columns.js';
 
 // Importance and freshness together: a story loses half of its weight in 24 hours.
-// This is the rule of the email (scoreStory in src/rank.js).
+// This is the rule of the email (scoreStory in src/editions/rank.js).
 // The limit of 100 days avoids numbers that are too small.
 const score = `d.importance * power(0.5, LEAST(100, GREATEST(0,
   extract(epoch FROM now() - d.published_at)::float8 / 86400)))`;
 
-// Loads the Today page for the latest sent edition (id is null) or one specific edition ID.
-export async function home(db, id) {
-  const { rows: editions } = await db.query(
-    `SELECT id::int, slot, edition_date::text AS date, sent_at
-     FROM editions
-     WHERE status = 'sent'
-     ORDER BY sent_at DESC, id DESC
-     LIMIT 30`,
-  );
-  let edition = editions[0];
-  if (id !== null) {
-    edition = editions.find((e) => e.id === id);
-  }
-  if (id !== null && !edition) return null;
-  const totals = await countSections(db);
-  if (!edition) {
-    return {
-      editions,
-      edition: null,
-      totals,
-      stories: onePerEvent(await latestStories(db)),
-    };
-  }
-  const { rows: stories } = await db.query(
-    `SELECT
-       ${SUMMARY},
-       i.position IS NULL AS since_email
-     FROM story_details d
-     LEFT JOIN edition_items i
-       ON i.story_version_id = d.version_id
-       AND i.edition_id = $1
-     WHERE i.position IS NOT NULL
-       OR (
-         $2
-         AND ${NEWEST}
-         AND d.created_at > $3
-         AND d.importance >= 6
-         AND NOT EXISTS (
-           SELECT 1
-           FROM edition_items ei
-           WHERE ei.story_version_id = d.version_id
-         )
-         AND NOT EXISTS (
-           SELECT 1
-           FROM edition_items ei
-           JOIN story_versions v ON v.id = ei.story_version_id
-           WHERE ei.edition_id = $1
-             AND v.story_id = d.story_id
-         )
-       )
-     ORDER BY
-       i.position NULLS LAST,
-       ${score} DESC,
-       d.published_at DESC,
-       d.story_id DESC
-     LIMIT 60`,
-    [edition.id, id === null, edition.sent_at],
-  );
-  return { editions, edition, totals, stories: onePerEvent(stories) };
-}
-
 // Between two emails at most this many new stories appear on Today.
 const MOST_SINCE_EMAIL = 5;
 
-// Removes a story about an event that is already in the list. The first one is more important,
-// so it stays. The stories of an email are always complete here, and Today leaves out the second
-// one of an event.
-function onePerEvent(stories) {
-  const events = new Set();
-  let extra = 0;
-  return stories.filter((story) => {
-    const inEmail = story.since_email === false;
-    if (!inEmail && story.event_id !== null && events.has(story.event_id)) return false;
-    if (story.since_email) {
-      extra += 1;
-      if (extra > MOST_SINCE_EMAIL) return false;
-    }
-    events.add(story.event_id);
-    return true;
-  });
-}
+const EDITION = `json_build_object(
+  'id', e.id::int,
+  'slot', e.slot,
+  'date', e.edition_date::text,
+  'sent_at', ${time('e.sent_at')}
+)`;
 
-// How many stories each section page has, for the links "All 30 Pakistan stories".
-async function countSections(db) {
-  const { rows } = await db.query(
-    `SELECT category, count(*)::int AS total
-     FROM stories s
-     WHERE status = 'active'
-       AND EXISTS (
-         SELECT 1
-         FROM story_versions v
-         WHERE v.story_id = s.id
-       )
-     GROUP BY category`,
-  );
-  return Object.fromEntries(rows.map(({ category, total }) => [category, total]));
-}
-
-// The best 60 saved stories when no email was sent yet. Each section first gets enough recent
+// The Today page for the latest sent edition (id is null) or one of the newest 30 editions, as JSON
+// text in one query. Returns null for an unknown edition.
+//
+// Without a sent edition it shows the best 60 saved stories. Each section first gets enough recent
 // stories to fill its place on Today, so one busy section cannot push out the others.
-async function latestStories(db) {
+//
+// A story about an event that is already in the list is left out. The first one is more important,
+// so it stays. The stories of an email are always complete, and at most MOST_SINCE_EMAIL stories
+// saved after the email are added.
+export async function home(db, id) {
   const { rows } = await db.query(
-    `WITH ranked AS (
+    `WITH sent AS (
+       SELECT
+         row_number() OVER (ORDER BY sent_at DESC, id DESC) AS place,
+         id,
+         slot,
+         edition_date,
+         sent_at
+       FROM editions
+       WHERE status = 'sent'
+       ORDER BY place
+       LIMIT 30
+     ),
+     chosen AS (
+       SELECT *
+       FROM sent
+       WHERE ($1::int IS NULL AND place = 1) OR id = $1
+     ),
+     totals AS (
+       SELECT category, count(*)::int AS total
+       FROM stories s
+       WHERE status = 'active'
+         AND EXISTS (
+           SELECT 1
+           FROM story_versions v
+           WHERE v.story_id = s.id
+         )
+       GROUP BY category
+     ),
+     of_edition AS (
+       SELECT
+         row_number() OVER (
+           ORDER BY
+             i.position NULLS LAST,
+             ${score} DESC,
+             d.published_at DESC,
+             d.story_id DESC
+         ) AS place,
+         i.position IS NULL AS since_email,
+         d.*
+       FROM chosen e
+       CROSS JOIN story_details d
+       LEFT JOIN edition_items i
+         ON i.story_version_id = d.version_id
+         AND i.edition_id = e.id
+       WHERE i.position IS NOT NULL
+         OR (
+           $1::int IS NULL
+           AND ${NEWEST}
+           AND d.created_at > e.sent_at
+           AND d.importance >= 6
+           AND NOT EXISTS (
+             SELECT 1
+             FROM edition_items ei
+             WHERE ei.story_version_id = d.version_id
+           )
+           AND NOT EXISTS (
+             SELECT 1
+             FROM edition_items ei
+             JOIN story_versions v ON v.id = ei.story_version_id
+             WHERE ei.edition_id = e.id
+               AND v.story_id = d.story_id
+           )
+         )
+       ORDER BY place
+       LIMIT 60
+     ),
+     ranked AS (
        SELECT
          d.version_id,
          d.category,
@@ -119,9 +105,11 @@ async function latestStories(db) {
            ORDER BY ${score} DESC, d.published_at DESC, d.story_id DESC
          ) AS place
        FROM story_details d
-       WHERE ${NEWEST}
+       WHERE $1::int IS NULL
+         AND NOT EXISTS (SELECT 1 FROM chosen)
+         AND ${NEWEST}
      ),
-     chosen AS (
+     best AS (
        SELECT version_id, score
        FROM ranked
        ORDER BY
@@ -135,11 +123,61 @@ async function latestStories(db) {
          score DESC,
          published_at DESC
        LIMIT 60
+     ),
+     latest AS (
+       SELECT
+         row_number() OVER (
+           ORDER BY b.score DESC, d.published_at DESC, d.story_id DESC
+         ) AS place,
+         NULL::boolean AS since_email,
+         d.*
+       FROM best b
+       JOIN story_details d ON d.version_id = b.version_id
+     ),
+     listed AS (
+       SELECT
+         s.*,
+         s.event_id IS NULL
+           OR row_number() OVER (PARTITION BY s.event_id ORDER BY s.place) = 1 AS first_of_event
+       FROM (
+         SELECT * FROM of_edition
+         UNION ALL
+         SELECT * FROM latest
+       ) s
+     ),
+     counted AS (
+       SELECT
+         l.*,
+         row_number() OVER (
+           PARTITION BY l.since_email IS TRUE AND l.first_of_event
+           ORDER BY l.place
+         ) AS extra
+       FROM listed l
      )
-     SELECT ${SUMMARY}
-     FROM chosen c
-     JOIN story_details d ON d.version_id = c.version_id
-     ORDER BY c.score DESC, d.published_at DESC, d.story_id DESC`,
+     SELECT json_build_object(
+       'editions', (SELECT ${list(EDITION, 'e.place')} FROM sent e),
+       'edition', (SELECT ${EDITION} FROM chosen e),
+       'totals', (
+         SELECT COALESCE(json_object_agg(category, total ORDER BY category), '{}')
+         FROM totals
+       ),
+       'stories', (
+         SELECT ${list(
+           `CASE
+             WHEN d.since_email IS NULL THEN json_build_object(${SUMMARY_FIELDS})
+             ELSE json_build_object(${SUMMARY_FIELDS}, 'since_email', d.since_email)
+           END`,
+           'd.place',
+         )}
+         FROM counted d
+         WHERE d.since_email IS FALSE
+           OR (d.first_of_event AND (d.since_email IS NULL OR d.extra <= ${MOST_SINCE_EMAIL}))
+       ),
+       -- Only for the newest page: an older edition shows what was in it.
+       'cards', CASE WHEN $1::int IS NULL THEN ${CARDS} ELSE '[]' END
+     )::text AS answer
+     WHERE $1::int IS NULL OR EXISTS (SELECT 1 FROM chosen)`,
+    [id],
   );
-  return rows;
+  return rows[0]?.answer ?? null;
 }

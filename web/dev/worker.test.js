@@ -60,8 +60,17 @@ test('only a right token opens the news', async (t) => {
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get('cache-control'), 'private, max-age=60', path);
     assert.equal(response.headers.get('x-powered-by'), null);
+    // Packed by the program (server/http/gzip.js). fetch unpacks it again.
+    assert.equal(response.headers.get('content-encoding'), 'gzip', path);
+    assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8', path);
     assert.ok(Object.keys(await response.json()).length);
   }
+  // A client without gzip gets the same answer unpacked.
+  const plain = await fetch(cloud.origin + '/api/home', {
+    headers: { [HEADER]: right, 'Accept-Encoding': 'identity' },
+  });
+  assert.equal(plain.headers.get('content-encoding'), null);
+  assert.deepEqual(await plain.json(), await (await get('home', right)).json());
   // Many readers' requests at the same time do not mix.
   const ids = [51, 52, 53, 54, 55, 57, 58, 59];
   const stories = await Promise.all(
@@ -80,6 +89,24 @@ test('only a right token opens the news', async (t) => {
     headers: { [HEADER]: right },
   });
   assert.equal(post.status, 405);
+  // The program has no code to read a request body (web/wrangler.jsonc). A body is refused and
+  // changes nothing.
+  for (const [type, body] of [
+    ['application/json', '{"a":1}'],
+    ['application/x-www-form-urlencoded', 'a[b]=1&a[c]=2'],
+    ['text/plain; charset=koi8-r', 'abc'],
+  ]) {
+    const response = await fetch(cloud.origin + '/api/stories', {
+      method: 'POST',
+      headers: { [HEADER]: right, 'Content-Type': type },
+      body,
+    });
+    assert.equal(response.status, 405, type);
+  }
+  // The address is read without qs: a list or an object in it is refused as before.
+  for (const query of ['category=world&category=sport', 'category[a]=world', 'page[]=1'])
+    assert.equal((await get('stories?' + query, right)).status, 400, query);
+  assert.equal((await get('home', right)).status, 200);
 
   // The website itself is served from files. An unknown page opens index.html.
   for (const path of ['/', '/world', '/story/51', '/health', '/editions/6/preview']) {

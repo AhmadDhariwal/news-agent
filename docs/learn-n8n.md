@@ -24,8 +24,9 @@ Start with `npm start` and open http://127.0.0.1:5678. A workflow is a chain of 
 9. **Edit with AI**: runs `02 AI Editor`.
 10. **Pass the edition on**: replaces the item with the date and time of the edition, because the publisher needs them.
 11. **Publish the edition**: runs `03 Publisher`.
-12. **Is this a real run?** and **Do maintenance**: runs `04 Maintenance`, not in tests.
-13. **Summarize the run** and **Save the result**: collects the result of each step and saves `success` or `failed`.
+12. **Load the card headlines**, **Check the website cards** and **Save the card checks**: compare the headlines of BBC, DW, NPR and NDTV from the last two days with our stories, in code only (`src/matching/cards.js`). A headline about an event that has a story, or about the event of another card, gets `shown = false` in `headline_checks`. The website shows only the others. It runs in every run, after new articles and new stories.
+13. **Is this a real run?** and **Do maintenance**: runs `04 Maintenance`, not in tests.
+14. **Summarize the run** and **Save the result**: collects the result of each step, also the number of checked and shown cards, and saves `success` or `failed`.
 
 ## 01 Collector
 
@@ -44,10 +45,10 @@ Six stages, one per coloured note.
 1. **Load new articles**, **Group and rank**: titles are compared inside PostgreSQL. Only almost identical ones are joined in code. All others go to Gemini with a hint. The result is a queue of batches.
 2. **Take the next batch**, **Anything to sort?**, **Load recent stories**, **Prepare the sorting question**, **Ask Gemini to sort**, **Use the answer or a simple rule**, **Save the stories**, and back to the start. What Gemini forgot goes back into the queue once. After that a simple rule decides.
 3. **Load the stories to join**, **Prepare the joining question**, **Ask Gemini to join**, **Plan the joins**, **Save the joins**: one question about all stories, because separate batches cannot see that two stories are one event.
-4. **Load the stories that need text**, **Choose the stories**: the lead first, then one story of each section in turn, then the stories that are not in this email.
+4. **Load the stories that need text**, **Choose the stories**: the lead first, then the most important stories (equal ones by section in turn), then the stories that are not in this email.
 5. **Read the articles**: more text from the feed, or from the article page where that is allowed. It exists only during this run. For that reason this workflow does not save its executions, and you cannot open an old one.
 6. **Anything for this email?**, **Prepare the writing questions**, **Ask Gemini to write**, **Use the good texts**, **Save the good texts**: several questions at the same time. Every story is checked alone, and a refused one is saved with its reason in `story_refusals`.
-7. **Any refused stories?**, **Prepare the second try**, **Ask Gemini once more**, **Use the text or the original**, **Save the last texts**: smaller batches, with the reason. A story for this email that still has no text gets the original text of one article.
+7. **Any refused stories?**, **Prepare the second try**, **Ask Gemini once more**, **Use the text or the original**, **Save the last texts**: smaller batches, with the reason. A story for this email that still has no text gets the original text of one article, without photo captions. If nothing is left below the headline, it is not shown.
 8. **Prepare the other questions**, **Any other stories?**, **Ask Gemini to write the others**, **Use the other texts**, **Save the other texts**: only now the stories that are not in this email, with one try. The others wait.
 9. **Count the requests**, **Summarize**.
 

@@ -10,6 +10,8 @@ import {
   isFreshEnough,
   isLowPriorityTitle,
   isPicturePost,
+  isPrivateSuicide,
+  isRoundUp,
   publisherOf,
   rankGroups,
   scoreStory,
@@ -94,7 +96,9 @@ function planWithoutRepeats(stories, options) {
 
 // Chooses the stories of the email and gives them "Read also" links to restricted reports about the
 // same event. `headlines` are the restricted articles.
-export function buildEdition({ stories, headlines, nowMs, slot = null, settings }) {
+export function buildEdition({ stories, headlines: all, nowMs, slot = null, settings }) {
+  // A round-up is never a source of a story, also not under "Read also".
+  const headlines = all.filter((headline) => !isRoundUp(headline.title));
   const recent = headlines.filter((headline) => !headline.story_id);
   // The last check of the section, before the stories are chosen, so a free place goes to another
   // story of that section.
@@ -161,7 +165,9 @@ export function chooseHeadlines({
       (group) =>
         !group.every(
           (article) =>
-            isLowPriorityTitle(article.title) || isPicturePost(article.title, article.snippet),
+            isLowPriorityTitle(article.title) ||
+            isPicturePost(article.title, article.snippet) ||
+            isPrivateSuicide(article.title, article.snippet),
         ),
     )
     .filter((group) =>

@@ -1,29 +1,42 @@
 // Validates written stories from Gemini against rules, lengths, and source facts.
 import { conceptsOf } from '../matching/match.js';
 import {
+  MIXED_EVENTS,
   cleanScript,
   countLongQuotes,
   fitBoth,
   inventedNumbers,
   longestCopiedRun,
-  MIXED_EVENTS,
+  numbersDoNotFit,
   numbersIn,
 } from '../text/check-text.js';
-import { normalizeTitle } from '../text/normalize.js';
-import { parseList } from './allowed.js';
 import {
+  dayIn,
+  daysInReports,
+  unknownDate,
+  withoutGivenDates,
+  withoutUncertainDays,
+} from '../text/dates.js';
+import { normalizeTitle } from '../text/normalize.js';
+import { lastValidDay } from '../editions/prices.js';
+import { parseList } from './allowed.js';
+import { hidesGovernmentClaim, isOwnAction } from './government-claims.js';
+import { hasOtherDeaths, higherDeaths, oldDeaths } from './writing-deaths.js';
+import {
+  contradiction,
   DEATHS,
   differentPeople,
   hasPlace,
   hidesClaim,
-  higherDeaths,
   IN_THE_WORLD,
+  isOtherReport,
   isPair,
   missingFact,
-  newestOfficialDeaths,
+  overstatedHeadline,
   secondEvent,
   spaceInCountry,
   unequalFact,
+  unexplainedInWhy,
   withoutEmptySentences,
 } from './writing-facts.js';
 import {
@@ -132,7 +145,40 @@ const isUrduText = (text) =>
   (text.match(/\p{Script=Arabic}/gu) ?? []).length >
   (text.match(/\p{Script=Latin}/gu) ?? []).length;
 
-function checkContent(content, language, knownNumbers, isLastTry) {
+// Refuses a number that is not in the source, and a date that no report gives.
+function checkNumbers(text, { numbers, given }) {
+  const date = unknownDate(text, given);
+  if (date) throw new Error(`has a date that no report gives: ${date}`);
+  const invented = inventedNumbers(withoutGivenDates(text, given), numbers);
+  if (invented.length > 0) {
+    throw new Error(`has a number that is not in the source: ${invented.slice(0, 3).join(', ')}`);
+  }
+}
+
+// The days that the reports give, and the years in which they were published.
+function givenDays(request) {
+  const published_ms = request.published_ms || Date.now();
+  const whole = { title: '', text: request.source_text, published_ms };
+  const reports = (request.articles ?? []).filter((article) => article.published_ms > 0);
+  const given =
+    reports.length > 0
+      ? daysInReports(reports)
+      : daysInReports([
+          { ...whole, language: 'en' },
+          { ...whole, language: 'ur' },
+        ]);
+  // The text that the reader got before also counts, but only its dates.
+  for (const day of daysInReports([{ ...whole, language: null }], { onlyDates: true }).days)
+    given.days.add(day);
+  given.years = new Set(
+    [...reports, whole].map((report) =>
+      Number(dayIn(report.published_ms, report.time_zone).slice(0, 4)),
+    ),
+  );
+  return given;
+}
+
+function checkContent(content, language, known, isLastTry) {
   const clean = {};
   for (const field of TEXT_FIELDS) {
     const isRequired = REQUIRED_TEXT.includes(field);
@@ -141,14 +187,13 @@ function checkContent(content, language, knownNumbers, isLastTry) {
       if (typeof content?.[field] === 'string') raw = content[field].trim();
       let text = '';
       if (!NOTHING.test(raw)) text = cleanScript(raw, language, isLastTry);
+      text = withoutUncertainDays(text, language, known.given);
       if (!text && isRequired) throw new Error('is missing');
       if (text.length > MAX_LENGTH[field]) throw new Error('is too long');
       if (text && isUrduText(text) !== (language === 'urdu')) {
         throw new Error('is in the wrong language');
       }
-      if (inventedNumbers(text, knownNumbers).length > 0) {
-        throw new Error('has a number that is not in the source');
-      }
+      checkNumbers(text, known);
       clean[field] = text || null;
     } catch (error) {
       // The story is complete without the optional parts, so a faulty one is only left out.
@@ -170,21 +215,24 @@ const wordCount = (paragraphs) => {
   return words.filter(Boolean).length;
 };
 
-function checkReading(story, request, knownNumbers, isLastTry) {
+function checkReading(story, request, known, isLastTry) {
   const [english, urdu] = ['english', 'urdu'].map((language) => {
     let paragraphs = [];
     if (Array.isArray(story[language]?.reading)) paragraphs = story[language].reading;
     const clean = paragraphs
       .filter((part) => typeof part === 'string')
       .map((part) => cleanScript(part.trim(), language, isLastTry))
+      .map((part) => withoutUncertainDays(part, language, known.given))
       .filter(Boolean);
     const text = clean.join('\n');
     if (!text) throw new Error(`${language} reading version is missing`);
     if (isUrduText(text) !== (language === 'urdu')) {
       throw new Error(`${language} reading version is in the wrong language`);
     }
-    if (inventedNumbers(text, knownNumbers).length > 0) {
-      throw new Error(`${language} reading version has a number that is not in the source`);
+    try {
+      checkNumbers(text, known);
+    } catch (error) {
+      throw new Error(`${language} reading version ${error.message}`);
     }
     if (countLongQuotes(text) > 1) {
       throw new Error(`${language} reading version has more than one quotation`);
@@ -274,9 +322,9 @@ export function validateWriting(
     const story = answers.get(request.story_ref);
     try {
       if (!story) throw new Error('missing from the answer');
-      const knownNumbers = numbersIn(request.source_text);
-      const english = checkContent(story.english, 'english', knownNumbers, isLastTry);
-      const urdu = checkContent(story.urdu, 'urdu', knownNumbers, isLastTry);
+      const known = { numbers: numbersIn(request.source_text), given: givenDays(request) };
+      const english = checkContent(story.english, 'english', known, isLastTry);
+      const urdu = checkContent(story.urdu, 'urdu', known, isLastTry);
       // A picture with a description is not news either.
       if (
         story.kind === 'picture' ||
@@ -294,7 +342,11 @@ export function validateWriting(
       if (Math.max(short.english.length, short.urdu.length) > request.short_max * 1.1) {
         throw new Error('short version is too long');
       }
-      if (request.needs_attribution && !ATTRIBUTION.test(`${english.headline} ${short.english}`)) {
+      if (
+        request.needs_attribution &&
+        !(request.is_government && isOwnAction(english.headline ?? '')) &&
+        !ATTRIBUTION.test(`${english.headline} ${short.english}`)
+      ) {
         throw new Error('does not say whose claim it is');
       }
       let reading = { english: null, urdu: null };
@@ -302,10 +354,20 @@ export function validateWriting(
         { ...english, what_happened: short.english },
         { ...urdu, what_happened: short.urdu },
       ];
-      // Also refused in the last try: a claim must never look like a fact.
-      if (hidesClaim(story, ...shorts)) {
+      const misfit = numbersDoNotFit(shorts[0]);
+      if (misfit) throw new Error(misfit);
+      // Also refused in the last try: a claim must never look like a fact. Then one place is
+      // enough, the headline or any sentence, but in both languages.
+      if (hidesClaim(story, ...shorts, { isAnywhereEnough: isLastTry && !mayWait })) {
         throw new Error(
           `the headline and the first sentence must say in both languages whose claim it is: ${story.claim_by.english}`,
+        );
+      }
+      // Also refused in the last try: only a government says it, so it is not a fact.
+      if (request.is_government && hidesGovernmentClaim(shorts, request.articles)) {
+        throw new Error(
+          'only a government source says this. The headline and the first sentence must name who ' +
+            'says it in both languages, such as "White House says ..."',
         );
       }
       // Also refused in the last try: a story with two events is confusing, and it can be the
@@ -325,16 +387,58 @@ export function validateWriting(
       ) {
         throw new Error('"Worldwide" is not a place: name a real place or none');
       }
-      const official = newestOfficialDeaths(request.articles);
-      const isOldNumber =
-        Number.isInteger(story.deaths) && official && !official.counts.includes(story.deaths);
-      if (isOldNumber && !isLastTry) {
-        throw new Error(
-          `the newest official number of deaths is ${Math.max(...official.counts)} ` +
-            `(${official.source}), not ${story.deaths}`,
-        );
+      // The text is what the reader sees: the short and the reading version.
+      const withReading = shorts.map((content, index) => {
+        const raw = story[['english', 'urdu'][index]]?.reading;
+        let reading = [];
+        if (Array.isArray(raw)) reading = raw.filter((part) => typeof part === 'string');
+        return { ...content, reading };
+      });
+      // Also refused in the last try when the headline is clearly wrong. A softer case (such as
+      // "temporarily" without being back) is asked again on the first try, and becomes a note on
+      // the last try.
+      const clearOverstated = overstatedHeadline(...shorts, { onlyClear: true });
+      if (clearOverstated) throw new Error(clearOverstated);
+      const softOverstated = overstatedHeadline(
+        ...withReading.map((content) => ({
+          headline: content.headline,
+          what_happened: [content.what_happened, ...content.reading].join(' '),
+        })),
+      );
+      // "Why it matters" and "Reports differ" are not needed, so a faulty one is left out in both
+      // languages together.
+      const whySection = SECTIONS.includes(story.section)
+        ? story.section
+        : (request.category ?? null);
+      let whyPlace = '';
+      if (hasPlace(story)) whyPlace = `${story.place.english}, ${story.place.urdu}`;
+      const whyContext = { section: whySection, place: whyPlace, source: request.source_text };
+      if (
+        withReading.some((content) => unexplainedInWhy(content, whyContext) !== null) ||
+        Boolean(shorts[0].why_it_matters) !== Boolean(shorts[1].why_it_matters)
+      ) {
+        shorts.forEach((content) => {
+          content.why_it_matters = null;
+        });
       }
-      const higher = higherDeaths(story, request);
+      if (
+        shorts.some((content, index) =>
+          isOtherReport(content.conflicting_reports, content, ['english', 'urdu'][index]),
+        )
+      ) {
+        shorts.forEach((content) => {
+          content.conflicting_reports = null;
+        });
+      }
+      // An old number in the headline is also refused in the last try.
+      const old = oldDeaths(story, shorts, request.articles);
+      if (old && (!isLastTry || old.isInHeadline)) throw new Error(old.reason);
+      if (hasOtherDeaths(story, shorts, request.articles ?? [])) {
+        shorts.forEach((content) => {
+          content.conflicting_reports = null;
+        });
+      }
+      const higher = higherDeaths(story, shorts, request);
       if (higher) {
         const saysIt =
           shorts.every((content) =>
@@ -356,13 +460,21 @@ export function validateWriting(
           content.conflicting_reports = null;
         });
       }
-      let note =
-        spaceInCountry(...shorts) ??
-        missingFact(story, ...shorts, request.source_text) ??
-        unequalFact(story, ...shorts);
+      // In the first try both languages need the same places, names, numbers and dates. In the last
+      // try only a contradiction or a fact that is not in the source is refused, and the story
+      // keeps the original text of one report. A fact that one language leaves out is a note.
+      const wrong = contradiction(story, ...shorts, request.source_text, [...known.given.days]);
+      if (wrong && isLastTry) throw new Error(wrong);
+      const notes = [
+        spaceInCountry(...shorts),
+        missingFact(story, ...shorts, request.source_text),
+        softOverstated,
+        unequalFact(story, ...shorts) ?? wrong,
+      ].filter(Boolean);
+      let note = notes.join('; ') || null;
       if (note && (!isLastTry || mayWait)) throw new Error(note);
       try {
-        reading = checkReading(story, request, knownNumbers, isLastTry);
+        reading = checkReading(story, request, known, isLastTry);
       } catch (error) {
         if (!isLastTry) throw error;
         const readingNote = `saved without reading version: ${error.message}`;
@@ -377,19 +489,24 @@ export function validateWriting(
       let rawNames = [];
       if (Array.isArray(story.names)) rawNames = story.names;
       const names = rawNames.filter(isPair).slice(0, 12);
+      const validDay = (request.articles ?? []).map(lastValidDay).filter(Boolean).sort().at(-1);
       const facts = (language) => {
         let place = null;
         if (hasPlace(story)) place = story.place[language].trim().slice(0, 80);
         return {
           place,
           names: names.map((pair) => pair[language].trim().slice(0, 80)),
+          // A price or a rule is not shown after its last day.
+          ...(validDay ? { valid_until: validDay } : {}),
         };
       };
       let category = null;
       if (SECTIONS.includes(story.section)) category = story.section;
       let whatChanged = null;
-      if (request.has_previous && changed && inventedNumbers(changed, knownNumbers).length === 0) {
-        whatChanged = changed;
+      changed = withoutUncertainDays(changed, 'english', known.given);
+      if (request.has_previous && changed && !unknownDate(changed, known.given)) {
+        const invented = inventedNumbers(withoutGivenDates(changed, known.given), known.numbers);
+        if (invented.length === 0) whatChanged = changed;
       }
       let kind = 'event';
       if (story.kind === 'reaction') kind = 'reaction';

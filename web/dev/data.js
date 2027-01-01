@@ -1073,5 +1073,14 @@ export async function seedHeadlines(db) {
  ('hill','https://example.org/market','https://example.org/market','ہفتہ وار بازار کی نئی جگہ کا اعلان','ہفتہ وار بازار کی نئی جگہ کا اعلان','Market moves near the canal.','ur',now() - interval '4 hours'),
  ('crescent','https://example.org/cranes','https://example.org/cranes','Port cranes switch to shore power','port cranes switch to shore power','Electric connections cut dockside diesel use.','en',now() - interval '3 hours'),
  ('bay','https://example.org/old-bridge','https://example.org/old-bridge','Old harbour bridge inspection notice','old harbour bridge inspection notice','Published three days ago.','en',now() - interval '72 hours'),
- ('muted','https://example.org/muted-item','https://example.org/muted-item','Switched off source headline stays hidden','switched off source headline stays hidden','Disabled source summary.','en',now() - interval '1 hour');`);
+ ('muted','https://example.org/muted-item','https://example.org/muted-item','Switched off source headline stays hidden','switched off source headline stays hidden','Disabled source summary.','en',now() - interval '1 hour');
+ -- Cards on Today and World, as the news system checks them. The second garden notice repeats
+ -- the first one, so it is no card.
+ UPDATE sources SET web_card = 'Bay' WHERE id = 'bay';
+ UPDATE sources SET web_card = 'Hill' WHERE id = 'hill';
+ UPDATE sources SET web_card = 'Muted' WHERE id = 'muted';
+ INSERT INTO headline_checks (article_id, shown)
+ SELECT a.id, a.canonical_url <> 'https://example.org/garden-dup'
+ FROM articles a
+ WHERE a.source_id IN ('bay', 'hill', 'muted');`);
 }

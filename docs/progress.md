@@ -1,6 +1,112 @@
 # Progress
 
-Read this first when you continue the work. State on 31 December 2026.
+Read this first when you continue the work. State on 1 January 2027.
+
+## One event per story, claims, dates and prices (1 January 2027, branch `better-coverage`, not merged or deployed)
+
+The eight points of the owner are done: entries 105 to 113 in `docs/decisions.md`, with tests in `tests/unit/editions/checked-facts.test.js` and `tests/pipeline/no-ai.test.js`.
+
+**Why "Iran says it is ready for war" was missing at 04:12.** Not because of the limit of two stories per subject. Its story (262) also held reports about the oil price, and Gemini wrote it again as "Oil prices up 5%" in Business. A second story about Iran (377) was left out because its section was full. Market reports and the event are now separate stories.
+
+### Real TEST email (1 January 2027, 09:11–09:16 in Karachi, empty local database)
+
+| | Before (04:12) | Now | Goal |
+| --- | --- | --- | --- |
+| Stories | 30 | 28 | at least 25 |
+| Without AI text | 0 | 1 | at most 3 |
+| Without text below the headline | 0 | 0 | 0 |
+| With "Why it matters" | 27 (90%) | 25 (89%) | at least 75% |
+| Gemini requests (failed) | 24 (0) | 33 (0) | at most 35 |
+| HTML | – | 75.4 KB | below 95 KB |
+| Seconds, memory | 258 s, 619 MiB | 334 s, 578 MiB | |
+
+No text was used again. Found by reading all 28 stories against their sources, and corrected after the email (checked by tests and on saved reports, not with a second email):
+
+- 12: the reports were about the new petrol price, but the text was about Karachi University, because the page reader took a box with other news (entry 107). The petrol price was therefore missing.
+- 23 (stampede in Peshawar) also showed two links to lists of showbiz weddings (entry 106).
+
+Still wrong:
+
+- The lead is a ceasefire dispute (importance 7), not the 18 soldiers killed in Noshki (importance 8). A newer feature about a family in Kyiv belongs to story 1 and made it look newer. The rule that a major loss leads only works against trade and policy stories.
+- 36 does not say that the numbers come from ISPR, and its "Why it matters" also names Khyber Pakhtunkhwa. 37 is one report about both provinces and repeats the numbers of 36.
+- 43 (IMF tax target) has only the Urdu original: "6 ہزار 532 ارب" is not understood as 6,532 billion, so both AI texts were refused wrongly.
+- 97: one Bengali word in the Urdu "Why it matters" (up to three foreign words are allowed in the last try), and "earlier this month" means December.
+- 17: "to visit Iran" in the English headline, while the sources say "likely".
+- 18 is about occupied Kashmir but is in the Pakistan section.
+- Two headlines are about the same vote on plans in Washington.
+- DW and DW Urdu did not answer within 20 seconds in this run.
+
+## The last try, numbers and original texts (1 January 2027, branch `better-coverage`, not merged or deployed)
+
+The seven points of the owner are done: entries 96 to 104 in `docs/decisions.md`, with tests for each in `tests/unit/editions/last-try.test.js`. 167 unit, 48 integration and 5 container tests pass.
+
+**Refused numbers of the earlier TEST email (stories 273, 279, 283, 305).** The refused texts were not saved and the old reason did not name the number, so the exact numbers cannot be proven. The old check already understood "$7 billion", "7 ارب", "سات ارب", "662 million" and "120.4 million". It wrongly refused the publication day of the report ("31 December", "2026"; likely for 273, 279 and 283), "66 کروڑ 20 لاکھ" (273), and "14 کروڑ 40 لاکھ" and "22 ارب 69 کروڑ" (305). These are corrected. The reason now names the number.
+
+### Real TEST email (1 January 2027, 04:08–04:12 in Karachi, local database)
+
+| | Before (03:34) | Now | Goal |
+| --- | --- | --- | --- |
+| Stories | 30 | 30 | at least 25 |
+| Without AI text | 8 | 0 | at most 3 |
+| Without text below the headline | – | 0 | 0 |
+| With "Why it matters" | 20 (67%) | 27 (90%) | at least 75% |
+| Gemini requests (failed) | 35 (2) | 24 (0) | at most 35 |
+| Seconds, memory | 374 s, 565 MiB | 258 s, 619 MiB | |
+
+12 of the 30 texts were written by the run before and used again, so an email from an empty start needs more requests.
+
+Faults found by reading all 30 stories against their sources:
+
+- 282: "three teams and seven other teams" in an eight-team event. It was a saved text from the earlier run. Saved texts are checked now too; this was tested after the email, not with a second one.
+- 256 (lead): "Reports differ: ISPR reports 45 deaths" is wrong. 45 is the total of militants killed in two provinces. The short version does not name ISPR.
+- 233: "25 dead" in the headline, while newer reports say about 60 feared or at least 65 dead. The story is about occupied Kashmir but is in the Pakistan section.
+- 353: a claim of the White House (Cuba's drone program "neutralized") stands in the headline as a fact.
+- 359: the diesel price was valid only until 31 December, and a newer report says petrol rose by Rs 2.
+- 231: other articles (fireworks, a yearly review) were joined to a story about inflation.
+- 354 and 279 may name the wrong day. The publication day counts as known, but it can differ from the day of the event.
+- 352 is a yearly review of the cricket team, which `isRoundUp` does not find. 351 has Latin letters inside an Urdu name.
+
+## Better coverage (31 December 2026 – 1 January 2027, branch `better-coverage`, not merged or deployed)
+
+All 11 points of the owner are implemented and verified (entries 81 to 95 in `docs/decisions.md`):
+
+| # | Point | State | Proof |
+| --- | --- | --- | --- |
+| 1 | Turn on 18 Render-checked sources | Done | 14 `full` (Geo World, 4 Jang, 6 Aaj, 3 Express Urdu) and 4 `headline_only` (The Nation, ProPakistani, DW Urdu with `show_summary`, AllAfrica); 41 enabled sources total (`tests/unit/feeds/feed-check.test.js`) |
+| 2 | Check Indian newspaper terms | Done | The Hindu, The Indian Express and Hindustan Times terms checked and recorded in `docs/sources.md`; all three stay off |
+| 3 | Sport & Entertainment 16-hour age limit when unsent | Done | `unsent_max_age_hours: { sport: 16, entertainment: 16 }` in `config/settings.json`; sent stories keep the normal limit (`tests/unit/editions/better-coverage.test.js`) |
+| 4 | Major loss / disaster leads before trade or policy | Done | `isMajorLoss` and `isTradeOrPolicy` in `src/editions/rank.js`; years, dates, ages, metaphors and relief offices for past disasters excluded (`tests/unit/editions/better-coverage.test.js`) |
+| 5 | Honest headlines, checked "Why it matters" & "Reports differ" | Done | `overstatedHeadline` matches same action and only falls back on clearly wrong headlines in the last try; `unexplainedInWhy` allows story, source, Pakistan section/place and place country; `isOtherReport` drops unrelated or non-conflicting notes (`tests/unit/editions/better-coverage.test.js`) |
+| 6 | BBC, DW, NPR and NDTV cards on Today & World | Done | Migration `006_web_cards.sql`, `src/matching/cards.js`, `00-main.json` after publishing (errors never stop or delay email), `server/queries/cards.js`, `outside-card`/`outside-cards` UI; checked across 390, 768, 1366 and 1920 px, English/Urdu/Both, light/dark, 0 WCAG violations |
+| 7 | `ws` vulnerability fix & Worker tests in CI | Done | `ws` overridden to `8.23.4` in `web/package.json` (`npm audit` shows 0 vulnerabilities, 0 high); `npm run test:cloud` added to `.github/workflows/test.yml` |
+| 8 | Website speed (Cloudflare Worker CPU) | Done | One-query JSON in PostgreSQL, `iconv-lite`/`qs` excluded, gzip responses, `npm run measure:cloud` split by part (table below) |
+| 9 | Same names, places, dates, numbers & claims in English and Urdu | Done | `unequalFact` and `unequalDates` support `بروز <day>` for all 7 days; two different dates stay refused in the last try while a single-language date becomes a note (`tests/unit/editions/better-coverage.test.js`) |
+| 10 | Publisher groups in edition report | Done | `countPublisherGroups` in `src/editions/edition-plan.js` and `publisher_groups` in `build-email.js` / `run_log` |
+| 11 | Full verification, deployment order & real TEST email | Done | 205 unit/integration tests (including migration 006 on existing data), 5 Docker pipeline tests (including card-error isolation), 144 Angular + 7 web API/structure + 2 Worker + 15/15 browser E2E scripts, deployment order in `docs/operations.md`, and real TEST email (below) |
+
+### 8. Website speed
+
+The live Worker showed a median of 40.9 ms CPU time; the free plan allows 10 ms. `npm run measure:cloud` now splits the time by part (entries 81 to 86 in `docs/decisions.md`). Measured on this laptop with the invented database, middle of three runs, before (`1932be9`), after speed work (`f4aa054`), and after adding cards and `ws@8.23.4`:
+
+| | Before | After speed work | With cards + `ws@8.23.4` |
+| --- | --- | --- | --- |
+| Bundle | 1,516 kB | 847 kB | 851 kB |
+| Loading a new program | 138 ms | 61 ms | 54.8 ms |
+| First request, middle of all addresses | 38.8 ms | 36.3 ms | 27.0 ms |
+| Later requests, middle of all addresses | 12.4 ms | 9.5 ms | 7.9 ms |
+| Later `/api/home` | 22.1 ms | 9.4 ms | 9.4 ms |
+
+What still costs the time: on a first request the compiling and first run of pg (12 to 25 ms) and Express (8 to 18 ms); on later requests opening the database connection and its socket (4 to 9 ms). Our own queries and JSON are below 1 ms.
+
+### Real TEST email (1 January 2027, 03:34–03:41 PKT, local database)
+
+Sent with `npm run send-test` after all A and B checks were green (migrations 005 and 006 applied cleanly to the existing local database in 0.3 s).
+
+- **Result:** exit code 0, **373.8 s** inside container (**376 s** wall time, goal `< 420 s`), **565 MiB** peak memory (goal `< 1 GB`), **76.6 KB** email size, **30 stories** (goal `>= 25`), **15** More headlines, **22** Read also links, **61 of 81** website cards marked shown (`BBC`: 36/51, `NDTV`: 17/20, `NPR`: 8/10; `dw` and `dw-urdu` timed out from this laptop).
+- **Sections:** Lead 1 (World), Pakistan 10, World 10, Business 4, Technology 3, Sport 2, Entertainment 0. Zero duplicates; zero clearly wrong sections (one occupied-Kashmir avalanche story placed in Pakistan because "Kashmir" without "India" matches Pakistan rules).
+- **Publisher groups:** `geo-jang` 17, `aaj` 15, `express-group` 7, `techjuice` 2, `white-house` 2, `global-voices` 1.
+- **Gemini requests:** 35 used (`<= 35` cap), 2 failed (`No answer: HTTP 503 UNAVAILABLE` on `gemini-3.5-flash-lite`; 10 writing calls handled by fallback `gemini-3.1-flash-lite`).
+- **AI text and "Why it matters" (goals missed without weakening safety checks):** **22/30 (73.3%)** had AI text (goal `>= 90%`) and **20/30 (66.7%)** overall had "Why it matters" (goal `>= 75%`), though **20/22 (90.9%)** of AI stories kept "Why it matters". Eight stories fell back to original text on try 2 under hard safety checks: 4 invented a number not in the source (`id` 273, 279, 283, 305), 3 omitted a named country/place in one language (`id` 255 India, 267 Pakistan, 290 Poland), and 1 omitted claim attribution (`id` 256 ISPR). Five of the 8 had only a single short `feed_summary` snippet, and fallback traffic ran on `gemini-3.1-flash-lite` after 503 errors on the main model.
 
 ## Repository restructure (31 December, branch `structure`, not merged or deployed)
 

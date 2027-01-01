@@ -1,0 +1,22 @@
+@if (shown().length) {
+  <section class="outside" [attr.aria-label]="title()">
+    @if (level() === 2) {
+      <h2>{{ title() }}</h2>
+    } @else {
+      <h3>{{ title() }}</h3>
+    }
+    <p class="note">
+      {{
+        settings.text(
+          'Their own words and links. Not explained here.',
+          'ان کے اپنے الفاظ اور لنک، یہاں ان کی وضاحت نہیں کی گئی۔'
+        )
+      }}
+    </p>
+    <div class="cards">
+      @for (card of shown(); track card.id) {
+        <brief-outside-card [card]="card" [level]="level() + 1" />
+      }
+    </div>
+  </section>
+}

@@ -5,6 +5,9 @@
   "main": "../server/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Express reads request bodies with iconv-lite and qs. This backend never reads one (GET only),
+  // so a small stand-in keeps about 700 kB out of the program: less to load in every new copy.
+  "alias": { "iconv-lite": "../server/http/no-body.cjs", "qs": "../server/http/no-body.cjs" },
   "workers_dev": true,
   "preview_urls": false,
   // The built website. An unknown page opens index.html, and only /api starts the program.

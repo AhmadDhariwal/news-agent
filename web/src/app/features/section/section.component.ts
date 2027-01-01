@@ -17,6 +17,7 @@ import { SettingsService } from '@core/services/settings.service';
 import { FeatureComponent } from '@shared/components/story/feature/feature.component';
 import { LoadErrorComponent } from '@shared/components/ui/load-error/load-error.component';
 import { PagerComponent } from '@shared/components/ui/pager/pager.component';
+import { OutsideCardsComponent } from '@shared/components/story/outside-cards/outside-cards.component';
 import { StoryGridComponent } from '@shared/components/story/story-grid/story-grid.component';
 import { ToolsComponent } from '@shared/components/ui/tools/tools.component';
 
@@ -25,6 +26,7 @@ import { ToolsComponent } from '@shared/components/ui/tools/tools.component';
   imports: [
     FeatureComponent,
     LoadErrorComponent,
+    OutsideCardsComponent,
     PagerComponent,
     StoryGridComponent,
     ToolsComponent,
@@ -72,6 +74,10 @@ export class SectionComponent {
   private data = computed(() => (this.result.hasValue() ? this.result.value() : undefined));
   total = computed(() => this.data()?.total ?? 0);
   fresh = computed(() => this.data()?.new_total ?? 0);
+  /** The server sends them only for the first World page without a filter. */
+  cards = computed(() =>
+    this.settings.onlyNew() || this.settings.printing() ? [] : (this.data()?.cards ?? []),
+  );
   more = computed(
     () => this.filters.page() * 20 < (this.settings.onlyNew() ? this.fresh() : this.total()),
   );

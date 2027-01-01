@@ -42,6 +42,10 @@ export class TodayComponent {
   home = this.api.loadHome(this.chosen);
   private data = computed(() => (this.home.hasValue() ? this.home.value() : undefined));
   totals = computed(() => this.data()?.totals ?? {});
+  /** Not when the reader wants only new stories, or on paper. */
+  cards = computed(() =>
+    this.onlyNew() || this.settings.printing() ? [] : (this.data()?.cards ?? []),
+  );
   quick = computed(() => this.reading.quick() && !this.settings.printing());
   /** An email is complete. Without an email the server sends more than one page should show. */
   private complete = computed(() => !!this.data()?.edition || this.settings.printing());

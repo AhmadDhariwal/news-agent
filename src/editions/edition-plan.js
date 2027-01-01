@@ -1,9 +1,15 @@
 // Decides which stories are in an email, in which section, and why the others are left out.
+import { numbersDoNotFit } from '../text/check-text.js';
+import { dayIn } from '../text/dates.js';
+import { priceSubjectsOf, validUntil } from './prices.js';
 import {
   coverageFactor,
   isFreshEnough,
+  isMajorLoss,
   isPicturePost,
   isReactionTitle,
+  isRoundUp,
+  isTradeOrPolicy,
   publishedMsOf,
   publisherOf,
   scoreStory,
@@ -20,6 +26,7 @@ const DEFAULT_SECTIONS = {
 const LEAD_CATEGORIES = ['pakistan', 'world', 'business'];
 const MAX_PER_EVENT = 2;
 const MAX_PER_SUBJECT = 2;
+const LOSS_MARGIN = 1;
 
 // The publishers of a story that no major publisher reports. A story without AI counts only for
 // the one article it shows.
@@ -37,6 +44,21 @@ export function smallPublishersOf(story) {
   return [...new Set(used.map(publisherOf))];
 }
 
+// Counts the stories of each publisher, with all feeds of one publisher as one: Geo with Jang, both
+// Aaj sites, both BBC sites. `coverage` gives the publisher of each source name.
+export function countPublisherGroups(stories) {
+  const groupOf = new Map(
+    stories.flatMap((story) =>
+      (story.coverage ?? []).map((source) => [source.name, source.publisher ?? source.name]),
+    ),
+  );
+  return countBy(
+    stories.flatMap((story) => [
+      ...new Set((story.sources ?? []).map((source) => groupOf.get(source.name) ?? source.name)),
+    ]),
+  );
+}
+
 // An event, not a comment about one. Gemini says it when it writes the story, and clear titles are
 // also checked here.
 const isEvent = (story) =>
@@ -45,6 +67,34 @@ const isEvent = (story) =>
 
 // A story that has an accepted AI text, or can still get one.
 const canBeExplained = (story) => story.is_waiting || story.is_ai !== false;
+
+// An original text is shown only with at least one sentence below its headline.
+const isOriginal = (story) => !story.is_waiting && story.is_ai === false;
+function hasNoText(story) {
+  const contents = [story.content_en, story.content_ur].filter(Boolean);
+  return (
+    !story.is_waiting &&
+    contents.length > 0 &&
+    contents.every((content) => !String(content.what_happened ?? '').trim())
+  );
+}
+
+// Fuel prices in Pakistan change almost daily, so only the newest report about them counts.
+const fuelsOf = (story) =>
+  priceSubjectsOf(
+    story.content_en?.headline ?? story.content_ur?.headline ?? story.headline,
+  ).filter((subject) => ['petrol', 'diesel'].includes(subject));
+function hasNewerPrice(story, stories) {
+  const own = fuelsOf(story);
+  if (own.length === 0) return false;
+  return stories.some(
+    (other) =>
+      other !== story &&
+      other.country === story.country &&
+      (publishedMsOf(other) ?? 0) > (publishedMsOf(story) ?? 0) &&
+      fuelsOf(other).some((subject) => own.includes(subject)),
+  );
+}
 
 const idOf = (story) => story.story_id ?? story.id;
 
@@ -63,6 +113,7 @@ export function planEdition(
       scoreStory(story, nowMs) * coverageFactor(story.major_count ?? 0),
     ]),
   );
+  const today = dayIn(nowMs);
   const ranked = [...stories]
     .sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || b.importance - a.importance)
     .filter((story) => {
@@ -73,6 +124,18 @@ export function planEdition(
         )
       )
         reasons.set(story, 'only a picture');
+      else if (
+        isRoundUp(story.headline) ||
+        isRoundUp(story.content_en?.headline ?? story.content_ur?.headline)
+      )
+        reasons.set(story, 'only a round-up');
+      else if (hasNoText(story)) reasons.set(story, 'no text below the headline');
+      // A text saved before this rule. New texts are refused before they are saved.
+      else if (story.is_ai && story.content_en && numbersDoNotFit(story.content_en))
+        reasons.set(story, 'numbers in the text do not fit together');
+      // The last valid day of a price or rule is before the day of the email.
+      else if ((validUntil(story) ?? today) < today) reasons.set(story, 'no longer valid');
+      else if (hasNewerPrice(story, stories)) reasons.set(story, 'a newer price is known');
       else if (story.importance < (settings.min_importance ?? 4))
         reasons.set(story, 'not important enough');
       else if (
@@ -81,6 +144,8 @@ export function planEdition(
           slot,
           importance: story.importance,
           settings,
+          category: story.category,
+          wasSent: Boolean(story.was_sent),
         })
       )
         reasons.set(story, 'too old');
@@ -95,7 +160,9 @@ export function planEdition(
   const count = (test) => chosen.filter(test).length;
 
   // Returns why a story cannot be added yet, or null. `isStrict` applies the soft topic limit.
-  const obstacle = (story, bound, isStrict) => {
+  const obstacle = (story, bound, isStrict, maxOriginal = settings.max_without_ai ?? 3) => {
+    if (isOriginal(story) && count(isOriginal) >= maxOriginal)
+      return 'enough stories without AI text';
     const section = sections[story.category] ?? { min: 2, max: 4 };
     if (inSection(story.category).length >= section[bound]) return 'section is full';
     if (story.event_id && count((other) => other.event_id === story.event_id) >= MAX_PER_EVENT)
@@ -152,16 +219,45 @@ export function planEdition(
     }
   };
 
+  // When Gemini is down, more original texts are better than a nearly empty email: up to min_stories,
+  // the most important first. First with the normal limits for sections, regions and websites, and
+  // then with only the limits for one event and one subject.
+  const fillWithOriginals = () => {
+    const smallest = settings.min_stories ?? 15;
+    const originals = ranked.filter(isOriginal).sort((a, b) => b.importance - a.importance);
+    for (const hasLimits of [true, false])
+      for (const story of originals) {
+        if (chosen.length >= Math.min(smallest, limit)) return;
+        if (chosen.includes(story)) continue;
+        const isTooMuch = hasLimits
+          ? obstacle(story, 'max', false, Infinity)
+          : (story.event_id && count((one) => one.event_id === story.event_id) >= MAX_PER_EVENT) ||
+            count((one) => isSameSubject(one, story)) >= MAX_PER_SUBJECT;
+        if (isTooMuch) continue;
+        chosen.push(story);
+        reasons.delete(story);
+      }
+  };
+
   const explained = ranked.filter(canBeExplained);
   const important = explained.filter((story) => LEAD_CATEGORIES.includes(story.category));
   // Without any AI text the email still needs a first story.
-  const lead =
+  let lead =
     important.find(isEvent) ??
     explained.find(isEvent) ??
     important[0] ??
     explained[0] ??
     ranked.find((story) => LEAD_CATEGORIES.includes(story.category) && isEvent(story)) ??
     ranked[0];
+  // Many deaths or a disaster lead before a decision about trade or rules of about the same
+  // importance (at most one point lower), also when the decision is newer.
+  if (lead && isTradeOrPolicy(lead) && !isMajorLoss(lead)) {
+    const loss = important.find(
+      (story) =>
+        isEvent(story) && isMajorLoss(story) && story.importance >= lead.importance - LOSS_MARGIN,
+    );
+    if (loss) lead = loss;
+  }
   if (lead) {
     chosen.push(lead);
     // Every section gets its minimum first. Pakistan is balanced by subject, unless too few stories
@@ -169,6 +265,7 @@ export function planEdition(
     fill('min', true);
     fill('min', false, (story) => story.category === 'pakistan');
     fill('max', true);
+    fillWithOriginals();
   }
 
   const rest = chosen.slice(1).sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0));

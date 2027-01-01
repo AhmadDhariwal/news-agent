@@ -29,6 +29,14 @@ export async function demo(kind = 'tidy') {
       }
       return send(data);
     };
+    // The server sends most answers as JSON text that PostgreSQL wrote (server/http/json.js).
+    const sendText = res.send.bind(res);
+    res.send = (body) => {
+      if (typeof body !== 'string' || !/^application\/json/.test(res.get('Content-Type') ?? ''))
+        return sendText(body);
+      res.send = sendText;
+      return res.json(JSON.parse(body));
+    };
     next();
   });
   app.use(createApp(db));

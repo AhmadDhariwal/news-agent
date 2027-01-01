@@ -330,3 +330,33 @@ test('Cloudflare Access: only a right token opens the news, and missing settings
     false,
   );
 });
+
+test('the program at Cloudflare packs answers only for browsers that accept gzip', async () => {
+  const { acceptsGzip, packed } = await import('../../server/http/gzip.js');
+  for (const header of ['gzip', 'gzip, deflate, br', 'br;q=1, gzip;q=0.5', '*', 'GZIP'])
+    assert.equal(acceptsGzip(header), true, header);
+  for (const header of [undefined, null, '', 'br', 'identity', 'gzip;q=0', 'gzip;q=0.0', 'xgzip'])
+    assert.equal(acceptsGzip(header), false, String(header));
+
+  const body = JSON.stringify({ text: 'کتاب '.repeat(4000) });
+  const answer = () =>
+    new Response(body, {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': '1' },
+    });
+  const asking = (encoding) => new Request('http://x/api/home', { headers: encoding });
+  const zipped = packed(asking({ 'Accept-Encoding': 'gzip, br' }), answer());
+  assert.equal(zipped.status, 200);
+  assert.equal(zipped.headers.get('content-encoding'), 'gzip');
+  assert.equal(zipped.headers.get('content-length'), null);
+  assert.equal(zipped.headers.get('vary'), 'Accept-Encoding');
+  assert.equal(zipped.headers.get('content-type'), 'application/json; charset=utf-8');
+  const unpacked = zipped.body.pipeThrough(new DecompressionStream('gzip'));
+  assert.equal(await new Response(unpacked).text(), body);
+
+  const plain = packed(asking({}), answer());
+  assert.equal(plain.headers.get('content-encoding'), null);
+  assert.equal(await plain.text(), body);
+  const empty = new Response(null, { status: 304 });
+  assert.equal(packed(asking({ 'Accept-Encoding': 'gzip' }), empty), empty);
+});

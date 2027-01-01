@@ -47,14 +47,15 @@ async function run(width) {
   page.on('request', (r) => (requests += r.url().includes('/api/home') ? 1 : 0));
   await fresh.click();
   await page.waitForURL(/show=new/);
+  await fresh.getByText('Show all ' + total, { exact: true }).waitFor();
   assert.equal(await shown.count(), count, 'the number of new stories is right');
-  assert.equal((await fresh.textContent()).trim(), 'Show all ' + total);
   await page.getByRole('button', { name: 'Quick', exact: true }).click();
   await page.waitForSelector('brief-quick-view');
   assert.equal(await shown.count(), count, 'also in Quick view');
   assert.equal(requests, 0, 'the same news is not loaded again');
   await fresh.click();
   await page.waitForURL((url) => !url.search.includes('show'));
+  await page.waitForFunction((n) => document.querySelectorAll('main [data-story]').length <= n, 24);
   assert.ok((await shown.count()) <= 24, 'never one long list');
   await axe('quick');
 

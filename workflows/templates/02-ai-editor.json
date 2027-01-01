@@ -52,7 +52,7 @@
     },
     {
       "parameters": {
-        "content": "## 4. Read and write\nMore text is read from the feed, or from the article page where that is allowed. It stays in memory and is never saved. First only the stories of this email are written: the lead, then one from each section in turn.",
+        "content": "## 4. Read and write\nMore text is read from the feed, or from the article page where that is allowed. It stays in memory and is never saved. First only the stories of this email are written: the lead, then the most important ones, and equal ones by section in turn.",
         "width": 1980,
         "height": 330,
         "color": 4
@@ -65,7 +65,7 @@
     },
     {
       "parameters": {
-        "content": "## 5. Second try\nOnly refused stories of this email are asked again, in smaller batches, the lead alone. After that, a story gets the original text of one article.",
+        "content": "## 5. Second try\nOnly refused stories of this email are asked again, in smaller batches, the lead alone and the most important ones first. After that, a story gets the original text of one article, if that has any text.",
         "width": 1760,
         "height": 330,
         "color": 3

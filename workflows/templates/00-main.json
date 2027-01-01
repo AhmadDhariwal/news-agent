@@ -349,6 +349,72 @@
           "name": "News database"
         }
       }
+    },
+    {
+      "id": "main-21",
+      "name": "Note: Cards for the website",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [840, 250],
+      "parameters": {
+        "content": "## Cards for the website\nHeadlines of BBC, DW, NPR and NDTV are compared with our stories in code, never with AI. A headline about an event that has a story, or about the event of another card, is not shown.",
+        "width": 640,
+        "height": 330,
+        "color": 7
+      }
+    },
+    {
+      "id": "main-22",
+      "name": "Load the card headlines",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [880, 400],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/load-cards.sql",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "main-23",
+      "name": "Check the website cards",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 400],
+      "parameters": {
+        "jsCode": "@code/check-cards.js"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "main-24",
+      "name": "Save the card checks",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [1320, 400],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "@sql/save-cards.sql",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.checks ?? [])] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "newsPostgres0001",
+          "name": "News database"
+        }
+      },
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -429,7 +495,7 @@
         ],
         [
           {
-            "node": "Is this a real run?",
+            "node": "Load the card headlines",
             "type": "main",
             "index": 0
           }
@@ -473,7 +539,7 @@
       "main": [
         [
           {
-            "node": "Is this a real run?",
+            "node": "Load the card headlines",
             "type": "main",
             "index": 0
           }
@@ -514,6 +580,39 @@
         [
           {
             "node": "Save the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load the card headlines": {
+      "main": [
+        [
+          {
+            "node": "Check the website cards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the website cards": {
+      "main": [
+        [
+          {
+            "node": "Save the card checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the card checks": {
+      "main": [
+        [
+          {
+            "node": "Is this a real run?",
             "type": "main",
             "index": 0
           }

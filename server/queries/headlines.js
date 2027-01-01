@@ -1,7 +1,11 @@
-// Headlines of publishers whose texts may not be used.
+import { list, time } from './columns.js';
+
+// Headlines of publishers whose texts may not be used, as JSON text with the page number in front.
 // The same title of one source is shown once.
-export async function headlines(db, { category, region, date, search, page }) {
-  const { rows } = await db.query(
+export async function headlines(db, { category, region, date, search, page, pageSize }) {
+  const {
+    rows: [{ answer }],
+  } = await db.query(
     `WITH restricted AS (
        SELECT DISTINCT ON (lower(btrim(s.name)), lower(btrim(a.title)))
          a.id::int,
@@ -38,16 +42,45 @@ export async function headlines(db, { category, region, date, search, page }) {
          lower(btrim(a.title)),
          a.published_at DESC,
          a.id DESC
+     ),
+     chosen AS (
+       SELECT *
+       FROM restricted
+       WHERE ($4::text IS NULL OR region = $4)
+     ),
+     shown AS (
+       SELECT row_number() OVER (ORDER BY published_at DESC, id DESC) AS place, *
+       FROM chosen
+       ORDER BY place
+       LIMIT $7 OFFSET $5
      )
-     SELECT *, count(*) OVER ()::int AS total
-     FROM restricted
-     WHERE ($4::text IS NULL OR region = $4)
-     ORDER BY published_at DESC, id DESC
-     LIMIT 20 OFFSET $5`,
-    [category, date, search, region, (page - 1) * 20],
+     SELECT json_build_object(
+       'page', $6::int,
+       'page_size', $7::int,
+       -- As before: a page after the last one says 0.
+       'total', CASE
+         WHEN EXISTS (SELECT 1 FROM shown) THEN (SELECT count(*)::int FROM chosen)
+         ELSE 0
+       END,
+       'headlines', (
+         SELECT ${list(
+           `json_build_object(
+             'id', id,
+             'url', url,
+             'title', title,
+             'language', language,
+             'published_at', ${time('published_at')},
+             'source', source,
+             'label', label,
+             'summary', summary,
+             'region', region
+           )`,
+           'place',
+         )}
+         FROM shown
+       )
+     )::text AS answer`,
+    [category, date, search, region, (page - 1) * pageSize, page, pageSize],
   );
-  return {
-    total: rows[0]?.total ?? 0,
-    headlines: rows.map(({ total, ...item }) => item),
-  };
+  return answer;
 }

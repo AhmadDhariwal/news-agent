@@ -1,8 +1,10 @@
 // Checks places, people, deaths, claims, and second events in written stories.
-import { areOtherNames, conceptsOf, placesOf } from '../matching/match.js';
-import { allCountries, countriesIn, readCountries } from '../places/countries.js';
+import { areOtherNames, conceptsOf, looksLikePerson, placesOf } from '../matching/match.js';
+import { allCountries, countriesIn, countryById, readCountries } from '../places/countries.js';
+import { isPlaceInPakistan, namesPakistan } from '../places/pakistan.js';
 import { isVaguePlace } from '../places/story-place.js';
-import { numbersIn, sentencesOf, unequalNumbers } from '../text/check-text.js';
+import { numbersIn, numbersOnOneSide, sentencesOf, unequalNumbers } from '../text/check-text.js';
+import { unequalDates, withoutDates } from '../text/dates.js';
 import { normalizeTitle } from '../text/normalize.js';
 import { ATTRIBUTION, NOTHING, URDU_ATTRIBUTION } from './writing-schema.js';
 
@@ -79,10 +81,46 @@ export const isPair = (pair) =>
 export const hasPlace = (story) =>
   isPair(story.place) && !isVaguePlace(story.place.english) && !isVaguePlace(story.place.urdu);
 
+const URDU_LETTER_NAMES = Object.fromEntries(
+  (
+    'A:اے B:بی C:سی D:ڈی E:ای F:ایف G:جی H:ایچ I:آئی J:جے K:کے L:ایل M:ایم ' +
+    'N:این O:او P:پی Q:کیو R:آر S:ایس T:ٹی U:یو V:وی W:ڈبلیو X:ایکس Y:وائی Z:زیڈ'
+  )
+    .split(' ')
+    .map((pair) => pair.split(':')),
+);
+const initialsOf = (name) => (name.match(/(?<![\p{L}])\p{Lu}(?=\p{Ll})/gu) ?? []).join('');
+
+// "ISPR", "آئی ایس پی آر" and "Inter-Services Public Relations" are one name.
+function hasShortName(text, name) {
+  const short = /^[A-Z]{2,}$/.test(name.trim()) ? name.trim() : initialsOf(name);
+  if (short.length < 3) return false;
+  const inUrdu = Array.from(short, (letter) => URDU_LETTER_NAMES[letter] ?? letter).join(' ');
+  return (
+    new RegExp(`\\b${short}\\b`).test(text) ||
+    initialsOf(text).includes(short) ||
+    normalizeTitle(text).includes(normalizeTitle(inUrdu))
+  );
+}
+
 // A claim of one side needs its name and a word such as "say" in the headline and first sentence.
-export function hidesClaim(story, english, urdu) {
+// In the last try one place is enough in each language: the headline or any sentence.
+export function hidesClaim(story, english, urdu, { isAnywhereEnough = false } = {}) {
   // What a side says about its own action, such as "we bombed Havana", is not disputed.
   if (!isPair(story.claim_by) || story.claim_about === 'own_reason') return false;
+  if (isAnywhereEnough) {
+    const namesSource = ({ headline, what_happened }, name, verb) =>
+      [headline, ...sentencesOf(what_happened)].some(
+        (text, index) =>
+          (hasName(text, name) || hasShortName(text, story.claim_by.english)) &&
+          // "23 killed: ISPR" in a headline also says who claims it.
+          (verb.test(text) || (index === 0 && /[:：]/.test(text))),
+      );
+    return !(
+      namesSource(english, story.claim_by.english, ATTRIBUTION) &&
+      namesSource(urdu, story.claim_by.urdu, URDU_ATTRIBUTION)
+    );
+  }
   return (
     [english.headline, sentencesOf(english.what_happened)[0] ?? ''].some(
       (text) => !hasName(text, story.claim_by.english) || !ATTRIBUTION.test(text),
@@ -189,7 +227,10 @@ export function unequalFact(story, english, urdu) {
     !/^\s*Pakistan\s*$/i.test(story.place.english) &&
     !(isPlaceIn(en, story.place.english) && isPlaceIn(ur, story.place.urdu))
   ) {
-    return `the short version does not say in both languages where it happened: ${story.place.english}`;
+    return (
+      `the short version does not say in both languages where it happened: ${story.place.english}. ` +
+      'If somebody only spoke there, it is not the place: use the place of the event, or null'
+    );
   }
   let names = [];
   if (Array.isArray(story.names)) names = story.names;
@@ -201,7 +242,233 @@ export function unequalFact(story, english, urdu) {
   if (numbers.length > 0) {
     return `only one language of the short version has the number ${numbers[0]}`;
   }
+  return unequalDates(en, ur);
+}
+
+// Known cities and provinces. "Karachi" and "Sindh" do not contradict each other.
+const CITIES = new Set(['karachi', 'lahore', 'peshawar', 'quetta', 'delhi', 'mumbai']);
+const PROVINCES = new Set(['punjab', 'sindh', 'balochistan', 'kp', 'gilgit', 'kashmir']);
+const placeKind = (place) => {
+  if (CITIES.has(place)) return 'city';
+  if (PROVINCES.has(place)) return 'province';
+  return countryById(place) ? 'country' : 'other';
+};
+
+function differentPlaces(story, en, ur) {
+  if (hasPlace(story)) {
+    const [left, right] = [countriesIn(story.place.english), countriesIn(story.place.urdu)];
+    const isOther = left.length > 0 && right.length > 0 && !left.some((id) => right.includes(id));
+    const [city, urduCity] = [story.place.english, story.place.urdu].map(
+      (place) => place.split(/[,،]/)[0],
+    );
+    if (isOther || areOtherNames(city, urduCity)) return [story.place.english, story.place.urdu];
+  }
+  const [left, right] = [placesOf(en), placesOf(ur)];
+  const onlyEnglish = left.filter((place) => !right.includes(place));
+  const onlyUrdu = right.filter((place) => !left.includes(place));
+  for (const place of onlyEnglish) {
+    const other = onlyUrdu.find((one) => placeKind(one) === placeKind(place));
+    if (other && placeKind(place) !== 'other') return [place, other];
+  }
   return null;
+}
+
+// What makes a text wrong in the last try: the two languages contradict each other (two different
+// people, places, dates or numbers), or one language has a fact that is not in the source.
+// A fact from the source that only one language has is no contradiction. Returns the reason or null.
+export function contradiction(story, english, urdu, source, days = []) {
+  const [en, ur] = [english, urdu].map((content) => `${content.headline} ${content.what_happened}`);
+  const dates = unequalDates(en, ur, { onlyDifferent: true });
+  if (dates) return dates;
+  const places = differentPlaces(story, en, ur);
+  if (places) return `the two languages name different places: ${places.join(' and ')}`;
+
+  const isInSource = (pair) =>
+    [pair.english, pair.urdu].some(
+      (name) =>
+        hasName(source, name) || countriesIn(name).some((id) => countriesIn(source).includes(id)),
+    ) || hasShortName(source, pair.english);
+  if (hasPlace(story)) {
+    const [city, urduCity] = [story.place.english, story.place.urdu].map(
+      (place) => place.split(/[,،]/)[0],
+    );
+    if (
+      hasName(en, city) !== hasName(ur, urduCity) &&
+      !isInSource({ english: city, urdu: urduCity })
+    ) {
+      return `only one language names the place ${city}, and it is not in the source`;
+    }
+  }
+  const names = (Array.isArray(story.names) ? story.names : []).filter(isPair);
+  const onlyEnglish = names.filter((pair) => hasName(en, pair.english) && !hasName(ur, pair.urdu));
+  const onlyUrdu = names.filter((pair) => !hasName(en, pair.english) && hasName(ur, pair.urdu));
+  const invented = [...onlyEnglish, ...onlyUrdu].find((pair) => !isInSource(pair));
+  if (invented) {
+    return `only one language names ${invented.english}, and it is not in the source`;
+  }
+  const [person, other] = [onlyEnglish, onlyUrdu].map((pairs) =>
+    pairs.find((pair) => looksLikePerson(pair.english)),
+  );
+  if (person && other) {
+    return `the two languages name different people: ${person.english} and ${other.english}`;
+  }
+
+  // Dates were compared above. A year in one text says nothing about a price in the other one.
+  const [left, right] = numbersOnOneSide(withoutDates(en), withoutDates(ur));
+  if (left.length > 0 && right.length > 0) {
+    return `the two languages give different numbers: ${left[0]} and ${right[0]}`;
+  }
+  const known = [...numbersIn(source), ...days.map((day) => Number(day.slice(8)))];
+  const unknown = numbersOnOneSide(en, ur)
+    .flat()
+    .find((number) => number < 10 && !known.includes(number));
+  if (unknown !== undefined) {
+    return `only one language has the number ${unknown}, and it is not in the source`;
+  }
+  return null;
+}
+
+// A strong verb for something that lasted only a short time: "X blocks Y" when access was cut for
+// two hours and is back.
+const STRONG_EN =
+  /\b(?:blocks?|blocked|bans?|banned|shuts? down|halts?|halted|suspends?|suspended|cuts? off|grounds?|grounded)\b/i;
+const STRONG_UR = /بلاک|پابندی|معطل|بند کر دی/;
+const CLEAR_SHORT_EN =
+  /\b(?:brief(?:ly)?|for (?:a few |several |about |nearly |around |almost )?(?:(?:an?|one|two|three|four|five|six|[1-6]) hours?|(?:\d+|a few|several|one|two|three|four|five|ten|fifteen|twenty|thirty) minutes?)|(?:hours?|minutes?)-long|(?:was|were|has been|have been|is|are) (?:restored|resumed|reopened|lifted|reinstated)|(?:later|soon|again|now|already) (?:restored|resumed|reopened|lifted|reinstated|back)|(?:is|are|was|were) back\b|back (?:online|up|to normal|in service))\b/i;
+const SOFT_SHORT_EN =
+  /\b(?:temporar(?:y|ily)|for (?:about |nearly |around |almost )?(?:\d+\s+)?hours?)\b/i;
+const CLEAR_SHORT_UR =
+  /کچھ دیر|چند (?:گھنٹ|منٹ)|مختصر|(?:ایک|دو|تین|چار|پانچ|چھ|[1-6])\s*گھنٹ|\d+\s*منٹ|بحال|دوبارہ (?:کھول|شروع)|پابندی (?:ختم|ہٹا)/;
+const SOFT_SHORT_UR = /عارضی|\d+\s*گھنٹ/;
+const BRIEF_HEADLINE_EN =
+  /\b(?:brief(?:ly)?|temporar(?:y|ily)|short(?:ly)?|for (?:\d+|a few|several|an?|one|two|three|four|five|six) (?:minutes?|hours?|days?)|(?:hours?|minutes?|day)-long|restor\w*|resum\w*|reopen\w*|lift\w*|reinstat\w*|overnight|tonight|today|this weekend|during|until|(?:on|for|over) (?:new year(?:['’]s)?(?: eve)?|eid|ashura|muharram|christmas|independence day|election day|monday|tuesday|wednesday|thursday|friday|saturday|sunday|the weekend|\d{1,2}\s+\w+|\w+\s+\d{1,2}))\b/i;
+const BRIEF_HEADLINE_UR =
+  /عارضی|کچھ دیر|چند (?:گھنٹ|منٹ)|مختصر|بحال|آج رات|رات بھر|ایک دن|\d+\s*(?:گھنٹ|منٹ|دن)|نئے سال|نیو ایئر|عید|محرم|عاشورہ|دوران|تک/;
+const PERSON_OBJECT_EN =
+  /\b(?:suspends?|suspended)\s+(?:[\w'-]+\s+){0,2}(?:officers?|officials?|staff|workers?|employees?|police\w*|constables?|inspectors?|doctors?|teachers?|judges?|ministers?|players?|coaches?|members?|pilots?|drivers?|chiefs?|heads?|directors?|managers?|superintendents?)\b/i;
+const PERSON_OBJECT_UR =
+  /(?:افسران|اہلکار|ملازمین|عملے|وزیر|جج|کھلاڑی|کوچ|ڈاکٹر|اساتذہ).{0,20}معطل/;
+const PLACE_ROUTE_EN =
+  /\b(?:road|highway|motorway|street|bridge|border|crossing|airport|airspace|runway|railway|port|school|market|shop)s?\b/i;
+const PLACE_ROUTE_UR = /سڑک|شاہراہ|موٹروے|پل|سرحد|بارڈر|ایئرپورٹ|فضائی حدود|اسکول|بازار/;
+const ACTION_REF_EN = {
+  ban: /\b(?:ban|restriction|curb|order|measure|prohibition|it)\b/i,
+  ground: /\b(?:flights?|planes?|aircraft|fleet|grounding|service|services|they|it)\b/i,
+  person: /\b(?:suspension|reinstat\w*|officers?|officials?|staff|they|he|she)\b/i,
+  access:
+    /\b(?:access|service|services|platform|app|site|website|system|network|outage|block|blocking|shutdown|halt|suspension|restriction|curb|cut|it)\b/i,
+};
+const ACTION_REF_UR = {
+  ban: /پابندی|حکم|یہ|اسے/,
+  person: /معطلی|افسران|اہلکار|انہیں/,
+  access: /رسائی|سروس|ایپ|نظام|بلاک|بندش|معطلی|یہ|اسے/,
+};
+
+function actionKind(headline, language) {
+  if (language === 'ur') {
+    if (PERSON_OBJECT_UR.test(headline)) return 'person';
+    if (/پابندی/.test(headline)) return 'ban';
+    return 'access';
+  }
+  if (PERSON_OBJECT_EN.test(headline)) return 'person';
+  if (/\b(?:bans?|banned)\b/i.test(headline)) return 'ban';
+  if (/\b(?:grounds?|grounded)\b/i.test(headline)) return 'ground';
+  return 'access';
+}
+
+// True when a sentence with a short-time phrase belongs to the same action as the headline.
+function sameHeadlineAction(headline, sentence, language) {
+  const placeRoute = language === 'ur' ? PLACE_ROUTE_UR : PLACE_ROUTE_EN;
+  if (placeRoute.test(sentence) && !placeRoute.test(headline)) return false;
+  const headWords = eventWords(headline).filter((word) => !word.startsWith('place:'));
+  const sentWords = new Set(eventWords(sentence).filter((word) => !word.startsWith('place:')));
+  if (headWords.some((word) => sentWords.has(word))) return true;
+  const kind = actionKind(headline, language);
+  const ref = language === 'ur' ? ACTION_REF_UR[kind] : ACTION_REF_EN[kind];
+  return ref.test(sentence);
+}
+
+// The headline says more than the text: a short stop is written as a lasting one.
+// When onlyClear is true, only an obviously brief or already undone stop is refused.
+export function overstatedHeadline(english, urdu, { onlyClear = false } = {}) {
+  const isShort = (content, language, strong, clear, soft, briefHeadline) => {
+    const headline = content?.headline ?? '';
+    if (!strong.test(headline) || briefHeadline.test(headline)) return false;
+    return sentencesOf(content?.what_happened ?? '').some(
+      (sentence) =>
+        (clear.test(sentence) || (!onlyClear && soft.test(sentence))) &&
+        sameHeadlineAction(headline, sentence, language),
+    );
+  };
+  if (
+    isShort(english, 'en', STRONG_EN, CLEAR_SHORT_EN, SOFT_SHORT_EN, BRIEF_HEADLINE_EN) ||
+    isShort(urdu, 'ur', STRONG_UR, CLEAR_SHORT_UR, SOFT_SHORT_UR, BRIEF_HEADLINE_UR)
+  ) {
+    return 'the headline is stronger than the text: it was only for a short time or is already back, so the headline must say so';
+  }
+  return null;
+}
+
+// Capitalised words inside a sentence: names of people, places and organisations.
+const NAMES_EN = /(?<=[a-z,;]\s+|\s(?:the|of|in|at|by|for|to|and)\s+)[A-Z][\p{L}'’-]+/gu;
+
+// What "Why it matters" names, but neither the story nor the source explains: a person, an
+// organisation or a country. Pakistan is allowed when the story is in the Pakistan section or its
+// place is in Pakistan, and the country of the story's own place is also allowed.
+export function unexplainedInWhy(content, { section = null, place = null, source = '' } = {}) {
+  const why = content.why_it_matters ?? '';
+  if (!why) return null;
+  const story = [content.headline, content.what_happened, ...(content.reading ?? [])]
+    .filter(Boolean)
+    .join(' ');
+  const storyPlace = place ?? content.place ?? '';
+  const allowedCountries = new Set([
+    ...countriesIn(story),
+    ...countriesIn(source),
+    ...countriesIn(storyPlace),
+  ]);
+  if (
+    section === 'pakistan' ||
+    (storyPlace && isPlaceInPakistan(String(storyPlace))) ||
+    namesPakistan(story)
+  ) {
+    allowedCountries.add('pakistan');
+  }
+  const country = countriesIn(why).find((value) => !allowedCountries.has(value));
+  if (country) return country;
+  const allowedText = [
+    story,
+    source,
+    storyPlace,
+    ...[...allowedCountries].map((id) => countryById(id)?.name ?? ''),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const name = [...why.matchAll(NAMES_EN)]
+    .map(([word]) => word)
+    .find(
+      (word) =>
+        !hasName(allowedText, word) && !countriesIn(word).some((id) => allowedCountries.has(id)),
+    );
+  return name ?? null;
+}
+
+const CONTRAST_EN =
+  /\b(?:sa(?:id|ys?)|report(?:s|ed)?|according to|claim(?:s|ed)?|put|puts|gave|gives|differ\w*|while|whereas|but|however|other|another|den(?:y|ies|ied)|disput\w*|contradict\w*)\b/i;
+const CONTRAST_UR = /کے مطابق|کہنا|کہا|دعو|جبکہ|لیکن|تاہم|تردید|مختلف|دوسر/;
+
+// "Reports differ" must give different facts about the main event of this story. A text about
+// another event, or one without anybody reporting something else, is left out.
+export function isOtherReport(conflicting, content, language) {
+  if (!conflicting) return false;
+  const contrast = language === 'urdu' ? CONTRAST_UR : CONTRAST_EN;
+  if (!contrast.test(conflicting)) return true;
+  const main = conceptsOf(`${content.headline} ${content.what_happened}`);
+  const words = eventWords(conflicting);
+  const sameEvent =
+    words.some((word) => main.has(word)) ||
+    numbersIn(conflicting).some((value) => numbersIn(content.what_happened ?? '').includes(value));
+  return !sameEvent;
 }
 
 export const IN_THE_WORLD =
@@ -263,71 +530,6 @@ export function secondEvent(story, english, urdu, articles = []) {
     partIn(words, text) < 0.4 || partIn(eventWords(english.headline), text) < 0.3;
   if (link.language === 'en' && linkMissesEvent) return second.event;
   return null;
-}
-
-const NUMBER = '\\d[\\d,]*';
-const DEATH_COUNTS = [
-  new RegExp(
-    `(${NUMBER})(?:\\s+(?!(?:injured|wounded|hurt|missing|others? injured)\\b)[\\p{L}'’-]+){0,3}\\s+(?:(?:were|was|are|have been|had been|people)\\s+)?(?:killed|dead|died|deaths|fatalities|lost their lives)\\b`,
-    'giu',
-  ),
-  new RegExp(
-    `\\b(?:kill(?:s|ed|ing)|death toll\\D{0,30}?|deaths of)\\s+(?:at least |more than |over |about |nearly |some )?(${NUMBER})(?!\\s*(?:%|percent|years?|kilomet|km|million dollars))`,
-    'giu',
-  ),
-  new RegExp(
-    `(${NUMBER})\\s+(?:[^\\s\\d۔]+\\s+){0,3}(?:ہلاک|جاں بحق|جاں\\s?بحق|شہید|اموات|ہلاکتیں)`,
-    'gu',
-  ),
-];
-// The numbers of deaths that a text gives in digits.
-const deathCounts = (text) =>
-  DEATH_COUNTS.flatMap((pattern) =>
-    [...text.matchAll(pattern)].map((match) => Number(match[1].replace(/,/g, ''))),
-  ).filter((number) => number > 1 && number < 1e6);
-const OFFICIAL =
-  /\b(?:officials?|police|government|ministry|minister|authorit(?:y|ies)|army|military|rescue|PDMA|NDMA|hospital|governor|spokes\w+|civil defen[cs]e)\b|حکام|پولیس|حکومت|وزارت|وزیر|انتظامیہ|فوج|ریسکیو|پی ڈی ایم اے|این ڈی ایم اے|اسپتال|ہسپتال|ترجمان/i;
-
-// The newest report with an official number of deaths, when its title or first sentences give one.
-export function newestOfficialDeaths(articles = []) {
-  for (const { title, text, source } of [...articles].sort(
-    (a, b) => b.published_ms - a.published_ms,
-  )) {
-    const start = [title, ...sentencesOf(text).slice(0, 4)];
-    const counts = start.flatMap(deathCounts);
-    if (counts.length > 0 && start.some((sentence) => OFFICIAL.test(sentence))) {
-      return { counts, source };
-    }
-  }
-  return null;
-}
-
-// A short sentence when another report gives more deaths than the official number.
-// Names and numbers are checked here.
-export function higherDeaths(story, { articles = [] }) {
-  if (!Number.isInteger(story.deaths) || story.deaths < 1) return null;
-  const sentence = (number, en, ur) => ({
-    number,
-    english: `${en} reports ${number} deaths.`,
-    urdu: `${ur} کے مطابق ${number} افراد ہلاک ہوئے۔`,
-  });
-  const given = story.higher_deaths;
-  if (
-    Number.isInteger(given?.number) &&
-    given.number > story.deaths &&
-    isPair(given.source) &&
-    articles.some(({ title, text }) => numbersIn(`${title}\n${text}`).includes(given.number))
-  ) {
-    return sentence(given.number, given.source.english.trim(), given.source.urdu.trim());
-  }
-  // A number in a title is about the event of the story. A number inside a text can be about an
-  // older one.
-  const [highest] = articles
-    .flatMap(({ title, source }) => deathCounts(title).map((number) => ({ number, source })))
-    .filter(({ number }) => number > story.deaths && number <= story.deaths * 5)
-    .sort((a, b) => b.number - a.number);
-  if (!highest) return null;
-  return sentence(highest.number, highest.source, highest.source);
 }
 
 // Such a sentence says nothing. A short text with one fact is good enough.

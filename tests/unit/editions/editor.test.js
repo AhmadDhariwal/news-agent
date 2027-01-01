@@ -392,7 +392,7 @@ test('a story the reader knows comes again only when something new can be named'
     category: 'world',
     importance: 8,
     published_ms: NOW,
-    content_en: { headline: 'Talks go on' },
+    content_en: { headline: 'Talks go on', what_happened: 'The talks went on in Oslo.' },
     was_sent: true,
     what_changed: null,
   };
@@ -551,7 +551,7 @@ test('original text ends with a complete sentence', () => {
   assert.equal(original.content_en.what_happened, 'It rained.');
 });
 
-test('the lead is written first, and one failed answer costs no section completely', () => {
+test('the lead is written first, and stories of the same importance take turns by section', () => {
   const story = (story_id, category, importance = 5) => ({
     story_id,
     importance,

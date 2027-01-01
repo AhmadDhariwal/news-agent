@@ -34,9 +34,14 @@
   @if (!stories().length) {
     <p class="wrap message">{{ empty() }}</p>
   } @else if (quick()) {
-    <brief-quick-view [stories]="stories()" [totals]="totals()" [limited]="!onlyNew()" />
+    <brief-quick-view
+      [stories]="stories()"
+      [totals]="totals()"
+      [limited]="!onlyNew()"
+      [cards]="cards()"
+    />
   } @else {
-    <brief-full-view [stories]="stories()" [totals]="totals()" />
+    <brief-full-view [stories]="stories()" [totals]="totals()" [cards]="cards()" />
   }
 } @else {
   <div class="loading" role="status">

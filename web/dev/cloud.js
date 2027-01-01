@@ -64,7 +64,7 @@ export async function startCloud({ kind = 'tidy', settings = true } = {}) {
   await db.exec(readFileSync(READER, 'utf8'));
   // From here on the database only knows the user of the website.
   await db.exec('SET ROLE web_reader; SET default_transaction_read_only = on;');
-  const [databasePort, port, inspector] = [await freePort(), await freePort(), await freePort()];
+  const databasePort = await freePort();
   const socket = new PGLiteSocketServer({ db, port: databasePort, maxConnections: 20 });
   await socket.start();
 
@@ -77,64 +77,77 @@ export async function startCloud({ kind = 'tidy', settings = true } = {}) {
   const teamDomain = `http://127.0.0.1:${login.address().port}`;
   const audience = 'daily-brief-test';
 
-  const wranglerArgs = [
-    'node_modules/wrangler/bin/wrangler.js',
-    'dev',
-    '--local',
-    '--ip',
-    '127.0.0.1',
-    '--port',
-    String(port),
-    '--inspector-port',
-    String(inspector),
-    '--show-interactive-dev-session=false',
-  ];
-  if (settings) {
-    wranglerArgs.push('--var', `TEAM_DOMAIN:${teamDomain}`, `POLICY_AUD:${audience}`);
-  }
-  const child = spawn(process.execPath, wranglerArgs, {
-    cwd: WEB,
-    detached: process.platform !== 'win32',
-    env: {
-      ...process.env,
-      CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: `postgres://web_reader:test@127.0.0.1:${databasePort}/postgres?sslmode=disable`,
-      WRANGLER_SEND_METRICS: 'false',
-      WRANGLER_HIDE_BANNER: 'true',
-      CI: 'true',
-    },
-  });
+  let child;
   let output = '';
-  child.stdout.on('data', (data) => (output += data));
-  child.stderr.on('data', (data) => (output += data));
-  const close = async () => {
-    if (child.exitCode === null) {
+  const cloud = {};
+  const stopWorker = async () => {
+    if (child?.exitCode === null) {
       stop(child);
       await once(child, 'exit');
     }
+  };
+  const close = async () => {
+    await stopWorker();
     login.close();
     await socket.stop();
     await db.close();
   };
-  const origin = `http://127.0.0.1:${port}`;
-  for (let i = 0; ; i++) {
-    if (
-      await fetch(origin + '/').then(
-        (r) => r.ok,
-        () => false,
-      )
-    )
-      break;
-    if (i > 240 || child.exitCode !== null) {
-      await close();
-      throw Error('wrangler dev did not start:\n' + output);
+  // A new program at Cloudflare starts without anything prepared, as after a quiet hour.
+  const startWorker = async () => {
+    const [port, inspector] = [await freePort(), await freePort()];
+    const wranglerArgs = [
+      'node_modules/wrangler/bin/wrangler.js',
+      'dev',
+      '--local',
+      '--ip',
+      '127.0.0.1',
+      '--port',
+      String(port),
+      '--inspector-port',
+      String(inspector),
+      '--show-interactive-dev-session=false',
+    ];
+    if (settings) {
+      wranglerArgs.push('--var', `TEAM_DOMAIN:${teamDomain}`, `POLICY_AUD:${audience}`);
     }
-    await new Promise((done) => setTimeout(done, 250));
-  }
+    child = spawn(process.execPath, wranglerArgs, {
+      cwd: WEB,
+      detached: process.platform !== 'win32',
+      env: {
+        ...process.env,
+        CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: `postgres://web_reader:test@127.0.0.1:${databasePort}/postgres?sslmode=disable`,
+        WRANGLER_SEND_METRICS: 'false',
+        WRANGLER_HIDE_BANNER: 'true',
+        CI: 'true',
+      },
+    });
+    child.stdout.on('data', (data) => (output += data));
+    child.stderr.on('data', (data) => (output += data));
+    cloud.origin = `http://127.0.0.1:${port}`;
+    cloud.inspector = inspector;
+    for (let i = 0; ; i++) {
+      if (
+        await fetch(cloud.origin + '/').then(
+          (r) => r.ok,
+          () => false,
+        )
+      )
+        break;
+      if (i > 240 || child.exitCode !== null) {
+        await close();
+        throw Error('wrangler dev did not start:\n' + output);
+      }
+      await new Promise((done) => setTimeout(done, 250));
+    }
+  };
+  await startWorker();
   const now = () => Math.floor(Date.now() / 1000);
-  return {
-    origin,
-    inspector,
+  return Object.assign(cloud, {
     close,
+    restart: async () => {
+      await stopWorker();
+      await startWorker();
+    },
     output: () => output,
     // A token as after a real login. The parts can be changed to make a wrong one.
     token: (claims = {}, options = {}) =>
@@ -142,5 +155,5 @@ export async function startCloud({ kind = 'tidy', settings = true } = {}) {
         { iss: teamDomain, aud: [audience], iat: now(), nbf: now(), exp: now() + 600, ...claims },
         options,
       ),
-  };
+  });
 }

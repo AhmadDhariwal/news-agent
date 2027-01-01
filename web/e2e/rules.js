@@ -135,13 +135,21 @@ export function faults() {
   }
 
   // Every story: a headline, no empty paragraph, a whole last sentence, and only once on Today.
+  // Publisher cards (data-card) are checked the same way, each with its own id.
   const ids = new Set();
+  const cardIds = new Set();
   for (const card of all('main .card')) {
     const link = card.querySelector('.headline');
     if (!link?.textContent.trim()) found.push('a story without a headline');
-    const id = link?.dataset.story;
-    if (ids.has(id)) found.push(`story ${id} is there twice`);
-    ids.add(id);
+    const cardId = card.dataset.card;
+    const id = cardId ? `card ${cardId}` : link?.dataset.story;
+    if (cardId) {
+      if (cardIds.has(cardId)) found.push(`card ${cardId} is there twice`);
+      cardIds.add(cardId);
+    } else {
+      if (ids.has(id)) found.push(`story ${id} is there twice`);
+      ids.add(id);
+    }
     for (const text of all('.what, .why', card)) {
       const words = text.textContent.trim();
       if (!/[.!?۔؟"”’)]$/.test(words)) found.push(`story ${id}: cut text "${words.slice(-25)}"`);

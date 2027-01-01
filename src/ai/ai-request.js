@@ -1,4 +1,5 @@
 // Builds the Gemini requests: sorting, joining and writing.
+import { HOME_ZONE, timeIn, zoneOfSource } from '../text/dates.js';
 import { onlyAiAllowed } from './allowed.js';
 import { JOINING_SCHEMA } from './joining.js';
 import { triageSchema } from './sorting.js';
@@ -44,7 +45,7 @@ function sourceTypeOf(ownership) {
 }
 
 function forAi(
-  { id, source_name, ownership, language, title, published_ms },
+  { id, source_id, source_name, ownership, language, title, published_ms },
   text,
   format = dayOf,
 ) {
@@ -55,7 +56,13 @@ function forAi(
   };
   if (sourceType) item.source_type = sourceType;
   item.language = language;
-  if (published_ms) item.published = format(published_ms);
+  if (published_ms) {
+    item.published = format(published_ms);
+    // "Today" in the text is the day at the source.
+    const zone = zoneOfSource(source_id);
+    if (format === timeOf && zone !== HOME_ZONE)
+      item.published_at_source = `${timeIn(published_ms, zone)} (${zone})`;
+  }
   item.title = title;
   item.text = text;
   return item;
@@ -121,6 +128,7 @@ export function storyRequests(stories) {
     const maxPublished = Math.max(0, ...allowed.map((article) => article.published_ms ?? 0));
     return {
       story_ref: story.story_id,
+      category: story.category ?? null,
       short_max: shortMax,
       reading_max_words: Math.max(40, Math.min(WORDS_FOR_FULL_READING, Math.round(longest * 0.9))),
       source_text: sourceText,
@@ -131,10 +139,13 @@ export function storyRequests(stories) {
         title,
         text,
         published_ms: allowed.find((article) => article.id === id)?.published_ms ?? 0,
+        time_zone: zoneOfSource(allowed.find((article) => article.id === id)?.source_id),
       })),
       has_previous: Boolean(story.previous),
       published_ms: maxPublished || undefined,
       needs_attribution: allowed.length > 0 && allowed.every(({ ownership }) => Boolean(ownership)),
+      is_government:
+        allowed.length > 0 && allowed.every(({ ownership }) => ownership === 'government'),
     };
   });
 }

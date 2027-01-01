@@ -295,7 +295,7 @@ export async function readArticles(
           reading.note = barrier;
           continue;
         }
-        const article = extractArticle(page.text);
+        const article = extractArticle(page.text, job.title ? job : null);
         if (!article) {
           reading.note = 'no article text found';
           continue;

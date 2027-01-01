@@ -4,6 +4,7 @@
 // English and Urdu.
 import { numbersIn, sentencesOf } from '../text/check-text.js';
 import { allCountries } from '../places/countries.js';
+import { isOtherOperation } from '../places/operation-place.js';
 import { extractDirections } from './dedupe.js';
 import { conceptsOf, createMatcher, isKnownConcept, sharesName } from './match.js';
 import { normalizeTitle } from '../text/normalize.js';
@@ -19,6 +20,10 @@ const WEAK_WORDS = new Set([
       'rise fall high low support work use million billion percent rs authority department case country national international world city province security service public group company market lead state force announce launch start end begin continue ' +
       'following according citing decision issue situation action measures number total general federal provincial local social media current former chief leader members party foreign against including',
   ),
+  // "Several" and "many".
+  'متعدد',
+  'کئی',
+  'سال',
   'kill',
   'injure',
   'president',
@@ -32,11 +37,25 @@ const JUSTICE =
 const sharedOf = (a, b) => [...a].filter((item) => b.has(item));
 const wordsOf = (text) => ` ${normalizeTitle(text)} `;
 
+// "Oil prices up 5%": what a market did because of an event is another story than the event.
+const MARKET_TITLE =
+  /\b(?:oil|crude|brent|gold|stocks|stock markets?|shares|bitcoin|psx|kse|wall street)\b.*\b(?:prices?|ris(?:es?|ing)|up|down|falls?|fell|surges?|jumps?|drops?|slips?|slides?|gains?|climbs?|rall(?:y|ies)|%|per ?cent)|(?:تیل|سونے|سونا|حصص|اسٹاک).*(?:قیمت|اضافہ|کمی|تیزی|مندی|مہنگ|سست)/i;
+const isOnlyOneMarket = (left, right) => {
+  const [a, b] = [left, right].map((text) => MARKET_TITLE.test(text.split('\n')[0]));
+  return a !== b;
+};
+
+// True when two reports clearly tell two events: operations in different places, or an event and
+// what the markets did because of it.
+export const isClearlyApart = (left, right) =>
+  isOtherOperation(left, right) || isOnlyOneMarket(left, right);
+
 // Checks an answer of Gemini that two texts (each a title, better with its summary) report one
 // event. Without this, a story can grow from a peace call by a footballer to a war and then to an
 // old spy case. A country alone proves nothing. Between two languages only words with a known
 // meaning can be compared.
 export function mayBeSameEvent(left, right) {
+  if (isClearlyApart(left, right)) return false;
   const [a, b] = [conceptsOf(left), conceptsOf(right)];
   const isTelling = (word) => !WEAK_WORDS.has(word) && !EVERY_COUNTRY.has(word);
   const both = sharedOf(a, b);
@@ -72,6 +91,7 @@ function printStory(story, language) {
   return {
     language,
     text,
+    report: `${content.headline}\n${content.what_happened ?? ''}`,
     plain: wordsOf(text),
     head: conceptsOf(content.headline),
     short: conceptsOf(text),
@@ -182,6 +202,10 @@ export function createStoryComparer(stories, contentOf = (story) => story) {
   // True when two finished stories report the same event. When the evidence is weak, the answer
   // is no.
   const isSame = (left, right) => {
+    const [one, other] = [prints.get(left), prints.get(right)].map(
+      (print) => (print?.en ?? print?.ur)?.report ?? '',
+    );
+    if (isOtherOperation(one, other)) return false;
     const found = compare(left, right);
     if (!found) {
       const [a, b] = [prints.get(left), prints.get(right)];
