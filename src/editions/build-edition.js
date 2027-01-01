@@ -94,7 +94,7 @@ function planWithoutRepeats(stories, options) {
   for (;;) {
     const plan = planEdition(
       stories.filter((story) => !repeated.includes(story) && !totals.includes(story)),
-      { ...options, isSameSubject },
+      { ...options, isSame, isSameSubject },
     );
     const onlyTotals = plan.chosen.filter((story) => isOnlyTotal(story, plan.chosen));
     if (onlyTotals.length > 0) {

@@ -21,7 +21,7 @@ const DEATH_COUNTS = [
     'giu',
   ),
   new RegExp(
-    `\\b(?:kill(?:s|ed|ing)|death toll\\D{0,30}?|deaths of)\\s+(?:at least |more than |over |about |nearly |some )?(${NUMBER})(?![\\d,]*\\s*(?:%|percent|years?|kilomet|km|million dollars|(?:others? )?(?:injured|wounded|hurt)))`,
+    `\\b(?:kill(?:s|ed|ing)?|death toll\\D{0,30}?|deaths of)\\s+(?:at least |more than |over |about |nearly |some )?(${NUMBER})(?![\\d,]*\\s*(?:%|percent|years?|kilomet|km|million dollars|(?:others? )?(?:injured|wounded|hurt)))`,
     'giu',
   ),
   new RegExp(
@@ -88,13 +88,15 @@ function eventOfTitle(title, text, story, [english, urdu]) {
   const inTitle = [...other].filter(isPlaceWord);
   if (inTitle.some((word) => inPlace.has(word))) return 'same';
   if (inTitle.length > 0 && inPlace.size > 0) return 'other';
+  if (countries.length === 0 && otherCountries.length > 0 && inPlace.size > 0) return 'unknown';
   const normal = ` ${normalizeTitle(title)} `;
   const isNamed = place
     .split(/[,،]/)
     .map((part) => normalizeTitle(part))
     .some((part) => part.length > 2 && normal.includes(` ${part} `));
   const common = [...other].filter((word) => own.has(word));
-  return isNamed || common.length >= 2 ? 'same' : 'unknown';
+  if (isNamed || common.length >= 2) return 'same';
+  return 'unknown';
 }
 
 // The newest report with an official number of deaths for this event. The number in its title
@@ -116,21 +118,45 @@ export function newestOfficialDeaths(story, shorts, articles = []) {
   return null;
 }
 
+const deathSentence = (number, en, ur) => ({
+  number,
+  english: `${en} reports ${number} deaths.`,
+  urdu: `${ur} کے مطابق ${number} افراد ہلاک ہوئے۔`,
+});
+
 // What is wrong with the deaths of a story: the headline or the answer has an older number than the
-// newest official report. Returns the reason, or null.
+// newest official report. On the last try a near headline number (within 20%) given by a report
+// about the same event and place is marked isNear so validation can keep it with Reports differ.
 export function oldDeaths(story, shorts, articles) {
   const official = newestOfficialDeaths(story, shorts, articles);
   if (!official) return null;
   const isKnown = (number) => official.numbers.includes(number);
   const heads = shorts.map(({ headline }) => deathCounts(headline)).filter(({ length }) => length);
-  const older = heads.find((counts) => !counts.some(isKnown));
+  const olderHeads = heads.filter((counts) => !counts.some(isKnown));
+  const older = olderHeads[0];
   const isOld = Number.isInteger(story.deaths) && !isKnown(story.deaths);
   if (!older && !isOld) return null;
+  const officialNumber = Math.max(...official.counts);
+  const isNear =
+    olderHeads.length > 0 &&
+    olderHeads.every(
+      (counts) =>
+        counts.length === 1 &&
+        Math.abs(counts[0] - officialNumber) <= officialNumber * 0.2 &&
+        Boolean(givesDeaths(story, shorts, articles ?? [], counts[0])),
+    );
+  let shownNumber = story.deaths;
+  if (older) shownNumber = older[0];
   return {
     isInHeadline: Boolean(older),
+    isNear,
+    official: {
+      source: official.source,
+      ...deathSentence(officialNumber, official.source, official.source),
+    },
     reason:
-      `the newest official number of deaths is ${Math.max(...official.counts)} ` +
-      `(${official.source}), not ${older ? older[0] : story.deaths}`,
+      `the newest official number of deaths is ${officialNumber} ` +
+      `(${official.source}), not ${shownNumber}`,
   };
 }
 
@@ -152,11 +178,6 @@ export function higherDeaths(story, shorts, { articles = [] }) {
   if (!Number.isInteger(story.deaths) || story.deaths < 1) return null;
   // "23 militants and 18 soldiers killed": one number does not say who is counted.
   if (shorts.some(({ headline }) => deathCounts(headline).length > 1)) return null;
-  const sentence = (number, en, ur) => ({
-    number,
-    english: `${en} reports ${number} deaths.`,
-    urdu: `${ur} کے مطابق ${number} افراد ہلاک ہوئے۔`,
-  });
   const given = story.higher_deaths;
   if (
     Number.isInteger(given?.number) &&
@@ -164,7 +185,7 @@ export function higherDeaths(story, shorts, { articles = [] }) {
     isPair(given.source) &&
     givesDeaths(story, shorts, articles, given.number)
   ) {
-    return sentence(given.number, given.source.english.trim(), given.source.urdu.trim());
+    return deathSentence(given.number, given.source.english.trim(), given.source.urdu.trim());
   }
   const [highest] = articles
     .flatMap(({ title, source }) => deathCounts(title).map((number) => ({ number, source })))
@@ -176,7 +197,7 @@ export function higherDeaths(story, shorts, { articles = [] }) {
     )
     .sort((a, b) => b.number - a.number);
   if (!highest) return null;
-  return sentence(highest.number, highest.source, highest.source);
+  return deathSentence(highest.number, highest.source, highest.source);
 }
 
 const SAYS_NO_NUMBER =

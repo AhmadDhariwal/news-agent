@@ -1,4 +1,4 @@
-// Removes the numbers that are never a number of deaths: ages, dates and years.
+// Removes numbers that are never deaths: ages, dates, years, durations and arrests.
 // Used for the first story of the email (rank.js) and for comparing deaths (writing-deaths.js).
 const LOSS_MONTHS_EN =
   '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
@@ -27,6 +27,10 @@ const NON_DEATH_NUMBERS = [
   /\b(?:1[89]|20)\d\ds\b/gi,
   /(?<!\d)(?:1[89]|20)\d\d\s*(?:میں|کا|کی|کے|کو|سے|تک)/g,
   /سن\s*(?:1[89]|20)\d\d/g,
+  /(?<![\d,])\d[\d,]*(?:\s+|-)(?:hours?|days?|weeks?|months?|years?)\b/gi,
+  /(?<![\d,])\d[\d,]*\s*(?:گھنٹہ|گھنٹے|گھنٹوں|دن|دنوں|روز|ہفتہ|ہفتے|ہفتوں|ماہ|مہینہ|مہینے|مہینوں|سال|سالوں|برس|برسوں)(?![\p{L}\p{M}])/gu,
+  /(?<![\d,])\d[\d,]*(?:\s+|-)(?:arrested|held|detained)\b/gi,
+  /(?<![\d,])\d[\d,]*\s*(?:گرفتار|زیر\s*حراست)(?![\p{L}\p{M}])/gu,
 ];
 
 export const withoutAgesAndDates = (text) =>

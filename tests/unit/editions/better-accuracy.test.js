@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { storyRequests } from '../../../src/ai/ai-request.js';
 import { deathCounts, hasOtherDeaths, higherDeaths } from '../../../src/ai/writing-deaths.js';
-import { validateWriting } from '../../../src/ai/writing-validation.js';
+import { validateWriting, repeatsHeadline } from '../../../src/ai/writing-validation.js';
 import { buildEdition } from '../../../src/editions/build-edition.js';
 import { sortedStories } from '../../../src/editions/candidates.js';
 import { planEdition } from '../../../src/editions/edition-plan.js';
@@ -565,4 +565,440 @@ test('8. "More headlines" has one line of a publisher about one event', () => {
     ),
     [1, 2],
   );
+});
+
+test('addition 1. a near number of deaths is accepted on the last try with Reports differ', () => {
+  const runAvalanche = (headline, articles, isLastTry) => {
+    const requests = storyRequests([
+      {
+        story_id: 1,
+        previous: null,
+        category: 'world',
+        articles,
+      },
+    ]);
+    const english = {
+      headline,
+      what_happened: `${headline}.`,
+      reading: [`${headline}.`],
+    };
+    const urduText = headline.replace(
+      /Around (\d+) feared dead|At least (\d+) dead|(\d+) dead/,
+      (_, a, b, c) => `مقبوضہ کشمیر میں برفانی تودے سے ${a ?? b ?? c} افراد ہلاک`,
+    );
+    const urduHeadline = urduText.includes('مقبوضہ')
+      ? urduText
+      : 'مقبوضہ کشمیر میں برفانی تودے سے افراد ہلاک';
+    const story = {
+      story_ref: 1,
+      section: 'world',
+      kind: 'event',
+      deaths: Number(headline.match(/\d+/)?.[0] ?? 0) || null,
+      claim_by: null,
+      claim_about: null,
+      place: { english: 'occupied Kashmir', urdu: 'مقبوضہ کشمیر' },
+      names: [],
+      english,
+      urdu: {
+        headline: urduHeadline,
+        what_happened: `${urduHeadline}۔`,
+        reading: [`${urduHeadline}۔`],
+      },
+    };
+    return validateWriting(JSON.stringify({ stories: [story] }), requests, { isLastTry });
+  };
+  const report = (id, source_name, title, hours, text = `${title}.`) => ({
+    id,
+    source_id: `s${id}`,
+    source_name,
+    ai_mode: 'full',
+    language: 'en',
+    title,
+    snippet: text,
+    published_ms: NOW - hours * HOUR,
+  });
+
+  const snowReports = [
+    report(
+      1,
+      'Aaj News English',
+      'Around 60 feared dead in avalanche in occupied Kashmir',
+      3,
+      'Around 60 people are feared dead in an avalanche in occupied Kashmir.',
+    ),
+    report(
+      2,
+      'Geo World',
+      'At least 65 dead in avalanche in occupied Kashmir, officials say',
+      1,
+      'Officials said 65 people died in the avalanche in occupied Kashmir.',
+    ),
+  ];
+
+  // First try stays strict and asks for the newest official number.
+  const firstTry = runAvalanche(
+    'Around 60 feared dead in avalanche in occupied Kashmir',
+    snowReports,
+    false,
+  );
+  assert.equal(firstTry.stories.length, 0);
+  assert.match(firstTry.refused[0].reason, /newest official number of deaths is 65/);
+
+  // Last try accepts 60 (within 20% of 65) and adds Reports differ naming 65 and Geo World.
+  const lastTry = runAvalanche(
+    'Around 60 feared dead in avalanche in occupied Kashmir',
+    snowReports,
+    true,
+  );
+  assert.deepEqual(lastTry.refused, []);
+  assert.equal(lastTry.stories.length, 1);
+  assert.equal(lastTry.stories[0].english.conflicting_reports, 'Geo World reports 65 deaths.');
+  assert.equal(
+    lastTry.stories[0].urdu.conflicting_reports,
+    'Geo World کے مطابق 65 افراد ہلاک ہوئے۔',
+  );
+
+  // 25 is more than 20% away from 65: still refused on the last try.
+  const farReports = [
+    report(
+      1,
+      'Aaj News English',
+      'Heaviest snowfall kills 25 in occupied Kashmir',
+      3,
+      'Heavy snowfall killed 25 people in occupied Kashmir.',
+    ),
+    snowReports[1],
+  ];
+  const farResult = runAvalanche(
+    'Heaviest snowfall kills 25 in occupied Kashmir',
+    farReports,
+    true,
+  );
+  assert.equal(farResult.stories.length, 0);
+  assert.match(farResult.refused[0].reason, /newest official number of deaths is 65/);
+
+  // 60 is refused when no report gives 60 as deaths for that event and place.
+  const noReportReports = [
+    report(
+      1,
+      'Aaj News English',
+      'Avalanche hits occupied Kashmir after snow damages 60 houses',
+      3,
+      'The avalanche damaged 60 houses in occupied Kashmir.',
+    ),
+    snowReports[1],
+  ];
+  const noReportResult = runAvalanche(
+    'Around 60 feared dead in avalanche in occupied Kashmir',
+    noReportReports,
+    true,
+  );
+  assert.equal(noReportResult.stories.length, 0);
+
+  // 60 in another country does not count as a report for this event.
+  const otherPlaceReports = [
+    report(
+      1,
+      'Aaj News English',
+      'Around 60 feared dead in avalanche in Nepal',
+      3,
+      'Around 60 people died in Nepal.',
+    ),
+    snowReports[1],
+  ];
+  const otherPlaceResult = runAvalanche(
+    'Around 60 feared dead in avalanche in occupied Kashmir',
+    otherPlaceReports,
+    true,
+  );
+  assert.equal(otherPlaceResult.stories.length, 0);
+
+  // A newer, lower official number (65 older, 60 newest) is accepted with the sentence naming 60.
+  const lowerReports = [
+    report(
+      1,
+      'Aaj News English',
+      'At least 65 dead in avalanche in occupied Kashmir',
+      3,
+      'At least 65 people died in the avalanche in occupied Kashmir.',
+    ),
+    report(
+      2,
+      'Geo World',
+      'Around 60 dead in avalanche in occupied Kashmir, officials say',
+      1,
+      'Officials revised the toll and said 60 people died in occupied Kashmir.',
+    ),
+  ];
+  const lowerResult = runAvalanche(
+    'At least 65 dead in avalanche in occupied Kashmir',
+    lowerReports,
+    true,
+  );
+  assert.deepEqual(lowerResult.refused, []);
+  assert.equal(lowerResult.stories.length, 1);
+  assert.equal(lowerResult.stories[0].english.conflicting_reports, 'Geo World reports 60 deaths.');
+  assert.equal(
+    lowerResult.stories[0].urdu.conflicting_reports,
+    'Geo World کے مطابق 60 افراد ہلاک ہوئے۔',
+  );
+});
+
+test('addition 2. a great loss original gets a place in a full email with strict limits', () => {
+  const fullEmail = () => {
+    const items = [];
+    let id = 1;
+    // 10 Pakistan stories (first is lead, importance 9; rest 6).
+    for (let i = 0; i < 10; i++) {
+      items.push(
+        finished(id, `Pakistan policy decision ${id} in Islamabad`, {
+          category: 'pakistan',
+          importance: i === 0 ? 9 : 6,
+          topic: ['national', 'economy', 'courts', 'education'][i % 4],
+          published_ms: NOW - (i + 1) * 600000,
+        }),
+      );
+      id += 1;
+    }
+    // 10 World stories (id 11 is imp 5, id 12-13 imp 6, id 14-20 imp 7; all fresh).
+    for (let i = 0; i < 10; i++) {
+      let importance = 7;
+      if (i === 0) importance = 5;
+      else if (i <= 2) importance = 6;
+      items.push(
+        finished(id, `World trade meeting ${id} held in Norland`, {
+          category: 'world',
+          country: `Country${i}`,
+          world_region: ['europe', 'americas', 'middle-east', 'east-asia'][i % 4],
+          importance,
+          published_ms: NOW - (i + 1) * 600000,
+        }),
+      );
+      id += 1;
+    }
+    // 4 Business, 4 Technology, 2 Sport (total 30 stories).
+    const extras = [
+      ['business', 4],
+      ['technology', 4],
+      ['sport', 2],
+    ];
+    for (const [category, count] of extras) {
+      for (let i = 0; i < count; i++) {
+        items.push(
+          finished(id, `${category} update ${id} announced today`, {
+            category,
+            importance: 6,
+            published_ms: NOW - (i + 1) * 600000,
+          }),
+        );
+        id += 1;
+      }
+    }
+    return items;
+  };
+
+  // Older enough (13h, still within 10:00's 18h limit) that its normal score falls below id 11.
+  const lossOriginal = (story_id, headline, over = {}) =>
+    finished(story_id, headline, {
+      category: 'world',
+      country: 'Occupied Kashmir',
+      world_region: 'south-asia',
+      importance: 7,
+      is_ai: false,
+      published_ms: NOW - 13 * HOUR,
+      text: `${headline}. Rescue teams reached the area after the disaster.`,
+      ...over,
+    });
+
+  // 1. One great-loss original replaces the least important World story (id 11), never the lead.
+  const kashmirLoss = lossOriginal(101, 'Around 60 feared dead in Kashmir avalanche');
+  const withLoss = plan([...fullEmail(), kashmirLoss]);
+  assert.equal(withLoss.length, 30);
+  assert.ok(idsOf(withLoss).includes(101), 'great-loss original gets a place');
+  assert.ok(!idsOf(withLoss).includes(11), 'least important World story is replaced');
+  assert.equal(withLoss[0].story_id, 1, 'explained story remains the lead');
+
+  // 2. Nine deaths is below the threshold of 10: does not get a place.
+  const nineDeaths = lossOriginal(102, '9 killed in Kashmir avalanche');
+  const withNine = plan([...fullEmail(), nineDeaths]);
+  assert.equal(withNine.length, 30);
+  assert.ok(!idsOf(withNine).includes(102));
+
+  // 3. Same event already in the email (by event_id OR by text): does not get a place.
+  const baseWithEventId = fullEmail();
+  baseWithEventId[15].event_id = 777;
+  const dupEventId = lossOriginal(103, 'Around 60 feared dead in Kashmir avalanche', {
+    event_id: 777,
+  });
+  assert.ok(!idsOf(plan([...baseWithEventId, dupEventId])).includes(103));
+
+  const baseWithSameText = fullEmail();
+  baseWithSameText[15] = finished(16, 'At least 65 dead in avalanche in occupied Kashmir', {
+    category: 'world',
+    country: 'Occupied Kashmir',
+    world_region: 'south-asia',
+    importance: 8,
+    text: 'An avalanche buried homes in occupied Kashmir leaving at least 65 dead.',
+  });
+  const dupText = lossOriginal(104, 'Around 60 feared dead in avalanche in occupied Kashmir', {
+    text: 'Around 60 people are feared dead after an avalanche buried homes in occupied Kashmir.',
+  });
+  assert.ok(!idsOf(plan([...baseWithSameText, dupText])).includes(104));
+
+  // 4. Three distinct great-loss originals: at most 2 get places, never exceeding max_stories.
+  const threeLosses = [
+    lossOriginal(201, 'At least 60 dead in Kashmir avalanche'),
+    lossOriginal(202, 'Massive earthquake kills 45 in Chile', {
+      country: 'Chile',
+      world_region: 'americas',
+    }),
+    lossOriginal(203, 'Ferry sinking leaves 30 dead in Indonesia', {
+      country: 'Indonesia',
+      world_region: 'east-asia',
+    }),
+  ];
+  const withThree = plan([...fullEmail(), ...threeLosses]);
+  assert.equal(withThree.length, 30);
+  assert.equal(
+    withThree.filter((s) => [201, 202, 203].includes(s.story_id)).length,
+    2,
+    'at most 2 great-loss replacements',
+  );
+
+  // 5. Never replaces another story with many deaths or higher importance.
+  const strongWorld = fullEmail().map((s) =>
+    s.category === 'world' ? { ...s, importance: 9 } : s,
+  );
+  assert.ok(
+    !idsOf(plan([...strongWorld, lossOriginal(301, '20 dead in Peru flood')])).includes(301),
+  );
+
+  // 6. Counts toward max_without_ai (3): with 2 regular originals already in, only 1 loss fits.
+  const twoOriginals = fullEmail().map((s) =>
+    s.story_id === 25 || s.story_id === 26 ? { ...s, is_ai: false } : s,
+  );
+  const withCap = plan([...twoOriginals, ...threeLosses]);
+  assert.equal(withCap.length, 30);
+  assert.ok(withCap.filter((s) => s.is_ai === false).length <= settings.max_without_ai);
+  assert.equal(withCap.filter((s) => [201, 202, 203].includes(s.story_id)).length, 1);
+
+  // 7. When Gemini is unavailable (0 explained), 15 stories are still selected.
+  const allOriginals = fullEmail()
+    .slice(0, 20)
+    .map((s) => ({ ...s, is_ai: false }));
+  assert.equal(plan(allOriginals).length, 15);
+});
+
+test('addition 3. deathCounts reads bare kill and ignores durations and arrests', () => {
+  assert.deepEqual(deathCounts('Avalanches kill 25'), [25]);
+  assert.deepEqual(deathCounts('Airstrikes kill 12 in Yemen'), [12]);
+
+  for (const [text, expected] of [
+    ['Two days after floods killed 40', [40]],
+    ['Three weeks after quake killed 12', [12]],
+    ['4 hours after strike killed 5', [5]],
+    ['6 months after blast killed 8', [8]],
+    ['2 years after attack killed 10', [10]],
+    ['دو روز قبل ہلاک ہونے والے', []],
+    ['تین ماہ قبل شہید', []],
+    ['2 گھنٹے بعد 5 افراد ہلاک', [5]],
+    ['5 دن بعد ہلاک ہونے والے', []],
+    ['2 ہفتے قبل شہید', []],
+    ['3 مہینے قبل ہلاک', []],
+    ['4 سال قبل ہلاک', []],
+    ['5 برس قبل شہید', []],
+    ['Three arrested over killed journalist', []],
+    ['5 held over killed officer', []],
+    ['4 detained after attack killed 10', [10]],
+    ['3 گرفتار، ہلاک ہونے والے صحافی کا کیس', []],
+    ['4 زیر حراست، 2 افراد ہلاک', [2]],
+    ['Two killed, five injured', [2]],
+    ['دو بچے جاں بحق، 26 زخمی', [2]],
+  ]) {
+    assert.deepEqual(deathCounts(text), expected, text);
+  }
+});
+
+test('addition 4. repeatsHeadline ignores filler words and martyred/killed synonyms', () => {
+  const headline = '23 militants and 18 soldiers killed in Noshki operations';
+  assert.equal(
+    repeatsHeadline(
+      'Security forces killed 23 militants and 18 soldiers were martyred in Noshki operations.',
+      headline,
+    ),
+    true,
+  );
+  assert.equal(
+    repeatsHeadline(
+      'Authorities reported 23 militants and 18 soldiers killed in Noshki operations.',
+      headline,
+    ),
+    true,
+  );
+  // New number, place, name or result is still shown.
+  assert.equal(
+    repeatsHeadline(
+      'Security forces killed 28 militants and 18 soldiers were martyred in Noshki operations.',
+      headline,
+    ),
+    false,
+  );
+  assert.equal(
+    repeatsHeadline(
+      '23 militants and 18 soldiers killed in Noshki and Kalat operations.',
+      headline,
+    ),
+    false,
+  );
+  assert.equal(
+    repeatsHeadline(
+      'ISPR confirmed 23 militants and 18 soldiers killed in Noshki operations.',
+      headline,
+    ),
+    false,
+  );
+  assert.equal(
+    repeatsHeadline(
+      'Operations ended after 23 militants and 18 soldiers were killed in Noshki.',
+      headline,
+    ),
+    false,
+  );
+  assert.equal(
+    repeatsHeadline(
+      'Three suspects arrested after Noshki operations killed 18 soldiers.',
+      headline,
+    ),
+    false,
+  );
+
+  // Email hides "What changed" while keeping UPDATE label.
+  const mail = renderEmail(
+    {
+      date: '2027-01-01',
+      slot: '10:00',
+      is_test: false,
+      categories: [{ id: 'pakistan', name_en: 'Pakistan', name_ur: 'پاکستان' }],
+      headlines: [],
+      poem: null,
+      stories: [
+        {
+          category: 'pakistan',
+          is_update: true,
+          is_ai: true,
+          what_changed:
+            'Security forces killed 23 militants and 18 soldiers were martyred in Noshki operations.',
+          en: { headline, what_happened: 'Operations took place in Noshki.' },
+          ur: null,
+          published_ms: NOW,
+          sources: [{ name: 'Geo', url: 'https://x.example/1' }],
+        },
+      ],
+    },
+    read('templates/newsletter.html'),
+  );
+  assert.doesNotMatch(mail.html, /What changed/);
+  assert.doesNotMatch(mail.text, /What changed/);
+  assert.match(mail.html, /UPDATE/);
+  assert.match(mail.text, /UPDATE/);
 });

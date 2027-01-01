@@ -1,5 +1,6 @@
 // Validates written stories from Gemini against rules, lengths, and source facts.
-import { conceptsOf, looksLikePerson } from '../matching/match.js';
+import { extractDirections } from '../matching/dedupe.js';
+import { conceptsOf, looksLikePerson, placesOf } from '../matching/match.js';
 import { allCountries } from '../places/countries.js';
 import {
   MIXED_EVENTS,
@@ -27,6 +28,7 @@ import {
   contradiction,
   DEATHS,
   differentPeople,
+  hasName,
   hasPlace,
   hidesClaim,
   IN_THE_WORLD,
@@ -161,13 +163,71 @@ function fitsStory(changed, { headline, what_happened }, names) {
   return stemsOf(changed).some((word) => own.has(word) && !general.has(word));
 }
 
-// True when "What changed" only says the headline again. A number that the headline does not have is
-// new.
+const CHANGE_SYNONYMS = { martyr: 'kill', martyrdom: 'kill' };
+const CHANGE_FILLER = new Set(
+  stemsOf(
+    'security force forces authority authorities official officials report reported reporting ' +
+      'source sources statement announce announced stated according citing added media personnel',
+  ),
+);
+const CHANGE_RESULT_TAGS = ['win', 'loss', 'draw', 'approve', 'reject'];
+const CHANGE_RESULT_WORDS = new Set(
+  stemsOf(
+    'arrested arrest restored rescued ended signed ceasefire truce surrendered verdict elected ' +
+      'convicted cleared reopened suspended banned released freed acquitted sentenced resigned ' +
+      'dismissed completed halted lifted',
+  ),
+);
+const CHANGE_NON_NAMES = new Set([
+  ...CHANGE_FILLER,
+  ...stemsOf(
+    'monday tuesday wednesday thursday friday saturday sunday ' +
+      'january february march april may june july august september october november december',
+  ),
+]);
+
+function changeResultsOf(text) {
+  const tags = extractDirections(text).filter((tag) => CHANGE_RESULT_TAGS.includes(tag));
+  const words = stemsOf(text).filter((word) => CHANGE_RESULT_WORDS.has(word));
+  return [...tags, ...words];
+}
+
+function properNamesIn(text) {
+  const raw = [];
+  for (const match of text.matchAll(/\b[A-Z]{2,}\b/g)) raw.push(match[0]);
+  for (const match of text.matchAll(/(?<=[a-z0-9,;:]\s+)[A-Z][a-z]{2,}\b/g)) raw.push(match[0]);
+  for (const match of text.matchAll(/(?:^|[.!?]\s+)([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})+)/g)) {
+    raw.push(match[1]);
+  }
+  const names = [];
+  for (const part of raw) {
+    for (const stem of stemsOf(part)) {
+      if (!CHANGE_NON_NAMES.has(stem)) names.push(stem);
+    }
+  }
+  return names;
+}
+
+const normalizeChangeStems = (text) => stemsOf(text).map((word) => CHANGE_SYNONYMS[word] ?? word);
+
+// True when "What changed" only says the headline again. A new number, place, name or result
+// keeps the line; filler words and "martyred"/"killed" do not make it new.
 export function repeatsHeadline(changed, headline) {
-  const [words, known] = [stemsOf(changed ?? ''), new Set(stemsOf(headline ?? ''))];
-  const inHeadline = numbersIn(headline ?? '');
-  if (numbersIn(changed ?? '').some((number) => !inHeadline.includes(number))) return false;
-  return words.filter((word) => known.has(word)).length >= words.length * 0.75;
+  const changedText = String(changed ?? '');
+  const headlineText = String(headline ?? '');
+  const inHeadline = numbersIn(headlineText);
+  if (numbersIn(changedText).some((number) => !inHeadline.includes(number))) return false;
+  const knownPlaces = placesOf(headlineText);
+  if (placesOf(changedText).some((place) => !knownPlaces.includes(place))) return false;
+  const knownResults = changeResultsOf(headlineText);
+  if (changeResultsOf(changedText).some((result) => !knownResults.includes(result))) return false;
+  const known = new Set(normalizeChangeStems(headlineText));
+  if (properNamesIn(changedText).some((name) => !known.has(name))) return false;
+  const meaningful = [
+    ...new Set(normalizeChangeStems(changedText).filter((word) => !CHANGE_FILLER.has(word))),
+  ];
+  if (meaningful.length === 0) return true;
+  return meaningful.filter((word) => known.has(word)).length >= meaningful.length * 0.75;
 }
 
 // Each story request carries source_text and articles only for comparison (never saved),
@@ -462,9 +522,12 @@ export function validateWriting(
           content.conflicting_reports = null;
         });
       }
-      // An old number in the headline is also refused in the last try.
+      // An old number in the headline is refused on the first try. On the last try for this email
+      // a near number (within 20%) given by a report for the same event and place is kept with
+      // "Reports differ" naming the newest official number and its source.
       const old = oldDeaths(story, shorts, request.articles);
-      if (old && (!isLastTry || old.isInHeadline)) throw new Error(old.reason);
+      const keepNearOld = Boolean(old?.isNear && isLastTry && !mayWait);
+      if (old && (!isLastTry || (old.isInHeadline && !keepNearOld))) throw new Error(old.reason);
       if (hasOtherDeaths(story, shorts, request.articles ?? [])) {
         shorts.forEach((content) => {
           content.conflicting_reports = null;
@@ -483,8 +546,22 @@ export function validateWriting(
           ];
         }
       }
+      if (keepNearOld) {
+        const namesNewest = shorts.every(
+          (content) =>
+            numbersIn(content.conflicting_reports ?? '').includes(old.official.number) &&
+            hasName(content.conflicting_reports ?? '', old.official.source),
+        );
+        if (!namesNewest) {
+          [shorts[0].conflicting_reports, shorts[1].conflicting_reports] = [
+            old.official.english,
+            old.official.urdu,
+          ];
+        }
+      }
       // A number of deaths from another report says nothing in a story about a court case.
       if (
+        !keepNearOld &&
         DEATHS.test(shorts[0].conflicting_reports ?? '') &&
         !DEATHS.test(`${shorts[0].headline} ${shorts[0].what_happened}`)
       ) {

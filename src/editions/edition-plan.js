@@ -1,6 +1,7 @@
 // Decides which stories are in an email, in which section, and why the others are left out.
 import { deathCounts } from '../ai/writing-deaths.js';
 import { conceptsOf } from '../matching/match.js';
+import { createStoryComparer } from '../matching/same-story.js';
 import { extractDirections } from '../matching/dedupe.js';
 import { numbersDoNotFit, numbersIn } from '../text/check-text.js';
 import { dayIn } from '../text/dates.js';
@@ -30,6 +31,8 @@ const LEAD_CATEGORIES = ['pakistan', 'world', 'business'];
 const MAX_PER_EVENT = 2;
 const MAX_PER_SUBJECT = 2;
 const LOSS_MARGIN = 1;
+const MANY_DEATHS_COUNT = 10;
+const MAX_LOSS_ORIGINALS = 2;
 
 // The publishers of a story that no major publisher reports. A story without AI counts only for
 // the one article it shows.
@@ -66,7 +69,7 @@ export function countPublisherGroups(stories) {
 // also checked here.
 const isEvent = (story) =>
   (story.content_en?.kind ?? 'event') === 'event' &&
-  !isReactionTitle(story.content_en?.headline ?? story.headline);
+  !isReactionTitle(story.content_en?.headline ?? story.content_ur?.headline ?? story.headline);
 
 // A story that has an accepted AI text, or can still get one.
 const canBeExplained = (story) => story.is_waiting || story.is_ai !== false;
@@ -100,6 +103,14 @@ function hasNewerPrice(story, stories) {
 }
 
 const contentsOf = (story) => [story.content_en, story.content_ur].filter(Boolean);
+function hasManyDeaths(story) {
+  const contents = contentsOf(story);
+  const texts = contents.map(
+    (content) => `${content.headline ?? ''}\n${content.what_happened ?? ''}`,
+  );
+  if (texts.length === 0) texts.push(String(story.headline ?? ''));
+  return texts.some((text) => deathCounts(text).some((count) => count >= MANY_DEATHS_COUNT));
+}
 const headlinesOf = (story) => {
   const own = contentsOf(story).map((content) => content.headline);
   return own.length > 0 ? own : [story.headline ?? ''];
@@ -144,7 +155,7 @@ const idOf = (story) => story.story_id ?? story.id;
 // `lastLead` is the first story of the last sent edition, as the reader got it.
 export function planEdition(
   stories,
-  { settings, nowMs, slot = null, isSameSubject = () => false, lastLead = null },
+  { settings, nowMs, slot = null, isSame = null, isSameSubject = () => false, lastLead = null },
 ) {
   const limit = settings.max_stories;
   const sections = settings.sections ?? DEFAULT_SECTIONS;
@@ -281,6 +292,56 @@ export function planEdition(
       }
   };
 
+  // An original text about one event with at least 10 deaths gets a place in a full email by
+  // replacing the weakest lower-or-equal story of its section. At most 2, counting for
+  // max_without_ai, never replacing the lead or another story with many deaths.
+  const addMajorLossOriginals = () => {
+    const candidates = ranked
+      .filter(
+        (story) =>
+          !chosen.includes(story) && isOriginal(story) && isEvent(story) && hasManyDeaths(story),
+      )
+      .sort((a, b) => b.importance - a.importance || (score.get(b) ?? 0) - (score.get(a) ?? 0));
+    if (candidates.length === 0) return;
+    let compareSame = isSame;
+    if (!compareSame) compareSame = createStoryComparer(stories).isSame;
+    const isSameEvent = (other, story) =>
+      (Boolean(story.event_id) && other.event_id === story.event_id) || compareSame(other, story);
+    const maxOriginal = settings.max_without_ai ?? 3;
+    let added = 0;
+    for (const story of candidates) {
+      if (added >= MAX_LOSS_ORIGINALS) break;
+      if (chosen.some((other) => isSameEvent(other, story))) continue;
+      const sectionMax = (sections[story.category] ?? { max: 4 }).max;
+      if (
+        chosen.length < limit &&
+        inSection(story.category).length < sectionMax &&
+        count(isOriginal) < maxOriginal
+      ) {
+        chosen.push(story);
+        reasons.delete(story);
+        added += 1;
+        continue;
+      }
+      const replaceable = chosen
+        .slice(1)
+        .filter(
+          (other) =>
+            other.category === story.category &&
+            !hasManyDeaths(other) &&
+            other.importance <= story.importance &&
+            (count(isOriginal) < maxOriginal || isOriginal(other)),
+        )
+        .sort((a, b) => a.importance - b.importance || (score.get(a) ?? 0) - (score.get(b) ?? 0));
+      const victim = replaceable[0];
+      if (!victim) continue;
+      chosen[chosen.indexOf(victim)] = story;
+      reasons.set(victim, 'replaced by a story with many deaths');
+      reasons.delete(story);
+      added += 1;
+    }
+  };
+
   // The first story is the most important one, also when a smaller one is newer. With the same
   // importance many deaths or a disaster come first, and then the normal order.
   const byWeight = [...ranked].sort(
@@ -323,6 +384,7 @@ export function planEdition(
     fill('min', false, (story) => story.category === 'pakistan');
     fill('max', true);
     fillWithOriginals();
+    addMajorLossOriginals();
   }
 
   const rest = chosen.slice(1).sort((a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0));
