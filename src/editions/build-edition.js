@@ -1,7 +1,9 @@
 // Builds the final list of stories and headlines for one edition.
 import { groupByPairs } from '../matching/dedupe.js';
 import { findCoveredHeadlines, matchHeadlines, removeRepeatedEvents } from '../matching/match.js';
-import { createStoryComparer } from '../matching/same-story.js';
+import { createStoryComparer, isClearlyApart } from '../matching/same-story.js';
+import { deathCounts } from '../ai/writing-deaths.js';
+import { isTotalWith } from '../places/operation-place.js';
 import { placeOfStory } from '../places/story-place.js';
 import { wholeSentences } from '../text/check-text.js';
 import { splitPairs } from './candidates.js';
@@ -12,6 +14,7 @@ import {
   isPicturePost,
   isPrivateSuicide,
   isRoundUp,
+  publishedMsOf,
   publisherOf,
   rankGroups,
   scoreStory,
@@ -19,6 +22,29 @@ import {
 import { majorCount } from './texts.js';
 
 const MAX_READ_ALSO = 3;
+const MAX_TOTAL_MS = 24 * 3600000;
+
+// The headline and the short version, in the language of a link when the story has it.
+const reportOf = (story, language = 'en') => {
+  const [first, second] =
+    language === 'ur' ? [story.content_ur, story.content_en] : [story.content_en, story.content_ur];
+  const content = first ?? second;
+  return `${content?.headline ?? ''}\n${content?.what_happened ?? ''}`;
+};
+
+// A link is saved with a story before its text is written, so it is checked again with the finished
+// text. Nothing is deleted in the database.
+const fittingLinks = (story, headlines) =>
+  headlines.filter(({ title, language }) => !isClearlyApart(reportOf(story, language), title));
+
+// The deaths of this story are in the email already: it only adds up operations in several provinces.
+const isOnlyTotal = (story, chosen) =>
+  deathCounts(reportOf(story)).length > 0 &&
+  chosen.some(
+    (other) =>
+      Math.abs(publishedMsOf(other) - publishedMsOf(story)) <= MAX_TOTAL_MS &&
+      isTotalWith(reportOf(story), reportOf(other)),
+  );
 
 // Of two stories about one event, prefer the explained one, then an update to a known story,
 // then the higher-scoring one.
@@ -59,15 +85,22 @@ function takeLinks(keep, drop) {
   ];
 }
 
-// Plans the email until no two stories, in any section or language, report the same event.
+// Plans the email until no two stories, in any section or language, report the same event, and none
+// is only the total of others.
 function planWithoutRepeats(stories, options) {
   const { isSame, isSameSubject } = createStoryComparer(stories);
   const repeated = [];
+  const totals = [];
   for (;;) {
     const plan = planEdition(
-      stories.filter((story) => !repeated.includes(story)),
+      stories.filter((story) => !repeated.includes(story) && !totals.includes(story)),
       { ...options, isSameSubject },
     );
+    const onlyTotals = plan.chosen.filter((story) => isOnlyTotal(story, plan.chosen));
+    if (onlyTotals.length > 0) {
+      totals.push(...onlyTotals);
+      continue;
+    }
     const found = repeated.length;
     for (const [index, story] of plan.chosen.entries()) {
       for (const other of plan.chosen.slice(index + 1)) {
@@ -88,6 +121,7 @@ function planWithoutRepeats(stories, options) {
         left_out: [
           ...plan.left_out,
           ...repeated.map((story) => ({ story, reason: 'the same event as another story' })),
+          ...totals.map((story) => ({ story, reason: 'only a total of other stories' })),
         ],
       };
     }
@@ -96,7 +130,14 @@ function planWithoutRepeats(stories, options) {
 
 // Chooses the stories of the email and gives them "Read also" links to restricted reports about the
 // same event. `headlines` are the restricted articles.
-export function buildEdition({ stories, headlines: all, nowMs, slot = null, settings }) {
+export function buildEdition({
+  stories,
+  headlines: all,
+  nowMs,
+  slot = null,
+  settings,
+  lastLead = null,
+}) {
   // A round-up is never a source of a story, also not under "Read also".
   const headlines = all.filter((headline) => !isRoundUp(headline.title));
   const recent = headlines.filter((headline) => !headline.story_id);
@@ -112,13 +153,14 @@ export function buildEdition({ stories, headlines: all, nowMs, slot = null, sett
     const attached = headlines.filter(
       (headline) => headline.story_id && headline.story_id === story.story_id,
     );
-    story.restricted = [...attached, ...(matches.get(story) ?? [])];
+    story.restricted = fittingLinks(story, [...attached, ...(matches.get(story) ?? [])]);
     story.major_count = majorCount(story, story.restricted);
   }
-  const { chosen, left_out } = planWithoutRepeats(prepared, { settings, nowMs, slot });
+  const { chosen, left_out } = planWithoutRepeats(prepared, { settings, nowMs, slot, lastLead });
   for (const story of chosen) {
     const byPublisher = new Map();
-    const sorted = [...story.restricted].sort(
+    // The links of a joined story are checked with the text of this one too.
+    const sorted = fittingLinks(story, story.restricted).sort(
       (a, b) => b.trust_weight - a.trust_weight || b.published_ms - a.published_ms,
     );
     for (const headline of sorted) {

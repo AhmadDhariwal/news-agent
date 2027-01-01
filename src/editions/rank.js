@@ -1,5 +1,6 @@
 // Chooses the best groups and stories by publisher count, trust, freshness and news value.
 import { sentencesOf } from '../text/check-text.js';
+import { withoutAgesAndDates } from '../text/death-numbers.js';
 
 const LOW_PRIORITY_PATTERNS = [
   /\b(?:top|best|worst)\s+\d+\b/i,
@@ -101,30 +102,6 @@ export function isPicturePost(title, text) {
 // MANY_DEAD deaths or a DISASTER_WORDS: an avalanche, an earthquake, a flood or a crash.
 // Years, dates and ages are stripped before counting deaths so "born in 1935 and died" or
 // "attack in 2019 that killed two" never counts as many deaths.
-const LOSS_MONTHS_EN =
-  '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
-const LOSS_MONTHS_UR = '(?:جنوری|فروری|مارچ|اپریل|مئی|جون|جولائی|اگست|ستمبر|اکتوبر|نومبر|دسمبر)';
-const NON_DEATH_NUMBERS = [
-  /\b\d{1,3}\s*[- ]?(?:years?|months?|weeks?|days?)[- ]?old\b/gi,
-  /\b(?:aged?|at (?:the )?age(?: of)?)\s+\d{1,3}\b/gi,
-  /\b\d{1,3}\s+(?:years?|months?)\s+of\s+age\b/gi,
-  /(?<!\d)\d{1,3}\s*(?:سالہ|سال کی عمر|برس کی عمر)/g,
-  /عمر\s+\d{1,3}\s*(?:سال|برس)/g,
-  new RegExp(
-    `\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${LOSS_MONTHS_EN}(?:\\s*,?\\s*(?:19|20)\\d\\d)?\\b`,
-    'gi',
-  ),
-  new RegExp(
-    `\\b${LOSS_MONTHS_EN}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s*,?\\s*(?:19|20)\\d\\d)?\\b`,
-    'gi',
-  ),
-  /\b(?:19|20)\d\d[-/]\d{1,2}[-/]\d{1,2}\b|\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b/g,
-  new RegExp(`(?<!\\d)\\d{1,2}\\s+${LOSS_MONTHS_UR}(?:\\s+(?:19|20)\\d\\d)?`, 'g'),
-  /\b(?:in|since|from|during|after|before|until|by|of|year|born|early|mid-?|late)\s+(?:1[89]|20)\d\d\b/gi,
-  /\b(?:1[89]|20)\d\ds\b/gi,
-  /(?<!\d)(?:1[89]|20)\d\d\s*(?:میں|کا|کی|کے|کو|سے|تک)/g,
-  /سن\s*(?:1[89]|20)\d\d/g,
-];
 const NOT_LOSS_WORD =
   '(?!(?:that|which|who|whom|whose|when|where|while|and|or|but|he|she|it|his|her|its|they|their|was|is|has|had|in|on|at|by|from|for|with|of|to|after|before|during|since|until|as|attack|bombing|blast|crash|quake|earthquake|flood|fire|strike|war|trial|case)\\b)';
 const LOSS_COUNTS = [
@@ -175,7 +152,7 @@ export function isMajorLoss(story) {
   for (const { headline, sentences } of lossPartsOf(story)) {
     const current = [headline, ...sentences].filter((line) => line && !PAST_LOSS.test(line));
     for (const line of current) {
-      const cleaned = stripPatterns(line, NON_DEATH_NUMBERS);
+      const cleaned = withoutAgesAndDates(line);
       const counts = LOSS_COUNTS.flatMap((pattern) =>
         [...cleaned.matchAll(pattern)].map((match) => Number(match[1].replace(/,/g, ''))),
       );

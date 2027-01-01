@@ -1,5 +1,8 @@
 // Decides which stories are in an email, in which section, and why the others are left out.
-import { numbersDoNotFit } from '../text/check-text.js';
+import { deathCounts } from '../ai/writing-deaths.js';
+import { conceptsOf } from '../matching/match.js';
+import { extractDirections } from '../matching/dedupe.js';
+import { numbersDoNotFit, numbersIn } from '../text/check-text.js';
 import { dayIn } from '../text/dates.js';
 import { priceSubjectsOf, validUntil } from './prices.js';
 import {
@@ -96,13 +99,52 @@ function hasNewerPrice(story, stories) {
   );
 }
 
+const contentsOf = (story) => [story.content_en, story.content_ur].filter(Boolean);
+const headlinesOf = (story) => {
+  const own = contentsOf(story).map((content) => content.headline);
+  return own.length > 0 ? own : [story.headline ?? ''];
+};
+// The end of an event: a decision, a win, an arrest, a rescue. "Up" and "down" are not here, because
+// "death toll rises" says nothing without its number.
+const RESULT_TAGS = ['win', 'loss', 'draw', 'approve', 'reject'];
+const RESULT_WORDS = new Set([
+  ...conceptsOf(
+    'arrested restored rescued ended signed ceasefire truce surrendered verdict elected convicted',
+  ),
+  ...conceptsOf('بازیاب ختم دستخط منتخب'),
+]);
+// "رہا" is "released", and in "ہو رہا ہے" only a part of the verb.
+const resultsOf = (text) => [
+  ...extractDirections(text.replace(/رہا(?= (?:ہے|ہوں|تھا))/g, ' ')).filter((tag) =>
+    RESULT_TAGS.includes(tag),
+  ),
+  ...[...conceptsOf(text)].filter((word) => RESULT_WORDS.has(word)),
+];
+
+// True when the first story of the last email has another number of deaths or another result now.
+// Only then may it be the first story again.
+function hasNewLead(story, last) {
+  const before = [
+    ...headlinesOf(last),
+    ...contentsOf(last).map((content) => content.what_happened ?? ''),
+  ].join('\n');
+  const now = [...headlinesOf(story), story.what_changed ?? ''];
+  const [numbers, results] = [numbersIn(before), resultsOf(before)];
+  return now.some(
+    (text) =>
+      deathCounts(text).some((number) => !numbers.includes(number)) ||
+      resultsOf(text).some((result) => !results.includes(result)),
+  );
+}
+
 const idOf = (story) => story.story_id ?? story.id;
 
 // Plans the stories for one edition, returning `{ chosen, left_out }` with `chosen` in email order
 // (lead first). `isSameSubject` checks if two stories cover one larger subject in any section.
+// `lastLead` is the first story of the last sent edition, as the reader got it.
 export function planEdition(
   stories,
-  { settings, nowMs, slot = null, isSameSubject = () => false },
+  { settings, nowMs, slot = null, isSameSubject = () => false, lastLead = null },
 ) {
   const limit = settings.max_stories;
   const sections = settings.sections ?? DEFAULT_SECTIONS;
@@ -239,25 +281,40 @@ export function planEdition(
       }
   };
 
-  const explained = ranked.filter(canBeExplained);
-  const important = explained.filter((story) => LEAD_CATEGORIES.includes(story.category));
-  // Without any AI text the email still needs a first story.
-  let lead =
-    important.find(isEvent) ??
-    explained.find(isEvent) ??
-    important[0] ??
-    explained[0] ??
-    ranked.find((story) => LEAD_CATEGORIES.includes(story.category) && isEvent(story)) ??
-    ranked[0];
-  // Many deaths or a disaster lead before a decision about trade or rules of about the same
-  // importance (at most one point lower), also when the decision is newer.
-  if (lead && isTradeOrPolicy(lead) && !isMajorLoss(lead)) {
-    const loss = important.find(
-      (story) =>
-        isEvent(story) && isMajorLoss(story) && story.importance >= lead.importance - LOSS_MARGIN,
-    );
-    if (loss) lead = loss;
-  }
+  // The first story is the most important one, also when a smaller one is newer. With the same
+  // importance many deaths or a disaster come first, and then the normal order.
+  const byWeight = [...ranked].sort(
+    (a, b) => b.importance - a.importance || Number(isMajorLoss(b)) - Number(isMajorLoss(a)),
+  );
+  const chooseLead = (candidates) => {
+    const explained = candidates.filter(canBeExplained);
+    const important = explained.filter((story) => LEAD_CATEGORIES.includes(story.category));
+    // Without any AI text the email still needs a first story.
+    const first =
+      important.find(isEvent) ??
+      explained.find(isEvent) ??
+      important[0] ??
+      explained[0] ??
+      candidates.find((story) => LEAD_CATEGORIES.includes(story.category) && isEvent(story)) ??
+      candidates[0];
+    // Many deaths or a disaster lead before a decision about trade or rules of about the same
+    // importance (at most one point lower), also when the decision is newer.
+    if (first && isTradeOrPolicy(first) && !isMajorLoss(first)) {
+      const loss = important.find(
+        (story) =>
+          isEvent(story) &&
+          isMajorLoss(story) &&
+          story.importance >= first.importance - LOSS_MARGIN,
+      );
+      if (loss) return loss;
+    }
+    return first;
+  };
+  // One story does not lead two emails in a row without a new number of deaths or a new result,
+  // unless it is the only one.
+  const isOldLead = (story) =>
+    lastLead !== null && idOf(story) === lastLead.story_id && !hasNewLead(story, lastLead);
+  const lead = chooseLead(byWeight.filter((story) => !isOldLead(story))) ?? chooseLead(byWeight);
   if (lead) {
     chosen.push(lead);
     // Every section gets its minimum first. Pakistan is balanced by subject, unless too few stories

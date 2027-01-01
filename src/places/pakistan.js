@@ -139,21 +139,56 @@ const SHARED_WITH_INDIA = [
   'حیدر آباد',
 ];
 
+// The part of Kashmir under Indian control, with the names that sources use. It is not in Pakistan.
+// "Pakistan-administered Kashmir" and "City held Kashmir Day rally" are not such names.
+const KASHMIR_EN = new RegExp(
+  [
+    '(?<!Pakistani?[- ])\\b(?:Indian?[- ])?(?:[Ii]llegally[- ])?(?:[Oo]ccupied|[Aa]dministered|[Cc]ontrolled) (?:Jammu (?:and|&) Kashmir|Jammu|Kashmir)\\b',
+    '\\b(?:Indian[- ]|India-)[Hh]eld (?:Jammu|Kashmir)\\b',
+    '\\bIndian Kashmir\\b',
+    '(?:^[Hh]|(?<=[,;:(]\\s*|\\b(?:in|of|from|across|inside|to|near)\\s)[Hh])eld Kashmir\\b(?! (?:[Dd]ay|[Ss]olidarity|[Tt]alks|[Rr]all))',
+    '\\b(?:IIOJ&?K|IOJ&?K|IOK)\\b',
+  ].join('|'),
+  'u',
+);
+const KASHMIR_ADMINISTERED_UR =
+  /(?:بھارت کے|بھارتی|انڈیا کے)\s+زیر\u0650?\s*(?:انتظام|کنٹرول)\s+(?:جموں(?: و| اور)?\s*)?(?:کشمیر)?|انڈین کشمیر/u;
+const KASHMIR_OCCUPIED_UR =
+  /(?<!پاکستانی\s+)(?:بھارتی\s+)?مقبوضہ\s+(?:جموں|وادی|کشمیر)(?:\s+(?:و|اور)\s+کشمیر)?/u;
+const ALL_KASHMIR = [KASHMIR_EN, KASHMIR_ADMINISTERED_UR, KASHMIR_OCCUPIED_UR].map(
+  (pattern) => new RegExp(pattern.source, `g${pattern.flags}`),
+);
+const withoutKashmir = (text) =>
+  ALL_KASHMIR.reduce((value, pattern) => value.replace(pattern, ' ; '), text);
+
+// The name that a text uses for it, in English: "Indian-administered Kashmir". Null without one.
+export function kashmirNameIn(text) {
+  const [name] = KASHMIR_EN.exec(text ?? '') ?? [];
+  if (name) return name[0].toUpperCase() + name.slice(1);
+  if (KASHMIR_ADMINISTERED_UR.test(text ?? '')) return 'Indian-administered Kashmir';
+  return KASHMIR_OCCUPIED_UR.test(text ?? '') ? 'Occupied Kashmir' : null;
+}
+
 const anyOf = (names) =>
   new RegExp(`(?<![\\p{L}\\p{M}])(?:${names.join('|')})(?![\\p{L}\\p{M}])`, 'u');
 const CLEAR_PLACE = anyOf([...CITIES_EN, ...CITIES_UR].filter((name) => !ALSO_WORDS.has(name)));
 const ANY_PLACE = anyOf([...CITIES_EN, ...CITIES_UR]);
 const SHARED_PLACE = anyOf(SHARED_WITH_INDIA);
+const AZAD_KASHMIR = /\bAzad (?:Jammu|Kashmir)\b|\bAJ&?K\b|آزاد (?:جموں|کشمیر)/;
 
 // True when the place of a story, such as "Swat" or "Lahore, Punjab", is in Pakistan.
-export function isPlaceInPakistan(place) {
+export function isPlaceInPakistan(name) {
+  const place = withoutKashmir(name);
+  // "Jammu" alone is in India.
+  if (AZAD_KASHMIR.test(place)) return true;
   const countries = countriesIn(place);
   if (countries.length > 0) return countries.includes('pakistan');
   return ANY_PLACE.test(place) || SHARED_PLACE.test(place);
 }
 
 // True when a text names Pakistan, its people, a place in it, or a leader, party or institution.
-export function namesPakistan(text) {
+export function namesPakistan(whole) {
+  const text = withoutKashmir(whole);
   const countries = countriesIn(text);
   return (
     countries.includes('pakistan') ||

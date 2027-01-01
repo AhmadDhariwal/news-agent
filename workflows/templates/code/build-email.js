@@ -19,6 +19,7 @@ const {
   known_titles,
   poem,
   shown_before_ms,
+  last_lead,
 } = $input.first().json.edition;
 const nowMs = Date.now();
 const { chosen, left_out, used_headline_ids } = buildEdition({
@@ -27,6 +28,7 @@ const { chosen, left_out, used_headline_ids } = buildEdition({
   nowMs,
   slot,
   settings,
+  lastLead: last_lead,
 });
 const moreHeadlines = chooseHeadlines({
   articles: headlines,

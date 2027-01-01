@@ -5,6 +5,7 @@
 import { numbersIn, sentencesOf } from '../text/check-text.js';
 import { allCountries } from '../places/countries.js';
 import { isOtherOperation } from '../places/operation-place.js';
+import { kashmirNameIn } from '../places/pakistan.js';
 import { extractDirections } from './dedupe.js';
 import { conceptsOf, createMatcher, isKnownConcept, sharesName } from './match.js';
 import { normalizeTitle } from '../text/normalize.js';
@@ -189,6 +190,8 @@ export function createStoryComparer(stories, contentOf = (story) => story) {
     return own.get(right) ?? null;
   };
 
+  // One source says "India" and another one "Indian-occupied Kashmir" for the same place.
+  const isKashmir = (story) => kashmirNameIn(story.country) !== null;
   // Two different known countries.
   const isElsewhere = (left, right) =>
     Boolean(
@@ -196,7 +199,8 @@ export function createStoryComparer(stories, contentOf = (story) => story) {
       right.country &&
       left.country !== right.country &&
       left.category === 'world' &&
-      right.category === 'world',
+      right.category === 'world' &&
+      !(isKashmir(left) || isKashmir(right)),
     );
 
   // True when two finished stories report the same event. When the evidence is weak, the answer

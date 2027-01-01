@@ -2,6 +2,22 @@
 
 Read this first when you continue the work. State on 1 January 2027.
 
+## Better accuracy (1 January 2027, branch `better-accuracy`, not merged or deployed)
+
+The nine points of the owner are done: entries 114 to 122 in `docs/decisions.md`, with tests in `tests/unit/editions/better-accuracy.test.js`, `tests/integration/web-api.test.js` and `tests/integration/editor-sql.test.js`. They failed on the old code. There is no migration. 193 unit, 49 integration and 5 container tests and the website checks pass.
+
+### Real TEST email (1 January 2027, 15:17–15:22 in Karachi, local database)
+
+It was recorded, not sent through Gmail. 30 stories, all with AI text, 28 (93%) with "Why it matters", 33 Gemini requests (0 failed), 83.5 KB, 331 s, 615 MiB. The first story is the operation in Noshki, and the 25 deaths in occupied Kashmir are in World. Nothing was sent from this database before, so "What changed" and the rule about the last first story were checked only by tests.
+
+Every number of deaths was compared with the source pages after the run (two Business Recorder pages did not open). All are on the pages, with these faults, which are not corrected:
+
+- Kashmir: the story says 25 deaths after a week of snow. A newer avalanche killed about 60 to 65 people. It was a story of its own; its AI text said 60, was refused because the newest report says 65, and the original text found no place in the full email.
+- Khuzdar (11 killed) also lists an Aaj Urdu report about 2 killed in Kachhi as a source. The title names only Balochistan.
+- Noshki has a "Read also" link to the total of both provinces (45 and 23). The title names no place, so the code cannot see it.
+- "Trump says there is no immediate military plan" and "Iran says it is ready for war" are two stories, because two people speak.
+- The five Geo feeds and Global Voices failed in this run: "unable to verify the first certificate".
+
 ## One event per story, claims, dates and prices (1 January 2027, branch `better-coverage`, not merged or deployed)
 
 The eight points of the owner are done: entries 105 to 113 in `docs/decisions.md`, with tests in `tests/unit/editions/checked-facts.test.js` and `tests/pipeline/no-ai.test.js`.

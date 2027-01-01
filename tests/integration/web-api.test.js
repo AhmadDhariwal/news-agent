@@ -606,6 +606,45 @@ test('Today and the first World page show cards of checked headlines, with summa
   );
 });
 
+test('at most 3 cards of one publisher are shown, the newest first, and no others fill the place', async (t) => {
+  const db = await createMigratedDatabase();
+  const server = createApp(db).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await db.close();
+  });
+  await db.exec(`
+    INSERT INTO sources (
+      id, name, feed_url, language, region, category_hint, ai_mode, enabled, web_card
+    )
+    VALUES
+      ('ndtv', 'NDTV', 'https://n.example/1', 'en', 'india', 'world', 'headline_only', true, 'NDTV'),
+      ('ndtv-world', 'NDTV World', 'https://n.example/2', 'en', 'india', 'world', 'headline_only', true, 'NDTV'),
+      ('bbc', 'BBC', 'https://b.example/1', 'en', 'europe', 'world', 'headline_only', true, 'BBC');
+  `);
+  // The ten cards of NDTV come from two feeds and are newer than those of the BBC.
+  const add = (source, n, minutes) =>
+    db.query(
+      `WITH a AS (
+         INSERT INTO articles (source_id, original_url, canonical_url, title, title_norm, language, published_at)
+         VALUES ($1, $2, $2, $3, lower($3), 'en', now() - make_interval(mins => $4))
+         RETURNING id
+       )
+       INSERT INTO headline_checks (article_id, shown) SELECT id, true FROM a`,
+      [source, `https://x.example/${source}-${n}`, `${source} ${n}`, minutes],
+    );
+  for (let n = 1; n <= 10; n += 1) await add(n % 2 ? 'ndtv' : 'ndtv-world', n, n);
+  const titles = async () => {
+    const answer = await fetch('http://127.0.0.1:' + server.address().port + '/api/home');
+    return (await answer.json()).cards.map(({ title }) => title);
+  };
+  const ndtv = ['ndtv 1', 'ndtv-world 2', 'ndtv 3'];
+  assert.deepEqual(await titles(), ndtv);
+  for (const n of [1, 2]) await add('bbc', n, 60 + n);
+  assert.deepEqual(await titles(), [...ndtv, 'bbc 1', 'bbc 2']);
+});
+
 test('the run saves card checks again, and articles that are gone take their checks with them', async (t) => {
   const db = await createMigratedDatabase();
   await seed(db);

@@ -2,30 +2,56 @@
 import { conceptsOf } from '../matching/match.js';
 import { countriesIn } from '../places/countries.js';
 import { isOtherOperation, operationPlacesIn } from '../places/operation-place.js';
+import { toAsciiDigits } from '../matching/dedupe.js';
 import { numbersIn, sentencesOf } from '../text/check-text.js';
+import { withoutAgesAndDates } from '../text/death-numbers.js';
 import { normalizeTitle } from '../text/normalize.js';
 import { hasPlace, isPair } from './writing-facts.js';
 
 const NUMBER = '\\d[\\d,]*';
+// "Father and two children killed" gives only a part of the deaths, "including 2 children" too.
+const NOT_A_PART =
+  '(?<!\\b(?:father|mother|parents?|man|woman|couple|wife|husband|brother|sister|son|daughter|driver|officer|soldier|policeman)(?:,| and| &)\\s+)' +
+  '(?<!\\bincluding\\s+)';
+const NOT_A_PART_UR =
+  '(?<!(?:باپ|والد|والدہ|ماں|بیوی|شوہر|خاتون|شخص|لڑکی|لڑکا|بچہ|بچی|اہلکار|ڈرائیور)(?:،| اور)\\s+)';
 const DEATH_COUNTS = [
   new RegExp(
-    `(${NUMBER})(?:\\s+(?!(?:injured|wounded|hurt|missing|others? injured)\\b)[\\p{L}'’-]+){0,3}\\s+(?:(?:were|was|are|have been|had been|people)\\s+)?(?:killed|dead|died|deaths|fatalities|lost their lives)\\b`,
+    `${NOT_A_PART}(?<![\\d,])(${NUMBER})(?:\\s+(?!(?:injured|wounded|hurt|missing|others? injured)\\b)[\\p{L}'’-]+){0,3}\\s+(?:(?:were|was|are|have been|had been|people)\\s+)?(?:killed|dead|died|deaths|fatalities|lost their lives)\\b`,
     'giu',
   ),
   new RegExp(
-    `\\b(?:kill(?:s|ed|ing)|death toll\\D{0,30}?|deaths of)\\s+(?:at least |more than |over |about |nearly |some )?(${NUMBER})(?!\\s*(?:%|percent|years?|kilomet|km|million dollars))`,
+    `\\b(?:kill(?:s|ed|ing)|death toll\\D{0,30}?|deaths of)\\s+(?:at least |more than |over |about |nearly |some )?(${NUMBER})(?![\\d,]*\\s*(?:%|percent|years?|kilomet|km|million dollars|(?:others? )?(?:injured|wounded|hurt)))`,
     'giu',
   ),
   new RegExp(
-    `(${NUMBER})\\s+(?:[^\\s\\d۔]+\\s+){0,3}(?:ہلاک|جاں بحق|جاں\\s?بحق|شہید|اموات|ہلاکتیں)`,
+    `${NOT_A_PART_UR}(?<![\\d,])(${NUMBER})(?!\\s+\\S+\\s+(?:میں|سے|نے|پر|سمیت)\\s)\\s+(?:(?!زخمی|لاپتہ)[^\\s\\d۔]+\\s+){0,3}(?:ہلاک|جاں بحق|جاں\\s?بحق|شہید|اموات|ہلاکتیں)`,
     'gu',
   ),
 ];
-// The numbers of deaths that a text gives in digits.
-export const deathCounts = (text) =>
-  DEATH_COUNTS.flatMap((pattern) =>
-    [...text.matchAll(pattern)].map((match) => Number(match[1].replace(/,/g, ''))),
+// Number words from two to ten. "سال نو" is New Year, so "نو" needs people after it.
+const SMALL_COUNTS = Object.fromEntries(
+  'two:2 three:3 four:4 five:5 six:6 seven:7 eight:8 nine:9 ten:10 دو:2 تین:3 چار:4 پانچ:5 چھ:6 سات:7 آٹھ:8 نو:9 دس:10'
+    .split(' ')
+    .map((pair) => pair.split(':')),
+);
+const SMALL_COUNT_WORD = new RegExp(
+  `(?<![\\p{L}\\p{M}])(?!نو(?! (?:افراد|لوگ|بچے|خواتین|اہلکار|فوجی|مزدور|مسافر|شہری|دہشت)))(?:${Object.keys(SMALL_COUNTS).join('|')})(?![\\p{L}\\p{M}])`,
+  'giu',
+);
+
+// The numbers of deaths that a text gives, in digits or in words up to ten. An age, a date or a year
+// is none.
+export function deathCounts(text) {
+  const inDigits = toAsciiDigits(text).replace(
+    SMALL_COUNT_WORD,
+    (word) => SMALL_COUNTS[word.toLowerCase()],
+  );
+  const clean = withoutAgesAndDates(inDigits);
+  return DEATH_COUNTS.flatMap((pattern) =>
+    [...clean.matchAll(pattern)].map((match) => Number(match[1].replace(/,/g, ''))),
   ).filter((number) => number > 1 && number < 1e6);
+}
 const OFFICIAL =
   /\b(?:officials?|police|government|ministry|minister|authorit(?:y|ies)|army|military|rescue|PDMA|NDMA|hospital|governor|spokes\w+|civil defen[cs]e)\b|حکام|پولیس|حکومت|وزارت|وزیر|انتظامیہ|فوج|ریسکیو|پی ڈی ایم اے|این ڈی ایم اے|اسپتال|ہسپتال|ترجمان/i;
 
@@ -153,14 +179,27 @@ export function higherDeaths(story, shorts, { articles = [] }) {
   return sentence(highest.number, highest.source, highest.source);
 }
 
-// "Reports differ" with a number of deaths that no report gives for this event, such as the total
-// of two provinces.
+const SAYS_NO_NUMBER =
+  /\b(?:no|not|without)\b[^.]*\b(?:number|toll|figure|deaths|casualties)\b|(?:تعداد|ہلاکتوں)[^۔]*(?:نہیں|بغیر)/i;
+const COMPARES = /\b(?:while|whereas|but|however|another|others?)\b|جبکہ|لیکن|تاہم|دوسر/i;
+
+// "Reports differ" about the deaths without two different numbers for this event: a number that no
+// report gives, such as the total of two provinces, or a report that gives no number.
 export function hasOtherDeaths(story, shorts, articles) {
   const allowed = [
     story.deaths,
     ...shorts.flatMap(({ headline, what_happened }) => numbersIn(`${headline} ${what_happened}`)),
   ];
-  return shorts
-    .flatMap(({ conflicting_reports }) => deathCounts(conflicting_reports ?? ''))
-    .some((number) => !allowed.includes(number) && !givesDeaths(story, shorts, articles, number));
+  const isOther = (number) => number > 1 && !allowed.includes(number);
+  const isGiven = (number) => givesDeaths(story, shorts, articles, number);
+  return shorts.some(({ conflicting_reports }) => {
+    const text = conflicting_reports ?? '';
+    const counts = deathCounts(text);
+    if (counts.some((number) => isOther(number) && !isGiven(number))) return true;
+    if (counts.length === 0) return SAYS_NO_NUMBER.test(text);
+    // "Police report 5 deaths, while the hospital says 7": the second number needs a report too.
+    const others = numbersIn(withoutAgesAndDates(toAsciiDigits(text))).filter(isOther);
+    if (others.length > 0) return !others.some(isGiven);
+    return SAYS_NO_NUMBER.test(text) || !COMPARES.test(text);
+  });
 }

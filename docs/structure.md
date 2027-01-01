@@ -28,6 +28,7 @@ src/
   text/                 Text cleanup, script checks, numbers and sentence trimming
     captions.js
     check-text.js
+    death-numbers.js    Removes ages, dates and years before deaths are counted
     dates.js            Days in texts and reports, and the time zones of sources
     normalize.js
   feeds/                Reading feeds, robots.txt, agency detection and article text

@@ -109,9 +109,11 @@ test('4. an avalanche with 60 feared dead leads before a ban on Chinese cars', (
   const crash = story('pakistan', 'Car crash on the motorway kills 2', { importance: 8 });
   assert.ok(!isMajorLoss(crash));
   assert.equal(plan([ban, crash]).chosen[0], ban);
-  // A story that is not about trade or rules keeps its place.
-  const vote = story('pakistan', 'Parliament elects new speaker', { importance: 8 });
+  // A more important story that is not about trade or rules keeps its place. With the same
+  // importance many deaths come first (entry 117).
+  const vote = story('pakistan', 'Parliament elects new speaker', { importance: 9 });
   assert.equal(plan([vote, avalanche]).chosen[0], vote);
+  assert.equal(plan([{ ...vote, importance: 8 }, avalanche]).chosen[0], avalanche);
   // A disaster without harm to people is not a major loss.
   assert.ok(!isMajorLoss(story('world', 'Flood warning issued for river towns')));
   assert.ok(isMajorLoss(story('world', 'Earthquake traps miners in Velmora')));

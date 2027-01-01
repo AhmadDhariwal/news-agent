@@ -115,13 +115,18 @@ const AND = new Set(['and', 'اور']);
 
 // The numbers in a text, each with the value it has together with its scale word or next number.
 function readNumbers(text) {
-  const words =
-    toAsciiDigits(text)
-      .toLowerCase()
-      .replace(/(?<=\d)[,٬](?=\d)/g, '')
-      .replace(/٫/g, '.')
-      .replace(/(\d)([a-z])/g, '$1 $2')
-      .match(/\d+(?:\.\d+)?|\p{L}+/gu) ?? [];
+  const plainText = toAsciiDigits(text)
+    .toLowerCase()
+    .replace(/(?<=\d)[,٬](?=\d)/g, '')
+    .replace(/٫/g, '.')
+    .replace(/(\d)([a-z])/g, '$1 $2');
+  const tokens = [...plainText.matchAll(/\d+(?:\.\d+)?|\p{L}+/gu)];
+  const words = tokens.map(([word]) => word);
+  // Only spaces stand in front of a word: "10 ہزار، 5 لاکھ" are two amounts.
+  const isDirect = (index) => {
+    const before = tokens[index - 1];
+    return !plainText.slice(before.index + before[0].length, tokens[index].index).trim();
+  };
   const found = [];
   const parts = [];
   for (let i = 0; i < words.length; i += 1) {
@@ -174,6 +179,26 @@ function readNumbers(text) {
       found.push(value);
     }
     parts.push({ value, plain, start, end, values: [value], isDigits });
+  }
+  // "6 ہزار 532 ارب" is one amount: 6,532 billion.
+  for (let index = 0; index + 1 < parts.length; index += 1) {
+    const [part, next] = [parts[index], parts[index + 1]];
+    const isThousand =
+      part.end - part.start === 2 && ['ہزار', 'thousand'].includes(words[part.end - 1]);
+    const scale = next.value / next.plain;
+    if (!isThousand || next.start !== part.end || next.plain >= 1000 || scale < 1e5) continue;
+    if (!isDirect(next.start)) continue;
+    const plain = part.value + next.plain;
+    const value = plain * scale;
+    found.push(value);
+    parts.splice(index, 2, {
+      value,
+      plain,
+      start: part.start,
+      end: next.end,
+      values: [value],
+      isDigits: part.isDigits || next.isDigits,
+    });
   }
   // "18 ارب 85 کروڑ" is 18.85 billion, and "36 روپے 82 پیسے" is 36.82.
   parts.forEach((part, index) => {

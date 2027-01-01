@@ -1,5 +1,6 @@
 // Validates written stories from Gemini against rules, lengths, and source facts.
-import { conceptsOf } from '../matching/match.js';
+import { conceptsOf, looksLikePerson } from '../matching/match.js';
+import { allCountries } from '../places/countries.js';
 import {
   MIXED_EVENTS,
   cleanScript,
@@ -136,6 +137,37 @@ export function isRedundantWhyItMatters(why, headline, whatHappened) {
   if (whyWords.length === 0) return true;
   const repeated = whyWords.filter((word) => storyWords.has(word)).length;
   return repeated / whyWords.length >= 0.75;
+}
+
+// Names of countries, titles and general words are in the news about many things. They do not show
+// that "What changed" is about the event of the story.
+const stemsOf = (text) => [...conceptsOf(text)].map((word) => word.replace(/(?<=[a-z]{3})e$/, ''));
+const NOT_TELLING = new Set([
+  ...allCountries().map(({ id }) => id),
+  ...stemsOf(
+    'president prime minister pm chief ministers governor senator secretary general leader spokesman spokesperson official officials government ministry department authority authorities office party ' +
+      'announce announces announced announcing announcement say statement speech address meeting decision decide decided plan plans planned provide provides provided providing give gives given giving launch launches launched launching ' +
+      'start started begin began continue continued approve approved direct directed call called urge urged add added tell include including new latest more many several number numbers details update country national federal provincial public people ' +
+      'rupees rs million billion trillion crore lakh percent cent per unit total amount time date day days week month year years today four five six seven eight nine ten ' +
+      'monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december',
+  ),
+]);
+
+// True when "What changed" shares a telling word with the new headline or short version.
+function fitsStory(changed, { headline, what_happened }, names) {
+  const people = names.map(({ english }) => english).filter(looksLikePerson);
+  const general = new Set([...NOT_TELLING, ...stemsOf(people.join(' '))]);
+  const own = new Set(stemsOf(`${headline} ${what_happened}`));
+  return stemsOf(changed).some((word) => own.has(word) && !general.has(word));
+}
+
+// True when "What changed" only says the headline again. A number that the headline does not have is
+// new.
+export function repeatsHeadline(changed, headline) {
+  const [words, known] = [stemsOf(changed ?? ''), new Set(stemsOf(headline ?? ''))];
+  const inHeadline = numbersIn(headline ?? '');
+  if (numbersIn(changed ?? '').some((number) => !inHeadline.includes(number))) return false;
+  return words.filter((word) => known.has(word)).length >= words.length * 0.75;
 }
 
 // Each story request carries source_text and articles only for comparison (never saved),
@@ -506,7 +538,8 @@ export function validateWriting(
       changed = withoutUncertainDays(changed, 'english', known.given);
       if (request.has_previous && changed && !unknownDate(changed, known.given)) {
         const invented = inventedNumbers(withoutGivenDates(changed, known.given), known.numbers);
-        if (invented.length === 0) whatChanged = changed;
+        // Another announcement of the same person is not news about this story.
+        if (invented.length === 0 && fitsStory(changed, shorts[0], names)) whatChanged = changed;
       }
       let kind = 'event';
       if (story.kind === 'reaction') kind = 'reaction';
